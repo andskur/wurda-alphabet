@@ -327,11 +327,36 @@ fn runtime_from_rule_pack_rejects_broken_payloads_with_valid_sha256() {
     assert!(err.to_string().contains("letter[0].sources"), "{err}");
 
     // 17. Merge action with fewer than 2 match patterns.
-    let mut bad_merge = base;
+    let mut bad_merge = base.clone();
     bad_merge.orthography[0].rule[0].action = RuleAction::Merge(Default::default());
     let err =
         Alphabet::from_rule_pack(&build_test_pack_bytes("2026.12.5", &bad_merge)).unwrap_err();
     assert!(err.to_string().contains("action.merge"), "{err}");
+
+    // 18. Set action matching a boundary segment is rejected at load time.
+    let mut bad_set_pat = base.clone();
+    bad_set_pat.orthography[0].rule[0].r#match = vec![SegmentPattern::Boundary(Boundary::Word)];
+    bad_set_pat.orthography[0].rule[0].action = RuleAction::Set(Default::default());
+    let err =
+        Alphabet::from_rule_pack(&build_test_pack_bytes("2026.12.5", &bad_set_pat)).unwrap_err();
+    assert!(err.to_string().contains("rule[0].match[0]"), "{err}");
+
+    // 19. Merge action whose pattern can match a non-sound is rejected at load time.
+    let mut bad_merge_pat = base;
+    bad_merge_pat.orthography[0].rule[0].r#match = vec![
+        SegmentPattern::Spec(Box::new(SegmentPatternSpec {
+            letter: vec!["elder.ansuz".into()],
+            ..Default::default()
+        })),
+        SegmentPattern::Spec(Box::new(SegmentPatternSpec {
+            same_as: Some(0),
+            ..Default::default()
+        })),
+    ];
+    bad_merge_pat.orthography[0].rule[0].action = RuleAction::Merge(Default::default());
+    let err =
+        Alphabet::from_rule_pack(&build_test_pack_bytes("2026.12.5", &bad_merge_pat)).unwrap_err();
+    assert!(err.to_string().contains("rule[0].match[0]"), "{err}");
 }
 
 #[test]

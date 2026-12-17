@@ -1204,8 +1204,30 @@ fn validate_rules(
                         "merge action requires at least 2 match patterns".to_owned(),
                     ));
                 }
+                for (m_idx, pat) in rule.r#match.iter().enumerate() {
+                    if !pattern_requires_sound(pat, &rule.r#match, 0) {
+                        return Err((
+                            file.to_owned(),
+                            format!("rule[{r_idx}].match[{m_idx}]"),
+                            "merge action requires match patterns that only match sound segments"
+                                .to_owned(),
+                        ));
+                    }
+                }
             }
-            RuleAction::Delete | RuleAction::Set(_) => {}
+            RuleAction::Set(_) => {
+                for (m_idx, pat) in rule.r#match.iter().enumerate() {
+                    if !pattern_requires_sound(pat, &rule.r#match, 0) {
+                        return Err((
+                            file.to_owned(),
+                            format!("rule[{r_idx}].match[{m_idx}]"),
+                            "set action requires match patterns that only match sound segments"
+                                .to_owned(),
+                        ));
+                    }
+                }
+            }
+            RuleAction::Delete => {}
         }
         for (rd_idx, exp) in rule.read.iter().enumerate() {
             if exp.sounds.is_empty() {
@@ -1227,6 +1249,101 @@ fn validate_rules(
         }
     }
     Ok(())
+}
+
+fn pattern_requires_sound(
+    pat: &SegmentPattern,
+    match_pats: &[SegmentPattern],
+    depth: usize,
+) -> bool {
+    if depth > match_pats.len() {
+        return false;
+    }
+    match pat {
+        SegmentPattern::Boundary(_) => false,
+        SegmentPattern::Spec(spec) => {
+            if !spec.letter.is_empty() || !spec.boundary.is_empty() {
+                return false;
+            }
+            let own_sound = !spec.sound.is_empty()
+                || !spec.class.is_empty()
+                || spec_has_features(
+                    &spec.height,
+                    &spec.backness,
+                    &spec.round,
+                    &spec.length,
+                    &spec.nasal,
+                    &spec.place,
+                    &spec.manner,
+                    &spec.voice,
+                );
+            let same_as_sound = spec.same_as.is_some_and(|idx| {
+                match_pats
+                    .get(usize::from(idx))
+                    .is_some_and(|target| pattern_requires_sound(target, match_pats, depth + 1))
+            });
+            let any_of_sound = !spec.any_of.is_empty()
+                && spec
+                    .any_of
+                    .iter()
+                    .all(|sub| flat_pattern_requires_sound(sub, match_pats, depth));
+            own_sound || same_as_sound || any_of_sound
+        }
+    }
+}
+
+fn flat_pattern_requires_sound(
+    pat: &FlatSegmentPattern,
+    match_pats: &[SegmentPattern],
+    depth: usize,
+) -> bool {
+    match pat {
+        FlatSegmentPattern::Boundary(_) => false,
+        FlatSegmentPattern::Spec(spec) => {
+            if !spec.letter.is_empty() || !spec.boundary.is_empty() {
+                return false;
+            }
+            let own_sound = !spec.sound.is_empty()
+                || !spec.class.is_empty()
+                || spec_has_features(
+                    &spec.height,
+                    &spec.backness,
+                    &spec.round,
+                    &spec.length,
+                    &spec.nasal,
+                    &spec.place,
+                    &spec.manner,
+                    &spec.voice,
+                );
+            let same_as_sound = spec.same_as.is_some_and(|idx| {
+                match_pats
+                    .get(usize::from(idx))
+                    .is_some_and(|target| pattern_requires_sound(target, match_pats, depth + 1))
+            });
+            own_sound || same_as_sound
+        }
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn spec_has_features<H, B, R, L, N, P, M, V>(
+    height: &[H],
+    backness: &[B],
+    round: &[R],
+    length: &[L],
+    nasal: &[N],
+    place: &[P],
+    manner: &[M],
+    voice: &[V],
+) -> bool {
+    !height.is_empty()
+        || !backness.is_empty()
+        || !round.is_empty()
+        || !length.is_empty()
+        || !nasal.is_empty()
+        || !place.is_empty()
+        || !manner.is_empty()
+        || !voice.is_empty()
 }
 
 fn validate_pattern(
