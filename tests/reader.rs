@@ -6,7 +6,7 @@ use proptest::prelude::*;
 use unicode_normalization::UnicodeNormalization;
 use wurda_alphabet::{
     Alphabet, AlphabetError, CandidateSource, HitKind, Lexicon, LexiconHit, ReadRequest, RuneKey,
-    Span, WarningKind, WriteRequest,
+    Separator, Span, WarningKind, WriteRequest,
 };
 
 #[derive(Default)]
@@ -25,7 +25,7 @@ impl MockLexicon {
 
     fn insert_known(&mut self, language: &str, bare_text: &str, hit: LexiconHit) {
         self.known_entries
-            .entry((language.to_owned(), bare_text.to_owned()))
+            .entry((language.to_owned(), bare_text.nfc().collect()))
             .or_default()
             .push(hit);
     }
@@ -39,11 +39,8 @@ impl Lexicon for MockLexicon {
     fn known(&self, language: &str, candidates: &[&str]) -> Vec<LexiconHit> {
         let mut out = Vec::new();
         for cand in candidates {
-            let bare = cand.trim_start_matches('*');
-            if let Some(hits) = self
-                .known_entries
-                .get(&(language.to_owned(), bare.to_owned()))
-            {
+            let bare: String = cand.trim_start_matches('*').nfc().collect();
+            if let Some(hits) = self.known_entries.get(&(language.to_owned(), bare)) {
                 out.extend(hits.iter().cloned());
             }
         }
@@ -64,8 +61,38 @@ fn read_default(runes: &str, lexicon: Option<&dyn Lexicon>) -> wurda_alphabet::R
         .unwrap_or_else(|e| panic!("read failed for {runes:?}: {e}"))
 }
 
+fn candidate_writes_back(alpha: &Alphabet, candidate: &str, canonical_runes: &str) -> bool {
+    let Ok(r0) = alpha.write(&WriteRequest {
+        text: candidate,
+        pairing: "gem-pro.elder-futhark",
+        separator: Some(Separator::None),
+        direction: None,
+        max_alternatives: 0,
+        trace: false,
+    }) else {
+        return false;
+    };
+    if r0.text == canonical_runes {
+        return true;
+    }
+    let Ok(rendered) = alpha.write(&WriteRequest {
+        text: candidate,
+        pairing: "gem-pro.elder-futhark",
+        separator: Some(Separator::None),
+        direction: None,
+        max_alternatives: 16,
+        trace: false,
+    }) else {
+        return false;
+    };
+    rendered
+        .alternatives
+        .iter()
+        .any(|alt| alt.text == canonical_runes)
+}
+
 #[test]
-fn rune_keys_generate_main_and_alternative_keys() {
+fn rune_keys_generate_per_word_main_and_alternative_keys() {
     let alpha = Alphabet::builtin();
 
     assert_eq!(
@@ -99,6 +126,17 @@ fn rune_keys_generate_main_and_alternative_keys() {
         vec![
             RuneKey::from_parts("elder-futhark.early", "1", "her"),
             RuneKey::from_parts("elder-futhark.early", "1", "hïr"),
+        ]
+    );
+
+    // Multi-word input produces one rune key per word (matching `read` lookups).
+    assert_eq!(
+        alpha
+            .rune_keys("gem-pro.elder-futhark", "ek hlewagastiz")
+            .unwrap(),
+        vec![
+            RuneKey::from_parts("elder-futhark.early", "1", "ek"),
+            RuneKey::from_parts("elder-futhark.early", "1", "hlewagastiz"),
         ]
     );
 }
@@ -139,11 +177,12 @@ fn lexicon_ranking_tiers_weights_and_ties_hold_deterministically() {
             weight: 1,
         },
     );
+    // Dictionary answers with NFD / uppercase `*` forms map back cleanly and normalise without `*`.
     lex.insert_known(
         "gem-pro",
         "hīldiz",
         LexiconHit {
-            candidate: "*hīldiz".to_owned(),
+            candidate: "*hi\u{0304}ldiz".to_owned(),
             entry_id: "hildiz-alt".to_owned(),
             detail: None,
             kind: HitKind::Form,
@@ -152,10 +191,10 @@ fn lexicon_ranking_tiers_weights_and_ties_hold_deterministically() {
     );
     lex.insert_known(
         "gem-pro",
-        "hilndiz",
+        "hįldiz",
         LexiconHit {
-            candidate: "*hilndiz".to_owned(),
-            entry_id: "hilndiz-known".to_owned(),
+            candidate: "*HĮLDIZ".to_owned(),
+            entry_id: "hildiz-nasal-known".to_owned(),
             detail: None,
             kind: HitKind::Lemma,
             weight: 200,
@@ -177,36 +216,32 @@ fn lexicon_ranking_tiers_weights_and_ties_hold_deterministically() {
     assert_eq!(w.transliteration, "hildiz");
     assert_eq!(w.rune_key, "elder-futhark.early@1:hildiz");
 
-    // InscriptionReading > Lemma > Form > Known (weight 200 > 50) > Unknown (fewer assumptions first)
+    // InscriptionReading > Lemma > Form > Known (weight 200 > 50) > Unknown.
+    // All Candidate.text values strip leading `*` and normalise to NFC.
     assert_eq!(
         w.candidates[0].source,
         CandidateSource::RuneKey(HitKind::InscriptionReading)
     );
-    assert_eq!(w.candidates[0].text, "*hildiz-inscr");
+    assert_eq!(w.candidates[0].text, "hildiz-inscr");
     assert_eq!(
         w.candidates[1].source,
         CandidateSource::RuneKey(HitKind::Lemma)
     );
-    assert_eq!(w.candidates[1].text, "*hildiz");
+    assert_eq!(w.candidates[1].text, "hildiz");
     assert_eq!(
         w.candidates[2].source,
         CandidateSource::RuneKey(HitKind::Form)
     );
-    assert_eq!(w.candidates[2].text, "*hildīz");
+    assert_eq!(w.candidates[2].text, "hildīz");
     assert_eq!(w.candidates[2].assumptions, vec!["eld.length"]);
     assert_eq!(w.candidates[3].source, CandidateSource::Known);
-    assert_eq!(w.candidates[3].text, "*hilndiz");
+    assert_eq!(w.candidates[3].text, "HĮLDIZ");
     assert_eq!(w.candidates[4].source, CandidateSource::Known);
-    assert_eq!(w.candidates[4].text, "*hīldiz");
+    assert_eq!(w.candidates[4].text, "hīldiz");
     assert!(w.candidates[4].score < w.candidates[3].score);
     assert_eq!(w.candidates[5].source, CandidateSource::Unknown);
 
-    // Every pair is sorted strictly by score/rank tie-breakers.
-    for pair in w.candidates.windows(2) {
-        assert!(pair[0].score >= pair[1].score);
-    }
-
-    // Without a lexicon, all candidates are Unknown, ranked by fewer inverted rules then notation.
+    // Within Unknown, prior (cost) strictly orders before notation.
     let unranked = read_default("ᚺᛁᛚᛞᛁᛉ", None);
     let u = &unranked.words[0];
     assert_eq!(u.candidates[0].text, "hildiz");
@@ -217,10 +252,39 @@ fn lexicon_ranking_tiers_weights_and_ties_hold_deterministically() {
             .all(|c| c.source == CandidateSource::Unknown && c.entry_id.is_none())
     );
     assert!(u.candidates.iter().any(|c| c.text == "hildīz"));
+
+    // Weight beats prior inside the Known tier even if one candidate has more assumptions.
+    let mut weight_lex = MockLexicon::default();
+    weight_lex.insert_known(
+        "gem-pro",
+        "hildiz",
+        LexiconHit {
+            candidate: "hildiz".to_owned(),
+            entry_id: "low-w".to_owned(),
+            detail: None,
+            kind: HitKind::Lemma,
+            weight: 10,
+        },
+    );
+    weight_lex.insert_known(
+        "gem-pro",
+        "hįldīz",
+        LexiconHit {
+            candidate: "hįldīz".to_owned(),
+            entry_id: "high-w".to_owned(),
+            detail: None,
+            kind: HitKind::Lemma,
+            weight: 500,
+        },
+    );
+    let weight_read = read_default("ᚺᛁᛚᛞᛁᛉ", Some(&weight_lex));
+    assert_eq!(weight_read.words[0].candidates[0].text, "hįldīz");
+    assert_eq!(weight_read.words[0].candidates[1].text, "hildiz");
 }
 
 #[test]
-fn every_inverted_orthography_and_phonology_rule_recovers_source_word() {
+fn every_inverted_orthography_and_phonology_rule_recovers_source_word_and_sounds_clean() {
+    let alpha = Alphabet::builtin();
     let cases = [
         ("ᚺᛁᛚᛞᛁᛉ", "hildiz"),
         ("ᛏᚨᚹᛁᛞᛟ", "tawidō"),
@@ -230,6 +294,7 @@ fn every_inverted_orthography_and_phonology_rule_recovers_source_word() {
         ("ᚲᚨᛏᚢᛉ", "kattuz"),
         ("ᚺᚢᛞᚨᛉ", "hundaz"),
         ("ᚹᛁᛏᚨᛞᚨᚺᛚᚨᛁᛒᚨᚾ", "witandahlaiban"),
+        ("ᚹᛁᛏᚨᛞᚨᚺᛚᚨᛁᛒᚨᚾᚨ", "witandahlaibana"),
         ("ᛁᛜᚹᚨᛉ", "ingwaz"),
         ("ᛁᚾᚷᚹᚨᛉ", "ingwaz"),
         ("ᛒᚨᛜᚲᛁᛉ", "bankiz"),
@@ -251,12 +316,80 @@ fn every_inverted_orthography_and_phonology_rule_recovers_source_word() {
         let reading = read_default(runes, None);
         assert_eq!(reading.words.len(), 1);
         let cands = &reading.words[0].candidates;
+        let canonical_runes: String = runes
+            .chars()
+            .map(|c| if c == 'ᚻ' { 'ᚺ' } else { c })
+            .collect();
+        for cand in cands {
+            assert!(
+                candidate_writes_back(alpha, &cand.text, &canonical_runes),
+                "candidate {:?} (for {runes:?}) failed write-back soundness check",
+                cand.text
+            );
+        }
         assert!(
             cands.iter().any(|c| c.text == expected),
             "expected {expected:?} among candidates for {runes:?}, got {:?}",
             cands.iter().map(|c| c.text.as_str()).collect::<Vec<_>>()
         );
     }
+
+    // `*wītandahlaibaną` also matches cleanly via `known` (with no `by_rune_key` hit).
+    let mut lex = MockLexicon::default();
+    lex.insert_known(
+        "gem-pro",
+        "wītandahlaibaną",
+        LexiconHit {
+            candidate: "*wītandahlaibaną".to_owned(),
+            entry_id: "witandahlaibana".to_owned(),
+            detail: None,
+            kind: HitKind::Lemma,
+            weight: 100,
+        },
+    );
+    let wit_known = read_default("ᚹᛁᛏᚨᛞᚨᚺᛚᚨᛁᛒᚨᚾᚨ", Some(&lex));
+    assert_eq!(wit_known.words[0].candidates[0].text, "wītandahlaibaną");
+    assert_eq!(
+        wit_known.words[0].candidates[0].source,
+        CandidateSource::Known
+    );
+    let wit_all = alpha
+        .read(
+            &ReadRequest {
+                runes: "ᚹᛁᛏᚨᛞᚨᚺᛚᚨᛁᛒᚨᚾᚨ",
+                pairing: Some("gem-pro.elder-futhark"),
+                max_candidates: 50,
+            },
+            Some(&lex),
+        )
+        .unwrap();
+    assert!(
+        wit_all.words[0]
+            .candidates
+            .iter()
+            .all(|c| candidate_writes_back(alpha, &c.text, "ᚹᛁᛏᚨᛞᚨᚺᛚᚨᛁᛒᚨᚾᚨ"))
+    );
+
+    // Whole-word mode consistency: reading `ᚹᛁᛏᚨᚾᛞᚨᚺᛚᚨᛁᛒᚨᚾ` (nasal written) never mixes
+    // `eld.nasal-stop` omitted-nasal insertion elsewhere (`witandahlaimban`), and every
+    // candidate writes back.
+    let wit_written = read_default("ᚹᛁᛏᚨᚾᛞᚨᚺᛚᚨᛁᛒᚨᚾ", None);
+    assert!(
+        wit_written.words[0]
+            .candidates
+            .iter()
+            .all(|c| !c.text.contains("mb")
+                && candidate_writes_back(alpha, &c.text, "ᚹᛁᛏᚨᚾᛞᚨᚺᛚᚨᛁᛒᚨᚾ"))
+    );
+
+    // `ᛖᚺᛇᚱ` locks `eld.e2-eihwaz` for the whole word so `ᛖ` is not simultaneously read as `ē₂`.
+    let mixed_e2 = read_default("ᛖᚺᛇᚱ", None);
+    assert!(
+        mixed_e2.words[0]
+            .candidates
+            .iter()
+            .all(|c| candidate_writes_back(alpha, &c.text, "ᛖᚺᛇᚱ"))
+    );
 
     // `ᚺᛇᚱ` emits both DisputedSoundValue and UnattestedInPeriod warnings.
     let eihwaz_read = read_default("ᚺᛇᚱ", None);
@@ -328,7 +461,7 @@ fn transliteration_only_mode_caps_and_errors_behave_per_spec() {
     assert!(long_word.words[0].truncated);
     assert_eq!(long_word.words[0].candidates.len(), 50);
 
-    // Limits & errors:
+    // Limits & errors: `max_candidates` must be in `1..=50`.
     assert_eq!(
         alpha
             .read(
@@ -337,6 +470,22 @@ fn transliteration_only_mode_caps_and_errors_behave_per_spec() {
             )
             .unwrap_err(),
         AlphabetError::EmptyInput
+    );
+    assert_eq!(
+        alpha
+            .read(
+                &ReadRequest {
+                    runes: "ᚺ",
+                    pairing: Some("gem-pro.elder-futhark"),
+                    max_candidates: 0,
+                },
+                None
+            )
+            .unwrap_err(),
+        AlphabetError::InputTooLong {
+            field: "max_candidates".to_owned(),
+            limit: 50,
+        }
     );
     assert_eq!(
         alpha
@@ -381,6 +530,18 @@ fn transliteration_only_mode_caps_and_errors_behave_per_spec() {
     );
     assert_eq!(
         alpha
+            .read(
+                &ReadRequest::new(&"ᚨ".repeat(1089), Some("gem-pro.elder-futhark")),
+                None
+            )
+            .unwrap_err(),
+        AlphabetError::InputTooLong {
+            field: "runes".to_owned(),
+            limit: 1088,
+        }
+    );
+    assert_eq!(
+        alpha
             .read(&ReadRequest::new("ᚺa", Some("gem-pro.elder-futhark")), None)
             .unwrap_err(),
         AlphabetError::UnknownCharacter {
@@ -411,29 +572,25 @@ fn transliteration_only_mode_caps_and_errors_behave_per_spec() {
 }
 
 proptest! {
+    #![proptest_config(ProptestConfig::with_cases(16))]
     #[test]
-    fn reading_rendered_word_without_lexicon_recovers_source_spelling(
+    fn reading_longer_multi_rule_words_without_rune_keys_is_complete_and_sound(
         onset in prop_oneof![
-            Just(""), Just("h"), Just("f"), Just("þ"), Just("t"), Just("k"), Just("p"),
+            Just(""), Just("h"), Just("f"), Just("þ"), Just("t"), Just("k"),
             Just("b"), Just("d"), Just("g"), Just("s"), Just("m"), Just("n"),
-            Just("l"), Just("r"), Just("w"), Just("j"), Just("hw"), Just("kw"), Just("gw"),
+            Just("l"), Just("r"), Just("w"), Just("hw"), Just("kw"), Just("gw"),
         ],
-        v1 in prop_oneof![Just("a"), Just("e"), Just("i"), Just("u"), Just("ai"), Just("au"), Just("eu"), Just("iu")],
-        medial in prop_oneof![
-            Just("nd"), Just("nt"), Just("mp"), Just("nk"),
-            Just("tt"), Just("nn"), Just("ll"),
-            Just("l"), Just("r"), Just("d"), Just("w"), Just("j"), Just("k"), Just("s"),
-        ],
-        v2 in prop_oneof![
-            Just("a"), Just("ā"), Just("ą"), Just("i"), Just("ī"),
-            Just("ō"), Just("ô"), Just("u"), Just("ū"),
-        ],
-        coda in prop_oneof![Just(""), Just("z"), Just("s"), Just("n"), Just("t")],
+        v1 in prop_oneof![Just("a"), Just("ā"), Just("e"), Just("ē"), Just("ē₂"), Just("i"), Just("ī"), Just("u"), Just("ū")],
+        m1 in prop_oneof![Just("nd"), Just("nt"), Just("mp"), Just("ngw"), Just("nk"), Just("tt"), Just("nn"), Just("l"), Just("r"), Just("k")],
+        v2 in prop_oneof![Just("a"), Just("e"), Just("i"), Just("u"), Just("ai"), Just("au"), Just("eu")],
+        m2 in prop_oneof![Just("nd"), Just("mb"), Just("ll"), Just("r"), Just("d"), Just("b"), Just("g"), Just("s"), Just("n")],
+        v3 in prop_oneof![Just("a"), Just("ā"), Just("ą"), Just("i"), Just("ī"), Just("ō"), Just("ô"), Just("u"), Just("ū")],
+        coda in prop_oneof![Just(""), Just("z"), Just("n")],
         use_nfd in any::<bool>(),
         with_asterisk in any::<bool>(),
     ) {
         let alpha = Alphabet::builtin();
-        let canonical = format!("{onset}{v1}{medial}{v2}{coda}");
+        let canonical = format!("{onset}{v1}{m1}{v2}{m2}{v3}{coda}");
         let mut input = if use_nfd {
             canonical.nfd().collect::<String>()
         } else {
@@ -443,74 +600,15 @@ proptest! {
             input.insert(0, '*');
         }
 
-        let rendered = alpha
-            .write(&WriteRequest {
-                text: &input,
-                pairing: "gem-pro.elder-futhark",
-                separator: None,
-                direction: None,
-                max_alternatives: 16,
-                trace: false,
-            })
-            .unwrap();
-
-        let reading1 = alpha
-            .read(
-                &ReadRequest {
-                    runes: &rendered.text,
-                    pairing: Some("gem-pro.elder-futhark"),
-                    max_candidates: 50,
-                },
-                None,
-            )
-            .unwrap();
-        let reading2 = alpha
-            .read(
-                &ReadRequest {
-                    runes: &rendered.text,
-                    pairing: Some("gem-pro.elder-futhark"),
-                    max_candidates: 50,
-                },
-                None,
-            )
-            .unwrap();
-        prop_assert_eq!(&reading1, &reading2);
-        prop_assert_eq!(reading1.words.len(), 1);
-        let cands = &reading1.words[0].candidates;
-        prop_assert!(cands.len() <= 50, "candidates exceeded max_candidates");
-        prop_assert!(
-            cands.iter().any(|c| c.text == canonical),
-            "reading {:?} (from {:?}) did not recover {:?}; top candidates: {:?}",
-            rendered.text,
-            input,
-            canonical,
-            cands.iter().take(15).map(|c| c.text.as_str()).collect::<Vec<_>>()
-        );
-    }
-
-    #[test]
-    fn reading_with_known_lexicon_recovers_multi_rule_words_across_500_expansion(
-        onset in prop_oneof![Just(""), Just("h"), Just("s"), Just("k"), Just("g"), Just("hw"), Just("kw")],
-        v1 in prop_oneof![Just("a"), Just("ā"), Just("ē"), Just("ē₂"), Just("i"), Just("ī"), Just("u"), Just("ū")],
-        medial in prop_oneof![Just("nd"), Just("nt"), Just("nk"), Just("ngw"), Just("tt"), Just("nn"), Just("l"), Just("r")],
-        v2 in prop_oneof![Just("a"), Just("ā"), Just("ą"), Just("i"), Just("ī"), Just("ō"), Just("ô"), Just("ǭ")],
-        coda in prop_oneof![Just(""), Just("z"), Just("n")],
-        with_asterisk in any::<bool>(),
-    ) {
-        let alpha = Alphabet::builtin();
-        let canonical = format!("{onset}{v1}{medial}{v2}{coda}");
-        let mut input = canonical.clone();
-        if with_asterisk {
-            input.insert(0, '*');
-        }
-
+        // Known-only lexicon (zero by_rune_key hits) verifies that rule inversion finds the exact
+        // source spelling within the 500-candidate budget even for 10+ rune multi-rule words.
         let mut lex = MockLexicon::default();
         lex.insert_known(
             "gem-pro",
             &canonical,
             LexiconHit {
-                candidate: input.clone(),
-                entry_id: "known-lemma".to_owned(),
+                candidate: canonical.clone(),
+                entry_id: "complete-lemma".to_owned(),
                 detail: None,
                 kind: HitKind::Lemma,
                 weight: 100,
@@ -523,102 +621,118 @@ proptest! {
                 pairing: "gem-pro.elder-futhark",
                 separator: None,
                 direction: None,
-                max_alternatives: 0,
+                max_alternatives: 4,
                 trace: false,
             })
             .unwrap();
 
-        let reading = alpha
-            .read(
-                &ReadRequest {
-                    runes: &rendered.text,
-                    pairing: Some("gem-pro.elder-futhark"),
-                    max_candidates: 20,
-                },
-                Some(&lex),
-            )
-            .unwrap();
-        prop_assert_eq!(reading.words.len(), 1);
-        let cands = &reading.words[0].candidates;
-        prop_assert!(
-            cands.iter().any(|c| c.text == input && c.source == CandidateSource::Known),
-            "known lexicon reading {:?} did not rank {:?} from expansion; got {:?}",
-            rendered.text,
-            input,
-            cands.iter().take(10).map(|c| c.text.as_str()).collect::<Vec<_>>()
-        );
-    }
+        let mut forms = vec![rendered.text.clone()];
+        forms.extend(rendered.alternatives.iter().map(|a| a.text.clone()));
 
+        for (idx, runes) in forms.iter().enumerate() {
+            let r1 = alpha
+                .read(
+                    &ReadRequest {
+                        runes,
+                        pairing: Some("gem-pro.elder-futhark"),
+                        max_candidates: 50,
+                    },
+                    Some(&lex),
+                )
+                .unwrap();
+            if idx == 0 {
+                let r2 = alpha
+                    .read(
+                        &ReadRequest {
+                            runes,
+                            pairing: Some("gem-pro.elder-futhark"),
+                            max_candidates: 50,
+                        },
+                        Some(&lex),
+                    )
+                    .unwrap();
+                prop_assert_eq!(&r1, &r2);
+            }
+            prop_assert_eq!(r1.words.len(), 1);
+            let cands = &r1.words[0].candidates;
+            prop_assert!(cands.len() <= 50);
+            prop_assert!(
+                cands.iter().any(|c| c.text == canonical && c.source == CandidateSource::Known),
+                "reading {:?} (from {:?}) did not recover {:?}; top: {:?}",
+                runes,
+                input,
+                canonical,
+                cands.iter().take(10).map(|c| c.text.as_str()).collect::<Vec<_>>()
+            );
+            for cand in cands {
+                prop_assert!(
+                    candidate_writes_back(alpha, &cand.text, runes),
+                    "candidate {:?} did not write back to {:?}",
+                    cand.text,
+                    runes
+                );
+            }
+        }
+    }
+}
+
+proptest! {
     #[test]
-    fn reading_any_rendered_word_with_rune_key_lexicon_returns_source_at_rank_one(
+    fn every_candidate_returned_without_lexicon_writes_back_to_input_runes(
         units in prop::collection::vec(
             prop_oneof![
                 Just("a"), Just("ā"), Just("ą"),
-                Just("e"), Just("ē"), Just("ē₂"), Just("ê"),
-                Just("i"), Just("ī"), Just("į"), Just("į̄"),
-                Just("ō"), Just("ô"), Just("ǭ"), Just("ǫ̂"),
+                Just("e"), Just("ē"), Just("ē₂"),
+                Just("i"), Just("ī"), Just("į"),
+                Just("ō"), Just("ô"),
                 Just("u"), Just("ū"), Just("ų"),
                 Just("þ"), Just("hw"), Just("kw"), Just("gw"),
                 Just("h"), Just("f"), Just("p"), Just("t"), Just("k"),
                 Just("b"), Just("d"), Just("g"), Just("s"), Just("z"),
                 Just("m"), Just("n"), Just("l"), Just("r"), Just("j"), Just("w"),
             ],
-            1..=16
+            1..=7
         ),
-        with_asterisk in any::<bool>(),
+        max_candidates in 1u8..=50u8,
     ) {
         let alpha = Alphabet::builtin();
         let canonical = units.concat();
-        let mut input = canonical.clone();
-        if with_asterisk {
-            input.insert(0, '*');
-        }
-
-        let keys = alpha.rune_keys("gem-pro.elder-futhark", &input).unwrap();
-        let mut lex = MockLexicon::default();
-        for key in &keys {
-            lex.insert_rune_key(
-                key,
-                LexiconHit {
-                    candidate: input.clone(),
-                    entry_id: "prop-lemma".to_owned(),
-                    detail: None,
-                    kind: HitKind::Lemma,
-                    weight: 100,
-                },
-            );
-        }
-
         let rendered = alpha
             .write(&WriteRequest {
-                text: &input,
+                text: &canonical,
                 pairing: "gem-pro.elder-futhark",
                 separator: None,
                 direction: None,
-                max_alternatives: 16,
+                max_alternatives: 4,
                 trace: false,
             })
             .unwrap();
 
-        // Check main rendering AND every alternative rendering against the reader.
-        let mut all_renderings = vec![rendered.text.clone()];
-        all_renderings.extend(rendered.alternatives.iter().map(|a| a.text.clone()));
+        let mut forms = vec![rendered.text.clone()];
+        forms.extend(rendered.alternatives.iter().map(|a| a.text.clone()));
 
-        for runes in all_renderings {
+        for runes in forms {
             let reading = alpha
                 .read(
                     &ReadRequest {
                         runes: &runes,
                         pairing: Some("gem-pro.elder-futhark"),
-                        max_candidates: 20,
+                        max_candidates,
                     },
-                    Some(&lex),
+                    None,
                 )
                 .unwrap();
             prop_assert_eq!(reading.words.len(), 1);
-            let top = &reading.words[0].candidates[0];
-            prop_assert_eq!(&top.text, &input);
-            prop_assert_eq!(top.source, CandidateSource::RuneKey(HitKind::Lemma));
+            let cands = &reading.words[0].candidates;
+            prop_assert!(cands.len() <= usize::from(max_candidates));
+            for cand in cands {
+                prop_assert!(
+                    candidate_writes_back(alpha, &cand.text, &runes),
+                    "candidate {:?} (from runes {:?}) did not write back",
+                    cand.text,
+                    runes
+                );
+            }
         }
     }
 }

@@ -87,43 +87,52 @@ impl PartialEq<String> for RuneKey {
     }
 }
 
-/// Computes canonical rune keys for `text` under `pairing` (main rendering plus alternatives).
+/// Computes canonical per-word rune keys for `text` under `pairing` (main rendering plus
+/// alternatives for each space-delimited word).
 pub(crate) fn rune_keys(
     alphabet: &Alphabet,
     pairing_id: &str,
     text: &str,
 ) -> Result<Vec<RuneKey>, AlphabetError> {
-    let rendered = alphabet.write(&WriteRequest {
-        text,
-        pairing: pairing_id,
-        separator: Some(Separator::None),
-        direction: None,
-        max_alternatives: MAX_ALTERNATIVES_LIMIT,
-        trace: false,
-    })?;
-
-    let major = rendered
-        .pairing
-        .orthography
-        .version
-        .split('.')
-        .next()
-        .unwrap_or("1");
-    let ortho_id = &rendered.pairing.orthography.id;
+    let pairing = alphabet
+        .pairings()
+        .iter()
+        .find(|p| p.id == pairing_id)
+        .ok_or_else(|| AlphabetError::UnknownPairing {
+            id: pairing_id.to_owned(),
+        })?;
+    let segmented = alphabet.normalise_and_segment(&pairing.phonology.id, text)?;
+    let major = pairing.orthography.version.split('.').next().unwrap_or("1");
+    let ortho_id = &pairing.orthography.id;
 
     let mut seen = BTreeSet::new();
     let mut keys = Vec::new();
 
-    if seen.insert(rendered.transliteration.clone()) {
-        keys.push(RuneKey::from_parts(
-            ortho_id,
-            major,
-            &rendered.transliteration,
-        ));
-    }
-    for alt in &rendered.alternatives {
-        if seen.insert(alt.transliteration.clone()) {
-            keys.push(RuneKey::from_parts(ortho_id, major, &alt.transliteration));
+    for word in segmented
+        .normalised_text
+        .split(' ')
+        .filter(|w| !w.is_empty())
+    {
+        let rendered = alphabet.write(&WriteRequest {
+            text: word,
+            pairing: pairing_id,
+            separator: Some(Separator::None),
+            direction: None,
+            max_alternatives: MAX_ALTERNATIVES_LIMIT,
+            trace: false,
+        })?;
+
+        if seen.insert(rendered.transliteration.clone()) {
+            keys.push(RuneKey::from_parts(
+                ortho_id,
+                major,
+                &rendered.transliteration,
+            ));
+        }
+        for alt in &rendered.alternatives {
+            if seen.insert(alt.transliteration.clone()) {
+                keys.push(RuneKey::from_parts(ortho_id, major, &alt.transliteration));
+            }
         }
     }
 
