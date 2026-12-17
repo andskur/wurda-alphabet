@@ -1,5 +1,4 @@
-# Starter bibliographic and corpus sources for SF-361.
-# Full source list is expanded in SF-362..SF-366.
+# Bibliographic and corpus sources cited by sounds, scripts, and rules.
 
 format_version = 1
 
@@ -18,16 +17,52 @@ publisher = "Uppsala University"
 reference = "Rundata, the Scandinavian Runic-text Database, Uppsala University"
 
 [[source]]
+id = "barnes-2012"
+title = "Runes: A Handbook"
+authors = ["Michael P. Barnes"]
+year = 2012
+publisher = "Boydell"
+reference = "Michael P. Barnes, Runes: A Handbook, Boydell, 2012"
+
+[[source]]
+id = "antonsen-1975"
+title = "A Concise Grammar of the Older Runic Inscriptions"
+authors = ["Elmer H. Antonsen"]
+year = 1975
+publisher = "Niemeyer"
+reference = "Elmer H. Antonsen, A Concise Grammar of the Older Runic Inscriptions, Niemeyer, 1975"
+
+[[source]]
+id = "kj"
+title = "Die Runeninschriften im älteren Futhark"
+authors = ["Wolfgang Krause", "Herbert Jankuhn"]
+year = 1966
+reference = "Wolfgang Krause and Herbert Jankuhn, Die Runeninschriften im älteren Futhark, 1966"
+
+[[source]]
 id = "wikipedia-elder-futhark"
 title = "Elder Futhark"
-reference = "Wikipedia, Elder Futhark (starter reference pending handbook check)"
+reference = "Wikipedia, Elder Futhark (letter table pending handbook check)"
 
 [[source]]
 id = "wikipedia-haglaz"
 title = "Haglaz"
-reference = "Wikipedia, Haglaz (starter reference pending handbook check)"
+reference = "Wikipedia, Haglaz (letter variant pending handbook check)"
+
+[[source]]
+id = "wikipedia-eihwaz"
+title = "Eihwaz"
+reference = "Wikipedia, Eihwaz (letter names and disputed value pending handbook check)"
 
 [[source]]
 id = "unicode-runic"
 title = "The Unicode Standard, Runic block U+16A0 to U+16FF"
 reference = "The Unicode Standard, Runic block U+16A0 to U+16FF"
+
+[[source]]
+id = "ipa-handbook-1999"
+title = "Handbook of the International Phonetic Association: A Guide to the Use of the International Phonetic Alphabet"
+authors = ["International Phonetic Association"]
+year = 1999
+publisher = "Cambridge University Press"
+reference = "International Phonetic Association, Handbook of the International Phonetic Association, Cambridge University Press, 1999"

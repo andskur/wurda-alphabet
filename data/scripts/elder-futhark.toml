@@ -1,12 +1,64 @@
-# Starter Elder Futhark script file for SF-361.
-# Full 24-letter inventory arrives in SF-362.
+# Elder Futhark script definition (24 runes across 3 aettir).
+# Names, sound values, and uncertainty marks follow docs/spec.md (Wikipedia overview
+# pending handbook check against Barnes 2012 and Antonsen 1975).
 
 format_version = 1
 id = "elder-futhark"
 name = "Elder Futhark"
 
 [row_orders]
-standard = ["elder.ansuz", "elder.hagalaz"]
+standard = [
+  "elder.fehu",
+  "elder.uruz",
+  "elder.thurisaz",
+  "elder.ansuz",
+  "elder.raido",
+  "elder.kaunan",
+  "elder.gebo",
+  "elder.wunjo",
+  "elder.hagalaz",
+  "elder.naudiz",
+  "elder.isaz",
+  "elder.jera",
+  "elder.eihwaz",
+  "elder.pertho",
+  "elder.algiz",
+  "elder.sowilo",
+  "elder.tiwaz",
+  "elder.berkanan",
+  "elder.ehwaz",
+  "elder.mannaz",
+  "elder.laguz",
+  "elder.ingwaz",
+  "elder.othala",
+  "elder.dagaz",
+]
+kylver = [
+  "elder.fehu",
+  "elder.uruz",
+  "elder.thurisaz",
+  "elder.ansuz",
+  "elder.raido",
+  "elder.kaunan",
+  "elder.gebo",
+  "elder.wunjo",
+  "elder.hagalaz",
+  "elder.naudiz",
+  "elder.isaz",
+  "elder.jera",
+  "elder.pertho",
+  "elder.eihwaz",
+  "elder.algiz",
+  "elder.sowilo",
+  "elder.tiwaz",
+  "elder.berkanan",
+  "elder.ehwaz",
+  "elder.mannaz",
+  "elder.laguz",
+  "elder.ingwaz",
+  "elder.dagaz",
+  "elder.othala",
+]
 
 [[separator]]
 id = "single-dot"
@@ -23,6 +75,32 @@ id = "cross"
 char = "᛭"
 name = "Runic cross punctuation"
 
+# Aett 1
+
+[[letter]]
+id = "elder.fehu"
+char = "ᚠ"
+translit = "f"
+sounds = ["f"]
+aett = 1
+names = [{ name = "*fehu", language = "gem-pro", source = "wikipedia-elder-futhark" }]
+
+[[letter]]
+id = "elder.uruz"
+char = "ᚢ"
+translit = "u"
+sounds = ["u"]
+aett = 1
+names = [{ name = "*ūruz", language = "gem-pro", source = "wikipedia-elder-futhark", uncertain = true }]
+
+[[letter]]
+id = "elder.thurisaz"
+char = "ᚦ"
+translit = "þ"
+sounds = ["θ"]
+aett = 1
+names = [{ name = "*þurisaz", language = "gem-pro", source = "wikipedia-elder-futhark", uncertain = true }]
+
 [[letter]]
 id = "elder.ansuz"
 char = "ᚨ"
@@ -32,10 +110,176 @@ aett = 1
 names = [{ name = "*ansuz", language = "gem-pro", source = "wikipedia-elder-futhark" }]
 
 [[letter]]
+id = "elder.raido"
+char = "ᚱ"
+translit = "r"
+sounds = ["r"]
+aett = 1
+names = [{ name = "*raidō", language = "gem-pro", source = "wikipedia-elder-futhark" }]
+
+[[letter]]
+id = "elder.kaunan"
+char = "ᚲ"
+translit = "k"
+sounds = ["k"]
+aett = 1
+names = [{ name = "*kauną", language = "gem-pro", source = "wikipedia-elder-futhark", uncertain = true }]
+
+[[letter]]
+id = "elder.gebo"
+char = "ᚷ"
+translit = "g"
+sounds = ["g"]
+aett = 1
+names = [{ name = "*gebō", language = "gem-pro", source = "wikipedia-elder-futhark" }]
+
+[[letter]]
+id = "elder.wunjo"
+char = "ᚹ"
+translit = "w"
+sounds = ["w"]
+aett = 1
+names = [{ name = "*wunjō", language = "gem-pro", source = "wikipedia-elder-futhark" }]
+
+# Aett 2
+
+[[letter]]
 id = "elder.hagalaz"
 char = "ᚺ"
 translit = "h"
 sounds = ["x"]
 aett = 2
 names = [{ name = "*hagalaz", language = "gem-pro", source = "wikipedia-elder-futhark" }]
-variants = [{ id = "elder.hagalaz.double-bar", char = "ᚻ", note = "Continental inscriptions", source = "wikipedia-haglaz" }]
+variants = [{ id = "elder.hagalaz.double-bar", char = "ᚻ", note = "Continental inscriptions", description = "Double-bar hagalaz; Scandinavian inscriptions have the single-bar ᚺ", region = "Continental", source = "wikipedia-haglaz" }]
+
+[[letter]]
+id = "elder.naudiz"
+char = "ᚾ"
+translit = "n"
+sounds = ["n"]
+aett = 2
+names = [{ name = "*naudiz", language = "gem-pro", source = "wikipedia-elder-futhark" }]
+
+[[letter]]
+id = "elder.isaz"
+char = "ᛁ"
+translit = "i"
+sounds = ["i"]
+aett = 2
+names = [{ name = "*īsaz", language = "gem-pro", source = "wikipedia-elder-futhark" }]
+
+[[letter]]
+id = "elder.jera"
+char = "ᛃ"
+translit = "j"
+sounds = ["j"]
+aett = 2
+names = [{ name = "*jēra-", language = "gem-pro", source = "wikipedia-elder-futhark" }]
+
+[[letter]]
+id = "elder.eihwaz"
+char = "ᛇ"
+translit = "ï"
+sounds = []
+disputed = true
+aett = 2
+first_attested = 400
+names = [
+  { name = "*ī(h)waz", language = "gem-pro", source = "wikipedia-eihwaz", uncertain = true },
+  { name = "*ē₂haz", language = "gem-pro", source = "wikipedia-eihwaz", uncertain = true },
+]
+
+[[letter]]
+id = "elder.pertho"
+char = "ᛈ"
+translit = "p"
+sounds = ["p"]
+aett = 2
+first_attested = 400
+names = [{ name = "*perþō", language = "gem-pro", source = "wikipedia-elder-futhark", uncertain = true }]
+
+[[letter]]
+id = "elder.algiz"
+char = "ᛉ"
+translit = "z"
+accepted_translit = ["R"]
+sounds = ["z"]
+aett = 2
+names = [{ name = "*algiz", language = "gem-pro", source = "wikipedia-elder-futhark", uncertain = true }]
+
+[[letter]]
+id = "elder.sowilo"
+char = "ᛊ"
+translit = "s"
+sounds = ["s"]
+aett = 2
+names = [{ name = "*sōwilō", language = "gem-pro", source = "wikipedia-elder-futhark" }]
+
+# Aett 3
+
+[[letter]]
+id = "elder.tiwaz"
+char = "ᛏ"
+translit = "t"
+sounds = ["t"]
+aett = 3
+names = [{ name = "*tīwaz", language = "gem-pro", source = "wikipedia-elder-futhark" }]
+
+[[letter]]
+id = "elder.berkanan"
+char = "ᛒ"
+translit = "b"
+sounds = ["b"]
+aett = 3
+names = [{ name = "*berkanan", language = "gem-pro", source = "wikipedia-elder-futhark" }]
+
+[[letter]]
+id = "elder.ehwaz"
+char = "ᛖ"
+translit = "e"
+sounds = ["e", "ɛ"]
+aett = 3
+names = [{ name = "*ehwaz", language = "gem-pro", source = "wikipedia-elder-futhark" }]
+variants = [{ id = "elder.ehwaz.pi", description = "Pi-shaped e usual before the 5th century (no Unicode code point)", period = "before 5th century", source = "wikipedia-elder-futhark" }]
+
+[[letter]]
+id = "elder.mannaz"
+char = "ᛗ"
+translit = "m"
+sounds = ["m"]
+aett = 3
+names = [{ name = "*mannaz", language = "gem-pro", source = "wikipedia-elder-futhark" }]
+
+[[letter]]
+id = "elder.laguz"
+char = "ᛚ"
+translit = "l"
+sounds = ["l"]
+aett = 3
+names = [{ name = "*laguz", language = "gem-pro", source = "wikipedia-elder-futhark", uncertain = true }]
+
+[[letter]]
+id = "elder.ingwaz"
+char = "ᛜ"
+translit = "ŋ"
+accepted_translit = ["ng"]
+sounds = ["ŋ"]
+aett = 3
+first_attested = 400
+names = [{ name = "*ingwaz", language = "gem-pro", source = "wikipedia-elder-futhark" }]
+
+[[letter]]
+id = "elder.othala"
+char = "ᛟ"
+translit = "o"
+sounds = ["o"]
+aett = 3
+names = [{ name = "*ōþala-", language = "gem-pro", source = "wikipedia-elder-futhark" }]
+
+[[letter]]
+id = "elder.dagaz"
+char = "ᛞ"
+translit = "d"
+sounds = ["d"]
+aett = 3
+names = [{ name = "*dagaz", language = "gem-pro", source = "wikipedia-elder-futhark" }]

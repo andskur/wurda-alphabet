@@ -38,16 +38,17 @@ fn builtin_pack_loads_under_5ms_and_exposes_starter_metadata() {
 
     let alpha = Alphabet::builtin();
     assert_eq!(&decoded, alpha);
-    assert_eq!(alpha.rule_pack_version(), "2026.12.1");
+    assert_eq!(alpha.rule_pack_version(), "2026.12.2");
     assert_eq!(alpha.format_version(), (RULE_PACK_FORMAT_MAJOR, 0));
 
     let scripts = alpha.scripts();
     assert_eq!(scripts.len(), 1);
     assert_eq!(scripts[0].id, "elder-futhark");
     assert_eq!(scripts[0].name, "Elder Futhark");
-    assert_eq!(scripts[0].letters.len(), 2);
-    assert_eq!(scripts[0].letters[0].id, "elder.ansuz");
-    assert_eq!(scripts[0].letters[1].id, "elder.hagalaz");
+    assert_eq!(scripts[0].letters.len(), 24);
+    assert_eq!(scripts[0].letters[0].id, "elder.fehu");
+    assert_eq!(scripts[0].letters[3].id, "elder.ansuz");
+    assert_eq!(scripts[0].letters[8].id, "elder.hagalaz");
 
     let pairings = alpha.pairings();
     assert_eq!(pairings.len(), 1);
@@ -303,8 +304,8 @@ fn runtime_from_rule_pack_rejects_broken_payloads_with_valid_sha256() {
 
     // 15. Script variant citing unknown source.
     let mut bad_variant_src = base;
-    bad_variant_src.scripts[0].letter[1].variants[0].source = "missing-source".into();
-    let err = Alphabet::from_rule_pack(&build_test_pack_bytes("2026.12.1", &bad_variant_src))
+    bad_variant_src.scripts[0].letter[8].variants[0].source = "missing-source".into();
+    let err = Alphabet::from_rule_pack(&build_test_pack_bytes("2026.12.2", &bad_variant_src))
         .unwrap_err();
     assert!(err.to_string().contains("variants[0].source"), "{err}");
 }
@@ -409,7 +410,7 @@ mod authoring_tests {
     fn all_starter_data_files_validate_and_parse() {
         assert_eq!(
             parse_pack("pack.toml", VALID_PACK).unwrap().content_version,
-            "2026.12.1"
+            "2026.12.2"
         );
         assert_eq!(
             parse_sources("sources.toml", VALID_SOURCES)
@@ -956,7 +957,7 @@ sources = ["rundata"]
     #[test]
     fn dir_compiler_matches_embedded_builtin_pack() {
         let data_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("data");
-        let pack_bytes = compile_rule_pack_from_dir(&data_dir, "2026.12.1").unwrap();
+        let pack_bytes = compile_rule_pack_from_dir(&data_dir, "2026.12.2").unwrap();
         let compiled = Alphabet::from_rule_pack(&pack_bytes).unwrap();
         let builtin = Alphabet::builtin();
         assert_eq!(compiled.payload(), builtin.payload());
