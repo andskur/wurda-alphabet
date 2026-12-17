@@ -9,10 +9,12 @@ use crate::model::{
     RulePackPayload, ScriptFile, ScriptInfo, SoundDef, SourceDef, TranslitProfile,
 };
 use crate::phonology::{PhonologyNormaliser, SegmentedInput};
+use crate::reader::{Lexicon, ReadRequest, Reading, read as execute_read};
 use crate::rulepack::decode_rule_pack;
 use crate::rules::{
     RuleLookup, Segment, Stage, TraceStep, apply_rules, format_segments, union_segment_spans,
 };
+use crate::runekey::{RuneKey, rune_keys};
 use crate::translit::ScriptTransliterator;
 use crate::writer::{Rendering, WriteRequest, write as execute_write};
 
@@ -248,6 +250,32 @@ impl Alphabet {
     /// trace steps, warnings, and basis metadata according to `req`.
     pub fn write(&self, req: &WriteRequest<'_>) -> Result<Rendering, AlphabetError> {
         execute_write(self, req)
+    }
+
+    /// Reads Unicode runes into transliteration, canonical rune keys, and ranked candidates.
+    pub fn read(
+        &self,
+        req: &ReadRequest<'_>,
+        lexicon: Option<&dyn Lexicon>,
+    ) -> Result<Reading, AlphabetError> {
+        execute_read(self, req, lexicon)
+    }
+
+    /// Computes canonical rune keys for `text` under `pairing` (main rendering plus alternatives).
+    pub fn rune_keys(&self, pairing: &str, text: &str) -> Result<Vec<RuneKey>, AlphabetError> {
+        rune_keys(self, pairing, text)
+    }
+
+    /// Returns the transliterator for `script`.
+    pub(crate) fn transliterator(
+        &self,
+        script: &str,
+    ) -> Result<&ScriptTransliterator, AlphabetError> {
+        self.transliterators
+            .get(script)
+            .ok_or_else(|| AlphabetError::UnknownScript {
+                id: script.to_owned(),
+            })
     }
 
     /// Transliterates Unicode runes of `script` to standard Latin transliteration.

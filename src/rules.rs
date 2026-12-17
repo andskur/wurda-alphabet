@@ -430,7 +430,28 @@ fn rule_matches_at(segments: &[Segment], pos: usize, rule: &RuleDef) -> bool {
         .all(|(pat, seg)| matches_pattern(pat, seg, candidate))
 }
 
-fn matches_pattern(pat: &SegmentPattern, seg: &Segment, candidate: &[Segment]) -> bool {
+/// Builds a synthetic [`Segment`] with default features from a [`SoundDef`].
+pub(crate) fn segment_from_sound_def(def: &SoundDef) -> Segment {
+    Segment {
+        kind: SegmentKind::Sound {
+            id: def.id.clone(),
+            class: def.class,
+            features: FeatureSet {
+                height: def.height,
+                backness: def.backness,
+                round: def.round,
+                length: def.length,
+                nasal: def.nasal,
+                place: def.place,
+                manner: def.manner,
+                voice: def.voice,
+            },
+        },
+        span: Span::new(0, 0),
+    }
+}
+
+pub(crate) fn matches_pattern(pat: &SegmentPattern, seg: &Segment, candidate: &[Segment]) -> bool {
     match pat {
         SegmentPattern::Boundary(b) => matches!(seg.kind, SegmentKind::Boundary(sb) if sb == *b),
         SegmentPattern::Spec(spec) => {
