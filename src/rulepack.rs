@@ -434,6 +434,7 @@ pub(crate) fn validate_indexed_payload(
 
     struct ScriptSymbols<'a> {
         letters: BTreeSet<&'a str>,
+        letter_defs: BTreeMap<&'a str, &'a crate::model::LetterDef>,
         separators: BTreeSet<&'a str>,
     }
 
@@ -476,6 +477,7 @@ pub(crate) fn validate_indexed_payload(
         }
 
         let mut letters = BTreeSet::new();
+        let mut letter_defs = BTreeMap::new();
         for (l_idx, letter) in script.letter.iter().enumerate() {
             require_non_empty(&letter.id, file, &format!("letter[{l_idx}].id"))?;
             if !letters.insert(letter.id.as_str()) {
@@ -488,6 +490,7 @@ pub(crate) fn validate_indexed_payload(
                     ),
                 ));
             }
+            letter_defs.insert(letter.id.as_str(), letter);
             if let Some(ch) = &letter.char {
                 require_single_scalar(ch, file, &format!("letter[{l_idx}].char"))?;
                 require_nfc(ch, file, &format!("letter[{l_idx}].char"))?;
@@ -591,6 +594,7 @@ pub(crate) fn validate_indexed_payload(
             script.id.as_str(),
             ScriptSymbols {
                 letters,
+                letter_defs,
                 separators: sep_chars,
             },
         );
@@ -729,6 +733,7 @@ pub(crate) fn validate_indexed_payload(
     }
 
     let mut translit_ids = BTreeSet::new();
+    let mut seen_translit_scripts = BTreeSet::new();
     for entry in indexed.transliteration {
         let tr = entry.item;
         let file = entry.file;
@@ -749,6 +754,16 @@ pub(crate) fn validate_indexed_payload(
                 format!("unknown script '{}'", tr.script),
             )
         })?;
+        if !seen_translit_scripts.insert(tr.script.as_str()) {
+            return Err((
+                file.to_owned(),
+                "script".to_owned(),
+                format!(
+                    "multiple transliteration profiles for script '{}' are not supported",
+                    tr.script
+                ),
+            ));
+        }
         if tr.mapping.is_empty() {
             return Err((
                 file.to_owned(),
@@ -756,21 +771,102 @@ pub(crate) fn validate_indexed_payload(
                 "transliteration profile must define at least one mapping".to_owned(),
             ));
         }
+        let mut mapped_letters = BTreeSet::new();
+        let mut seen_outputs = BTreeSet::new();
+        let mut seen_inputs = BTreeSet::new();
+        let mut strict_outputs: Vec<(&str, String)> = Vec::new();
         for (m_idx, m) in tr.mapping.iter().enumerate() {
-            if !syms.letters.contains(m.letter.as_str()) {
-                return Err((
+            let letter_def = syms.letter_defs.get(m.letter.as_str()).ok_or_else(|| {
+                (
                     file.to_owned(),
                     format!("mapping[{m_idx}].letter"),
                     format!("unknown letter '{}' in script '{}'", m.letter, tr.script),
+                )
+            })?;
+            if letter_def.char.is_none() {
+                return Err((
+                    file.to_owned(),
+                    format!("mapping[{m_idx}].letter"),
+                    format!("letter '{}' has no Unicode code point", m.letter),
+                ));
+            }
+            if !mapped_letters.insert(m.letter.as_str()) {
+                return Err((
+                    file.to_owned(),
+                    format!("mapping[{m_idx}].letter"),
+                    format!("duplicate mapping for letter '{}'", m.letter),
                 ));
             }
             require_non_empty(&m.output, file, &format!("mapping[{m_idx}].output"))?;
             require_nfc(&m.output, file, &format!("mapping[{m_idx}].output"))?;
+            if m.output != letter_def.translit {
+                return Err((
+                    file.to_owned(),
+                    format!("mapping[{m_idx}].output"),
+                    format!(
+                        "output '{}' does not match script letter translit '{}'",
+                        m.output, letter_def.translit
+                    ),
+                ));
+            }
+            let expected_accepted: BTreeSet<&str> = letter_def
+                .accepted_translit
+                .iter()
+                .map(String::as_str)
+                .collect();
+            let actual_accepted: BTreeSet<&str> = m.accepted.iter().map(String::as_str).collect();
+            if actual_accepted != expected_accepted || m.accepted.len() != actual_accepted.len() {
+                return Err((
+                    file.to_owned(),
+                    format!("mapping[{m_idx}].accepted"),
+                    format!(
+                        "accepted tokens for '{}' do not match script accepted_translit",
+                        m.letter
+                    ),
+                ));
+            }
+            if !seen_outputs.insert(m.output.as_str()) {
+                return Err((
+                    file.to_owned(),
+                    format!("mapping[{m_idx}].output"),
+                    format!("duplicate transliteration output '{}'", m.output),
+                ));
+            }
+            if !seen_inputs.insert(m.output.as_str()) {
+                return Err((
+                    file.to_owned(),
+                    format!("mapping[{m_idx}].output"),
+                    format!(
+                        "transliteration token '{}' collides with accepted input",
+                        m.output
+                    ),
+                ));
+            }
+            strict_outputs.push((m.output.as_str(), format!("mapping[{m_idx}].output")));
             for (a_idx, acc) in m.accepted.iter().enumerate() {
                 require_non_empty(acc, file, &format!("mapping[{m_idx}].accepted[{a_idx}]"))?;
                 require_nfc(acc, file, &format!("mapping[{m_idx}].accepted[{a_idx}]"))?;
+                if !seen_inputs.insert(acc.as_str()) {
+                    return Err((
+                        file.to_owned(),
+                        format!("mapping[{m_idx}].accepted[{a_idx}]"),
+                        format!(
+                            "accepted transliteration token '{acc}' collides with another token"
+                        ),
+                    ));
+                }
             }
         }
+        for (letter_id, letter_def) in &syms.letter_defs {
+            if letter_def.char.is_some() && !mapped_letters.contains(letter_id) {
+                return Err((
+                    file.to_owned(),
+                    "mapping".to_owned(),
+                    format!("missing transliteration mapping for coded letter '{letter_id}'"),
+                ));
+            }
+        }
+        let mut seen_seps = BTreeSet::new();
         for (s_idx, sep) in tr.separator.iter().enumerate() {
             require_single_scalar(&sep.char, file, &format!("separator[{s_idx}].char"))?;
             require_nfc(&sep.char, file, &format!("separator[{s_idx}].char"))?;
@@ -784,11 +880,63 @@ pub(crate) fn validate_indexed_payload(
                     ),
                 ));
             }
+            if !seen_seps.insert(sep.char.as_str()) {
+                return Err((
+                    file.to_owned(),
+                    format!("separator[{s_idx}].char"),
+                    format!("duplicate separator mapping '{}'", sep.char),
+                ));
+            }
             require_non_empty(&sep.output, file, &format!("separator[{s_idx}].output"))?;
             require_nfc(&sep.output, file, &format!("separator[{s_idx}].output"))?;
+            if !seen_outputs.insert(sep.output.as_str()) {
+                return Err((
+                    file.to_owned(),
+                    format!("separator[{s_idx}].output"),
+                    format!("duplicate transliteration output '{}'", sep.output),
+                ));
+            }
+            if !seen_inputs.insert(sep.output.as_str()) {
+                return Err((
+                    file.to_owned(),
+                    format!("separator[{s_idx}].output"),
+                    format!(
+                        "separator output '{}' collides with another input token",
+                        sep.output
+                    ),
+                ));
+            }
+            strict_outputs.push((sep.output.as_str(), format!("separator[{s_idx}].output")));
             for (a_idx, acc) in sep.accepted.iter().enumerate() {
                 require_non_empty(acc, file, &format!("separator[{s_idx}].accepted[{a_idx}]"))?;
                 require_nfc(acc, file, &format!("separator[{s_idx}].accepted[{a_idx}]"))?;
+                if !seen_inputs.insert(acc.as_str()) {
+                    return Err((
+                        file.to_owned(),
+                        format!("separator[{s_idx}].accepted[{a_idx}]"),
+                        format!("accepted separator token '{acc}' collides with another token"),
+                    ));
+                }
+            }
+        }
+        for (idx, (tok, field)) in strict_outputs.iter().enumerate() {
+            if tok.starts_with(' ') || " ".starts_with(tok) {
+                return Err((
+                    file.to_owned(),
+                    field.clone(),
+                    format!("strict transliteration output '{tok}' conflicts with ASCII space"),
+                ));
+            }
+            for (other_idx, (other_tok, _)) in strict_outputs.iter().enumerate() {
+                if idx != other_idx && tok.starts_with(other_tok) {
+                    return Err((
+                        file.to_owned(),
+                        field.clone(),
+                        format!(
+                            "strict transliteration output '{tok}' is not prefix-free (starts with '{other_tok}')"
+                        ),
+                    ));
+                }
             }
         }
     }

@@ -7,6 +7,7 @@ mod alphabet;
 pub mod error;
 pub mod model;
 pub mod rulepack;
+mod translit;
 
 #[cfg(feature = "authoring")]
 pub mod authoring;

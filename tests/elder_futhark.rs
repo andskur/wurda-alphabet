@@ -704,6 +704,18 @@ sounds = ["x"]
 names = [{ name = "*hagalaz", language = "gem-pro", source = "wikipedia-elder-futhark" }]
 sources = ["wikipedia-elder-futhark"]
 "#;
+        let starter_translit = r#"
+format_version = 1
+id = "elder-futhark.standard"
+version = "1.0.0"
+script = "elder-futhark"
+[[mapping]]
+letter = "elder.ansuz"
+output = "a"
+[[mapping]]
+letter = "elder.hagalaz"
+output = "h"
+"#;
         let inputs = AuthoringInputs {
             sources: ("sources.toml", VALID_SOURCES),
             basis: ("basis.toml", VALID_BASIS),
@@ -712,7 +724,7 @@ sources = ["wikipedia-elder-futhark"]
             scripts: &[("scripts/elder-futhark.toml", starter_script)],
             phonology: &[("phonology/gem-pro.wiktionary.toml", VALID_PHONOLOGY)],
             orthography: &[("orthography/elder-futhark.early.toml", VALID_ORTHOGRAPHY)],
-            transliteration: &[("translit/elder-futhark.standard.toml", VALID_TRANSLIT)],
+            transliteration: &[("translit/elder-futhark.standard.toml", starter_translit)],
         };
         let err = compile_rule_pack_from_inputs("2026.12.2", &inputs).unwrap_err();
         assert_eq!(err.kind, AuthoringErrorKind::Integrity);

@@ -1,18 +1,116 @@
-# Starter Elder Futhark standard transliteration profile for SF-361.
-# Full letter mapping arrives in SF-363.
+# Elder Futhark standard scholarly transliteration profile (24 runes, 3 separators).
+# Follows docs/spec.md (Scripts and Transliteration profiles).
 
 format_version = 1
 id = "elder-futhark.standard"
 version = "1.0.0"
 script = "elder-futhark"
 
+# Aett 1
+
+[[mapping]]
+letter = "elder.fehu"
+output = "f"
+
+[[mapping]]
+letter = "elder.uruz"
+output = "u"
+
+[[mapping]]
+letter = "elder.thurisaz"
+output = "þ"
+
 [[mapping]]
 letter = "elder.ansuz"
 output = "a"
 
 [[mapping]]
+letter = "elder.raido"
+output = "r"
+
+[[mapping]]
+letter = "elder.kaunan"
+output = "k"
+
+[[mapping]]
+letter = "elder.gebo"
+output = "g"
+
+[[mapping]]
+letter = "elder.wunjo"
+output = "w"
+
+# Aett 2
+
+[[mapping]]
 letter = "elder.hagalaz"
 output = "h"
+
+[[mapping]]
+letter = "elder.naudiz"
+output = "n"
+
+[[mapping]]
+letter = "elder.isaz"
+output = "i"
+
+[[mapping]]
+letter = "elder.jera"
+output = "j"
+
+[[mapping]]
+letter = "elder.eihwaz"
+output = "ï"
+
+[[mapping]]
+letter = "elder.pertho"
+output = "p"
+
+[[mapping]]
+letter = "elder.algiz"
+output = "z"
+accepted = ["R"]
+
+[[mapping]]
+letter = "elder.sowilo"
+output = "s"
+
+# Aett 3
+
+[[mapping]]
+letter = "elder.tiwaz"
+output = "t"
+
+[[mapping]]
+letter = "elder.berkanan"
+output = "b"
+
+[[mapping]]
+letter = "elder.ehwaz"
+output = "e"
+
+[[mapping]]
+letter = "elder.mannaz"
+output = "m"
+
+[[mapping]]
+letter = "elder.laguz"
+output = "l"
+
+[[mapping]]
+letter = "elder.ingwaz"
+output = "ŋ"
+accepted = ["ng"]
+
+[[mapping]]
+letter = "elder.othala"
+output = "o"
+
+[[mapping]]
+letter = "elder.dagaz"
+output = "d"
+
+# Word separators
 
 [[separator]]
 char = "᛫"
