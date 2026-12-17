@@ -729,6 +729,8 @@ struct TomlRuleDef {
     right: Vec<TomlSegmentPattern>,
     action: RuleAction,
     mode: RuleMode,
+    #[serde(default)]
+    replaces: Option<String>,
     status: RuleStatus,
     status_note: Option<String>,
     check: RuleCheck,
@@ -763,6 +765,7 @@ impl TomlRuleDef {
                 .collect(),
             action: self.action,
             mode: self.mode,
+            replaces: self.replaces,
             status: self.status,
             status_note: self.status_note,
             check: self.check,

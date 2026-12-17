@@ -294,6 +294,10 @@
           "type": "string",
           "enum": ["always", "default", "variant"]
         },
+        "replaces": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]*$"
+        },
         "status": {
           "type": "string",
           "enum": ["attested", "convention", "to_confirm"]
@@ -347,7 +351,7 @@
     "direction_rule": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "default", "supported", "mode", "status", "check", "note"],
+      "required": ["id", "default", "supported", "mode", "status", "check", "note", "sources"],
       "properties": {
         "id": {
           "type": "string",
@@ -361,11 +365,11 @@
         },
         "mode": {
           "type": "string",
-          "enum": ["always", "default", "variant"]
+          "enum": ["default"]
         },
         "status": {
           "type": "string",
-          "enum": ["attested", "convention", "to_confirm"]
+          "enum": ["attested", "convention"]
         },
         "status_note": {
           "type": "string",
@@ -381,6 +385,7 @@
         },
         "sources": {
           "type": "array",
+          "minItems": 1,
           "items": {
             "type": "string",
             "pattern": "^[a-z0-9][a-z0-9._-]*$"

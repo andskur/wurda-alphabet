@@ -624,6 +624,9 @@ pub struct RuleDef {
     pub action: RuleAction,
     /// Activation mode (`always`, `default`, or `variant`).
     pub mode: RuleMode,
+    /// Optional `default` rule identifier replaced when this `variant` rule is enabled.
+    #[serde(default)]
+    pub replaces: Option<String>,
     /// Epistemic status (`attested`, `convention`, or `to_confirm`).
     pub status: RuleStatus,
     /// Optional qualifier on `status` (for example `"from about 400"`).

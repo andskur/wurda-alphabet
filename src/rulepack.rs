@@ -21,7 +21,7 @@ use unicode_normalization::is_nfc;
 use crate::error::AlphabetError;
 use crate::model::{
     BasisDef, Boundary, DATA_FORMAT_VERSION, FlatSegmentPattern, FlatSegmentPatternSpec,
-    OrthographyProfile, PairingDef, PhonologyProfile, RuleAction, RuleCheck, RuleDef,
+    OrthographyProfile, PairingDef, PhonologyProfile, RuleAction, RuleCheck, RuleDef, RuleMode,
     RulePackPayload, RuleStage, RuleStatus, ScriptFile, SegmentPattern, SegmentReplacement,
     SoundDef, SourceDef, TranslitProfile,
 };
@@ -732,14 +732,14 @@ pub(crate) fn validate_indexed_payload(
         validate_rules(&phon.rule, file, true, &sources, &sounds, None)?;
     }
 
-    let mut ortho_ids = BTreeSet::new();
+    let mut ortho_by_id: BTreeMap<&str, &OrthographyProfile> = BTreeMap::new();
     for entry in indexed.orthography {
         let ortho = entry.item;
         let file = entry.file;
         require_format_version(ortho.format_version, file, "format_version")?;
         require_non_empty(&ortho.id, file, "id")?;
         require_semver(&ortho.version, file, "version")?;
-        if !ortho_ids.insert(ortho.id.as_str()) {
+        if ortho_by_id.insert(ortho.id.as_str(), ortho).is_some() {
             return Err((
                 file.to_owned(),
                 "id".to_owned(),
@@ -780,12 +780,18 @@ pub(crate) fn validate_indexed_payload(
                 require_non_empty(status_note, file, "direction.status_note")?;
                 require_nfc(status_note, file, "direction.status_note")?;
             }
-            if dir.status == RuleStatus::ToConfirm && dir.check != RuleCheck::Pending {
+            if dir.mode != RuleMode::Default {
                 return Err((
                     file.to_owned(),
-                    "direction.check".to_owned(),
-                    "direction rule with status 'to_confirm' must keep check = 'pending'"
-                        .to_owned(),
+                    "direction.mode".to_owned(),
+                    "direction rule mode must be 'default'".to_owned(),
+                ));
+            }
+            if !matches!(dir.status, RuleStatus::Attested | RuleStatus::Convention) {
+                return Err((
+                    file.to_owned(),
+                    "direction.status".to_owned(),
+                    "direction rule status must be 'attested' or 'convention'".to_owned(),
                 ));
             }
             if dir.supported.is_empty() || !dir.supported.contains(&dir.default) {
@@ -793,6 +799,13 @@ pub(crate) fn validate_indexed_payload(
                     file.to_owned(),
                     "direction.supported".to_owned(),
                     "direction.supported must include direction.default".to_owned(),
+                ));
+            }
+            if dir.sources.is_empty() {
+                return Err((
+                    file.to_owned(),
+                    "direction.sources".to_owned(),
+                    "direction rule must cite at least one source".to_owned(),
                 ));
             }
             for (s_idx, src) in dir.sources.iter().enumerate() {
@@ -1051,11 +1064,25 @@ pub(crate) fn validate_indexed_payload(
                 format!("unknown phonology profile '{}'", pairing.phonology),
             ));
         }
-        if !ortho_ids.contains(pairing.orthography.as_str()) {
+        let ortho = ortho_by_id
+            .get(pairing.orthography.as_str())
+            .ok_or_else(|| {
+                (
+                    file.to_owned(),
+                    format!("pairing[{idx}].orthography"),
+                    format!("unknown orthography profile '{}'", pairing.orthography),
+                )
+            })?;
+        if let Some(dir) = &ortho.direction
+            && pairing.defaults.direction != dir.default
+        {
             return Err((
                 file.to_owned(),
-                format!("pairing[{idx}].orthography"),
-                format!("unknown orthography profile '{}'", pairing.orthography),
+                format!("pairing[{idx}].defaults.direction"),
+                format!(
+                    "pairing default direction '{:?}' does not match orthography '{}' direction default '{:?}'",
+                    pairing.defaults.direction, ortho.id, dir.default
+                ),
             ));
         }
         if !translit_ids.contains(pairing.transliteration.as_str()) {
@@ -1129,6 +1156,46 @@ fn validate_rules(
                 format!("rule[{r_idx}].check"),
                 "rules with status 'to_confirm' must have check = 'pending'".to_owned(),
             ));
+        }
+        if let Some(target_id) = &rule.replaces {
+            require_non_empty(target_id, file, &format!("rule[{r_idx}].replaces"))?;
+            if rule.mode != RuleMode::Variant {
+                return Err((
+                    file.to_owned(),
+                    format!("rule[{r_idx}].replaces"),
+                    format!(
+                        "only 'variant' rules may declare replaces (rule '{}' is '{:?}')",
+                        rule.id, rule.mode
+                    ),
+                ));
+            }
+            let target = rules.iter().find(|r| r.id == *target_id).ok_or_else(|| {
+                (
+                    file.to_owned(),
+                    format!("rule[{r_idx}].replaces"),
+                    format!("unknown replaced rule '{target_id}'"),
+                )
+            })?;
+            if target.mode != RuleMode::Default {
+                return Err((
+                    file.to_owned(),
+                    format!("rule[{r_idx}].replaces"),
+                    format!(
+                        "replaced rule '{target_id}' must have mode = 'default' (found '{:?}')",
+                        target.mode
+                    ),
+                ));
+            }
+            if target.stage != rule.stage {
+                return Err((
+                    file.to_owned(),
+                    format!("rule[{r_idx}].replaces"),
+                    format!(
+                        "replaced rule '{target_id}' is in stage '{:?}' while '{}' is in stage '{:?}'",
+                        target.stage, rule.id, rule.stage
+                    ),
+                ));
+            }
         }
         if let Some(since) = &rule.since {
             require_semver(since, file, &format!("rule[{r_idx}].since"))?;

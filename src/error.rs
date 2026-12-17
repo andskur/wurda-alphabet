@@ -2,6 +2,8 @@
 
 use std::fmt;
 
+use crate::model::Direction;
+
 /// Byte range in caller-supplied input text.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Span {
@@ -64,6 +66,13 @@ pub enum AlphabetError {
         /// Byte span of the character in the input.
         span: Span,
     },
+    /// Requested writing direction is not supported by the orthography profile.
+    UnsupportedDirection {
+        /// Unsupported direction requested by caller.
+        direction: Direction,
+        /// Identifier of the orthography profile.
+        profile: String,
+    },
     /// Rule pack binary failed magic, version, hash, decode, or integrity checks.
     RulePack {
         /// Human-readable description naming the offending header or payload field.
@@ -82,6 +91,7 @@ impl AlphabetError {
             Self::UnmappedInput { .. } => "unmapped_input",
             Self::UnmappedSound { .. } => "unmapped_sound",
             Self::UnknownCharacter { .. } => "unknown_character",
+            Self::UnsupportedDirection { .. } => "unsupported_direction",
             Self::RulePack { .. } => "rule_pack",
         }
     }
@@ -114,6 +124,10 @@ impl fmt::Display for AlphabetError {
                 f,
                 "unknown_character: character '{character}' at {}..{}",
                 span.start, span.end
+            ),
+            Self::UnsupportedDirection { direction, profile } => write!(
+                f,
+                "unsupported_direction: direction '{direction:?}' is not supported by profile '{profile}'"
             ),
             Self::RulePack { detail } => write!(f, "rule_pack: {detail}"),
         }

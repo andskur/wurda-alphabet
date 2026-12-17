@@ -116,6 +116,13 @@ fn error_codes_match_specification() {
             "unknown_character",
         ),
         (
+            AlphabetError::UnsupportedDirection {
+                direction: wurda_alphabet::Direction::Rtl,
+                profile: "elder-futhark.early".into(),
+            },
+            "unsupported_direction",
+        ),
+        (
             AlphabetError::RulePack {
                 detail: "bad".into(),
             },

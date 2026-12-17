@@ -15,9 +15,10 @@ default = "ltr"
 supported = ["ltr", "rtl", "boustrophedon"]
 mode = "default"
 status = "attested"
-status_note = "both directions and boustrophedon occur"
+status_note = "both directions and boustrophedon occur; cited source key is a schema placeholder pending SF-349"
 check = "pending"
 note = "Left to right by default; right to left and boustrophedon on request."
+sources = ["wikipedia-elder-futhark"]
 
 # 1. Feature rules (length, nasality, gemination)
 
@@ -55,7 +56,7 @@ mode = "always"
 status = "attested"
 check = "pending"
 sources = ["jhsl-2015-0004"]
-examples = ["*mannaz as ᛗᚨᚾᚨᛉ (fino for Finno)"]
+examples = ["*mannaz as ᛗᚨᚾᚨᛉ", "jhsl-2015:fino"]
 
 # 2. Cluster rules (labiovelars, velar nasal, nasals before stops, diphthongs)
 
@@ -67,7 +68,7 @@ match = [{ sound = "kʷ" }]
 action = { replace = { sounds = ["k", "w"] } }
 mode = "always"
 status = "convention"
-status_note = "inscriptions to confirm; cited source key is a schema placeholder pending SF-349"
+status_note = "no single rune exists; inscriptions to confirm (cited source key is a schema placeholder pending SF-349)"
 check = "pending"
 sources = ["wikipedia-elder-futhark"]
 examples = ["*kwemaną as ᚲᚹᛖᛗᚨᚾᚨ"]
@@ -80,7 +81,7 @@ match = [{ sound = "gʷ" }]
 action = { replace = { sounds = ["g", "w"] } }
 mode = "always"
 status = "convention"
-status_note = "inscriptions to confirm; cited source key is a schema placeholder pending SF-349"
+status_note = "no single rune exists; inscriptions to confirm (cited source key is a schema placeholder pending SF-349)"
 check = "pending"
 sources = ["wikipedia-elder-futhark"]
 examples = ["*singwaną as ᛊᛁᛜᚹᚨᚾᚨ"]
@@ -93,7 +94,7 @@ match = [{ sound = "xʷ" }]
 action = { replace = { sounds = ["x", "w"] } }
 mode = "always"
 status = "convention"
-status_note = "inscriptions to confirm; cited source key is a schema placeholder pending SF-349"
+status_note = "no single rune exists; inscriptions to confirm (cited source key is a schema placeholder pending SF-349)"
 check = "pending"
 sources = ["wikipedia-elder-futhark"]
 examples = ["*hwat as ᚺᚹᚨᛏ"]
@@ -105,8 +106,9 @@ note = "ŋ written ᚾ and following g written ᚷ."
 match = [{ sound = "ŋ" }]
 action = { replace = { letters = ["elder.naudiz"] } }
 mode = "variant"
+replaces = "eld.ng"
 status = "to_confirm"
-status_note = "source to find; cited source key is a schema placeholder pending SF-349"
+status_note = "ᛜ is not attested before about 400, so earlier inscriptions wrote ŋ another way; source to find (cited source key is a schema placeholder pending SF-349)"
 check = "pending"
 sources = ["wikipedia-elder-futhark"]
 examples = ["*ingwaz as ᛁᚾᚷᚹᚨᛉ"]
@@ -132,6 +134,7 @@ match = [{ manner = "nasal", place = ["labial", "dental", "alveolar"] }]
 right = [{ manner = "stop" }]
 action = { replace = { from_letter_table = true } }
 mode = "variant"
+replaces = "eld.nasal-stop"
 status = "to_confirm"
 status_note = "inscriptions to choose; cited source key is a schema placeholder pending SF-349"
 check = "pending"
@@ -185,8 +188,9 @@ note = "Long ē₂ is written ᛇ."
 match = [{ sound = "e", length = "long" }]
 action = { replace = { letters = ["elder.eihwaz"] } }
 mode = "variant"
+replaces = "eld.e2"
 status = "convention"
-status_note = "rune name *ē₂haz in one reconstruction"
+status_note = "rune name *ē₂haz in one reconstruction; cited source key is a schema placeholder pending SF-349"
 check = "pending"
 sources = ["wikipedia-eihwaz"]
 examples = ["*hē₂r as ᚺᛇᚱ"]

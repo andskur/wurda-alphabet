@@ -785,6 +785,7 @@ mod tests {
             right: Vec::new(),
             action,
             mode,
+            replaces: None,
             status: RuleStatus::Convention,
             status_note: None,
             check: RuleCheck::Pending,

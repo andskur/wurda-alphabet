@@ -193,7 +193,22 @@ pub(crate) fn write(
     ensure_all_mapped(&ortho.id, &main_segments)?;
 
     let effective_separator = req.separator.unwrap_or(pairing.defaults.separator);
-    let direction = req.direction.unwrap_or(pairing.defaults.direction);
+    let direction = if let Some(dir_rule) = &ortho.direction {
+        match req.direction {
+            Some(requested) => {
+                if !dir_rule.supported.contains(&requested) {
+                    return Err(AlphabetError::UnsupportedDirection {
+                        direction: requested,
+                        profile: ortho.id.clone(),
+                    });
+                }
+                requested
+            }
+            None => dir_rule.default,
+        }
+    } else {
+        req.direction.unwrap_or(pairing.defaults.direction)
+    };
     let rendered_main = render_segments(
         alphabet,
         script,
@@ -416,17 +431,15 @@ fn generate_alternatives(
                 }]);
             }
             RuleMode::Default => {
-                // When a default rule has paired variant rule(s) (`<id>-*` in the same stage),
-                // switching the default off also switches those variants on so disabling a default
-                // rule never falls through to a disallowed hybrid spelling (such as `eld.ng` -> `ᛜᚷ`).
-                let prefix = format!("{}-", rule.id);
+                // Switching a default rule off also switches on every variant rule that explicitly
+                // declares `replaces = "<default id>"` so disabling a default rule never falls
+                // through to a disallowed hybrid spelling (such as `eld.ng` -> `ᛜᚷ`).
                 let mut group: Vec<RuleToggle> = ortho
                     .rule
                     .iter()
                     .filter(|other| {
                         other.mode == RuleMode::Variant
-                            && other.stage == rule.stage
-                            && other.id.starts_with(&prefix)
+                            && other.replaces.as_deref() == Some(rule.id.as_str())
                     })
                     .map(|variant| RuleToggle {
                         rule: variant.id.clone(),

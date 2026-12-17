@@ -64,10 +64,13 @@ fn elder_futhark_early_profile_preserves_spec_statuses_and_pending_checks() {
     );
     assert_eq!(dir_meta.mode, RuleMode::Default);
     assert_eq!(dir_meta.status, RuleStatus::Attested);
-    assert_eq!(
-        dir_meta.status_note.as_deref(),
-        Some("both directions and boustrophedon occur")
+    assert!(
+        dir_meta
+            .status_note
+            .as_deref()
+            .is_some_and(|n| n.contains("both directions and boustrophedon occur"))
     );
+    assert!(!dir_meta.sources.is_empty());
     assert_eq!(dir_meta.check, RuleCheck::Pending);
 
     let find_rule = |id: &str| {
@@ -85,17 +88,27 @@ fn elder_futhark_early_profile_preserves_spec_statuses_and_pending_checks() {
         Some("attested from about 400")
     );
     assert_eq!(find_rule("eld.ng-split").mode, RuleMode::Variant);
+    assert_eq!(
+        find_rule("eld.ng-split").replaces.as_deref(),
+        Some("eld.ng")
+    );
     assert_eq!(find_rule("eld.ng-split").status, RuleStatus::ToConfirm);
     assert!(
         find_rule("eld.ng-split")
             .status_note
             .as_deref()
-            .is_some_and(|n| n.contains("source to find"))
+            .is_some_and(|n| {
+                n.contains("ᛜ is not attested before about 400") && n.contains("source to find")
+            })
     );
 
     assert_eq!(find_rule("eld.nasal-stop").mode, RuleMode::Default);
     assert_eq!(find_rule("eld.nasal-stop").status, RuleStatus::Attested);
     assert_eq!(find_rule("eld.nasal-stop-written").mode, RuleMode::Variant);
+    assert_eq!(
+        find_rule("eld.nasal-stop-written").replaces.as_deref(),
+        Some("eld.nasal-stop")
+    );
     assert_eq!(
         find_rule("eld.nasal-stop-written").status,
         RuleStatus::ToConfirm
@@ -117,7 +130,9 @@ fn elder_futhark_early_profile_preserves_spec_statuses_and_pending_checks() {
             find_rule(labiovelar)
                 .status_note
                 .as_deref()
-                .is_some_and(|n| n.contains("inscriptions to confirm"))
+                .is_some_and(|n| {
+                    n.contains("no single rune exists") && n.contains("inscriptions to confirm")
+                })
         );
     }
 
@@ -137,7 +152,17 @@ fn elder_futhark_early_profile_preserves_spec_statuses_and_pending_checks() {
             .is_some_and(|n| n.contains("value of ᛇ disputed"))
     );
     assert_eq!(find_rule("eld.e2-eihwaz").mode, RuleMode::Variant);
+    assert_eq!(
+        find_rule("eld.e2-eihwaz").replaces.as_deref(),
+        Some("eld.e2")
+    );
     assert_eq!(find_rule("eld.e2-eihwaz").status, RuleStatus::Convention);
+    assert!(
+        find_rule("eld.e2-eihwaz")
+            .status_note
+            .as_deref()
+            .is_some_and(|n| n.contains("placeholder"))
+    );
 }
 
 #[test]
@@ -541,20 +566,135 @@ fn warnings_alternatives_limits_and_nfd_caller_spans() {
 
 #[cfg(feature = "authoring")]
 #[test]
-fn elder_futhark_early_toml_validates_against_schema() {
-    use wurda_alphabet::authoring::{FileKind, parse_orthography, validate_toml_against_schema};
+fn elder_futhark_early_toml_validates_against_schema_and_rejects_broken_replaces_and_direction() {
+    use wurda_alphabet::authoring::{
+        AuthoringErrorKind, AuthoringInputs, FileKind, compile_rule_pack_from_inputs,
+        parse_orthography, validate_toml_against_schema,
+    };
 
-    let src = include_str!("../data/orthography/elder-futhark.early.toml");
+    const VALID_SOURCES: &str = include_str!("../data/sources.toml");
+    const VALID_BASIS: &str = include_str!("../data/basis.toml");
+    const VALID_SOUNDS: &str = include_str!("../data/sounds.toml");
+    const VALID_SCRIPT: &str = include_str!("../data/scripts/elder-futhark.toml");
+    const VALID_PHONOLOGY: &str = include_str!("../data/phonology/gem-pro.wiktionary.toml");
+    const VALID_ORTHOGRAPHY: &str = include_str!("../data/orthography/elder-futhark.early.toml");
+    const VALID_TRANSLIT: &str = include_str!("../data/translit/elder-futhark.standard.toml");
+    const VALID_PAIRINGS: &str = include_str!("../data/pairings.toml");
+
     validate_toml_against_schema(
         FileKind::Orthography,
         "orthography/elder-futhark.early.toml",
-        src,
+        VALID_ORTHOGRAPHY,
     )
     .unwrap();
-    let parsed = parse_orthography("orthography/elder-futhark.early.toml", src).unwrap();
+    let parsed =
+        parse_orthography("orthography/elder-futhark.early.toml", VALID_ORTHOGRAPHY).unwrap();
     assert_eq!(parsed.id, "elder-futhark.early");
     assert!(parsed.direction.is_some());
     assert_eq!(parsed.rule.len(), 17);
+
+    let compile_with = |ortho: &str, pairings: &str| {
+        let inputs = AuthoringInputs {
+            sources: ("sources.toml", VALID_SOURCES),
+            basis: ("basis.toml", VALID_BASIS),
+            sounds: ("sounds.toml", VALID_SOUNDS),
+            scripts: &[("scripts/elder-futhark.toml", VALID_SCRIPT)],
+            phonology: &[("phonology/gem-pro.wiktionary.toml", VALID_PHONOLOGY)],
+            orthography: &[("orthography/elder-futhark.early.toml", ortho)],
+            transliteration: &[("translit/elder-futhark.standard.toml", VALID_TRANSLIT)],
+            pairings: ("pairings.toml", pairings),
+        };
+        compile_rule_pack_from_inputs("2026.12.6", &inputs)
+    };
+
+    // 1. Invalid `replaces`: unknown target, non-default target, wrong stage, non-variant rule.
+    for (needle, replacement, expected_msg) in [
+        (
+            "replaces = \"eld.ng\"",
+            "replaces = \"eld.missing\"",
+            "unknown replaced rule",
+        ),
+        (
+            "replaces = \"eld.ng\"",
+            "replaces = \"eld.geminate\"",
+            "must have mode = 'default'",
+        ),
+        (
+            "replaces = \"eld.ng\"",
+            "replaces = \"eld.separator\"",
+            "is in stage",
+        ),
+        (
+            "mode = \"variant\"\nreplaces = \"eld.ng\"",
+            "mode = \"always\"\nreplaces = \"eld.ng\"",
+            "only 'variant' rules may declare replaces",
+        ),
+    ] {
+        let broken = VALID_ORTHOGRAPHY.replacen(needle, replacement, 1);
+        let err = compile_with(&broken, VALID_PAIRINGS).unwrap_err();
+        assert_eq!(err.kind, AuthoringErrorKind::Integrity);
+        assert!(err.field.contains("replaces"), "unexpected err: {err}");
+        assert!(err.message.contains(expected_msg), "unexpected err: {err}");
+    }
+
+    // 2. Tightened `direction_rule` schema rejects non-default mode, `to_confirm`, empty sources.
+    for (needle, replacement) in [
+        (
+            "mode = \"default\"\nstatus = \"attested\"",
+            "mode = \"variant\"\nstatus = \"attested\"",
+        ),
+        (
+            "status = \"attested\"\nstatus_note = \"both",
+            "status = \"to_confirm\"\nstatus_note = \"both",
+        ),
+        (
+            "sources = [\"wikipedia-elder-futhark\"]\n\n# 1.",
+            "sources = []\n\n# 1.",
+        ),
+    ] {
+        let broken = VALID_ORTHOGRAPHY.replacen(needle, replacement, 1);
+        let err = compile_with(&broken, VALID_PAIRINGS).unwrap_err();
+        assert_eq!(err.kind, AuthoringErrorKind::SchemaValidation);
+    }
+
+    // 3. Pairing `defaults.direction` cannot drift from orthography `direction.default`.
+    let drifted_pairings = VALID_PAIRINGS.replacen("direction = \"ltr\"", "direction = \"rtl\"", 1);
+    let drift_err = compile_with(VALID_ORTHOGRAPHY, &drifted_pairings).unwrap_err();
+    assert_eq!(drift_err.kind, AuthoringErrorKind::Integrity);
+    assert!(drift_err.field.contains("defaults.direction"));
+
+    // 4. Writer checks `WriteRequest.direction` against `ortho.direction.supported` and falls back
+    //    to `ortho.direction.default`.
+    let restricted_ortho = VALID_ORTHOGRAPHY.replacen(
+        "supported = [\"ltr\", \"rtl\", \"boustrophedon\"]",
+        "supported = [\"ltr\"]",
+        1,
+    );
+    let pack = compile_with(&restricted_ortho, VALID_PAIRINGS).unwrap();
+    let restricted_alpha = Alphabet::from_rule_pack(&pack).unwrap();
+    let default_render = restricted_alpha
+        .write(&WriteRequest::new("*hildiz", "gem-pro.elder-futhark"))
+        .unwrap();
+    assert_eq!(default_render.direction, Direction::Ltr);
+
+    let bad_dir_err = restricted_alpha
+        .write(&WriteRequest {
+            text: "*hildiz",
+            pairing: "gem-pro.elder-futhark",
+            separator: None,
+            direction: Some(Direction::Rtl),
+            max_alternatives: 4,
+            trace: false,
+        })
+        .unwrap_err();
+    assert_eq!(
+        bad_dir_err,
+        AlphabetError::UnsupportedDirection {
+            direction: Direction::Rtl,
+            profile: "elder-futhark.early".to_owned(),
+        }
+    );
+    assert_eq!(bad_dir_err.code(), "unsupported_direction");
 }
 
 proptest! {
