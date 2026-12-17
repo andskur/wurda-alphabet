@@ -27,6 +27,12 @@ pub struct Alphabet {
 
 impl Alphabet {
     /// Returns the compiled-in rule pack decoded once for the process.
+    ///
+    /// # Panics
+    ///
+    /// Panics only if the embedded rule pack bytes fail integrity or decode checks.
+    /// `build.rs` decodes and verifies the embedded pack at compile time so this
+    /// should never occur in normal builds.
     pub fn builtin() -> &'static Self {
         BUILTIN_ALPHABET.get_or_init(|| match Self::from_rule_pack(BUILTIN_RULE_PACK) {
             Ok(alphabet) => alphabet,

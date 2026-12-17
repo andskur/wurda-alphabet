@@ -10,15 +10,17 @@ use std::path::Path;
 use jsonschema::{Draft, JSONSchema, ValidationError, error::ValidationErrorKind};
 use serde::Deserialize;
 
+use crate::error::AlphabetError;
 use crate::model::{
-    BasisFile, Boundary, Manner, NormaliseConfig, OrthographyProfile, PairingsFile, PeriodRange,
-    PhonologyProfile, Place, ReadExpansion, RuleAction, RuleDef, RuleMode, RulePackPayload,
-    RuleStage, RuleStatus, ScriptFile, SegmentLength, SegmentMapping, SegmentPattern,
-    SegmentPatternSpec, SoundClass, SoundsFile, SourcesFile, TranslitProfile, VowelBackness,
-    VowelHeight, YesNo,
+    BasisFile, Boundary, FlatSegmentPattern, FlatSegmentPatternSpec, Manner, NormaliseConfig,
+    OrthographyProfile, PackMetadataFile, PairingsFile, PeriodRange, PhonologyProfile, Place,
+    ReadExpansion, RuleAction, RuleCheck, RuleDef, RuleMode, RulePackPayload, RuleStage,
+    RuleStatus, ScriptFile, SegmentLength, SegmentMapping, SegmentPattern, SegmentPatternSpec,
+    SoundClass, SoundsFile, SourcesFile, TranslitProfile, VowelBackness, VowelHeight, YesNo,
 };
-use crate::rulepack::{encode_rule_pack, validate_payload_integrity};
+use crate::rulepack::{IndexedItem, IndexedPayload, validate_indexed_payload};
 
+const SCHEMA_PACK: &str = include_str!("../../schemas/pack.schema.json");
 const SCHEMA_SOURCES: &str = include_str!("../../schemas/sources.schema.json");
 const SCHEMA_BASIS: &str = include_str!("../../schemas/basis.schema.json");
 const SCHEMA_SOUNDS: &str = include_str!("../../schemas/sounds.schema.json");
@@ -31,19 +33,30 @@ const SCHEMA_PAIRINGS: &str = include_str!("../../schemas/pairings.schema.json")
 /// Kind of authoring data file.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FileKind {
+    /// Built-in pack metadata (`pack.toml`).
+    Pack,
+    /// Bibliographic and corpus sources (`sources.toml`).
     Sources,
+    /// Basis explanations (`basis.toml`).
     Basis,
+    /// Shared sound inventory (`sounds.toml`).
     Sounds,
+    /// Script definition (`scripts/*.toml`).
     Script,
+    /// Phonology profile (`phonology/*.toml`).
     Phonology,
+    /// Orthography profile (`orthography/*.toml`).
     Orthography,
+    /// Transliteration profile (`translit/*.toml`).
     Translit,
+    /// Language-to-script pairings (`pairings.toml`).
     Pairings,
 }
 
 impl FileKind {
     fn schema_str(self) -> &'static str {
         match self {
+            Self::Pack => SCHEMA_PACK,
             Self::Sources => SCHEMA_SOURCES,
             Self::Basis => SCHEMA_BASIS,
             Self::Sounds => SCHEMA_SOUNDS,
@@ -59,19 +72,28 @@ impl FileKind {
 /// Classification of an authoring or compilation failure.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AuthoringErrorKind {
+    /// Input failed TOML syntax or typed deserialization.
     TomlParse,
+    /// Input failed JSON Schema validation.
     SchemaValidation,
+    /// Input failed cross-file referential integrity, uniqueness, or NFC checks.
     Integrity,
+    /// Reading authoring inputs from disk failed.
     Io,
+    /// Encoding the compiled rule pack failed.
     RulePack,
 }
 
 /// Error returned by schema validation, TOML loading, or rule pack compilation.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AuthoringError {
+    /// Category of the failure.
     pub kind: AuthoringErrorKind,
+    /// Input file name where the failure occurred.
     pub file: String,
+    /// Offending field or JSON pointer path.
     pub field: String,
+    /// Human-readable error message.
     pub message: String,
 }
 
@@ -105,14 +127,30 @@ impl std::error::Error for AuthoringError {}
 
 /// In-memory collection of TOML sources for compiling a rule pack without disk I/O.
 pub struct AuthoringInputs<'a> {
+    /// `(file_name, content)` for `sources.toml`.
     pub sources: (&'a str, &'a str),
+    /// `(file_name, content)` for `basis.toml`.
     pub basis: (&'a str, &'a str),
+    /// `(file_name, content)` for `sounds.toml`.
     pub sounds: (&'a str, &'a str),
+    /// `(file_name, content)` for `pairings.toml`.
     pub pairings: (&'a str, &'a str),
+    /// Slice of `(file_name, content)` pairs for `scripts/*.toml`.
     pub scripts: &'a [(&'a str, &'a str)],
+    /// Slice of `(file_name, content)` pairs for `phonology/*.toml`.
     pub phonology: &'a [(&'a str, &'a str)],
+    /// Slice of `(file_name, content)` pairs for `orthography/*.toml`.
     pub orthography: &'a [(&'a str, &'a str)],
+    /// Slice of `(file_name, content)` pairs for `translit/*.toml`.
     pub transliteration: &'a [(&'a str, &'a str)],
+}
+
+/// Encodes a validated payload into the `WURDARP\0` binary rule pack format.
+pub fn encode_rule_pack(
+    content_version: &str,
+    payload: &RulePackPayload,
+) -> Result<Vec<u8>, AlphabetError> {
+    crate::rulepack::encode_rule_pack(content_version, payload)
 }
 
 /// Validates TOML text against the JSON Schema for `kind`.
@@ -201,6 +239,12 @@ fn format_error_field(err: &ValidationError<'_>) -> String {
     } else {
         parts.join(".")
     }
+}
+
+/// Parses and validates `pack.toml`.
+pub fn parse_pack(file_name: &str, toml_src: &str) -> Result<PackMetadataFile, AuthoringError> {
+    validate_toml_against_schema(FileKind::Pack, file_name, toml_src)?;
+    parse_typed(file_name, toml_src)
 }
 
 /// Parses and validates `sources.toml`.
@@ -309,28 +353,119 @@ pub fn compile_rule_pack_from_inputs(
     let sounds_file = parse_sounds(inputs.sounds.0, inputs.sounds.1)?;
     let pairings_file = parse_pairings(inputs.pairings.0, inputs.pairings.1)?;
 
-    let mut scripts = Vec::with_capacity(inputs.scripts.len());
+    let mut scripts_with_names = Vec::with_capacity(inputs.scripts.len());
     for (name, src) in inputs.scripts {
-        scripts.push(parse_script(name, src)?);
+        scripts_with_names.push((*name, parse_script(name, src)?));
     }
+
+    let mut phonology_with_names = Vec::with_capacity(inputs.phonology.len());
+    for (name, src) in inputs.phonology {
+        phonology_with_names.push((*name, parse_phonology(name, src)?));
+    }
+
+    let mut orthography_with_names = Vec::with_capacity(inputs.orthography.len());
+    for (name, src) in inputs.orthography {
+        orthography_with_names.push((*name, parse_orthography(name, src)?));
+    }
+
+    let mut translit_with_names = Vec::with_capacity(inputs.transliteration.len());
+    for (name, src) in inputs.transliteration {
+        translit_with_names.push((*name, parse_translit(name, src)?));
+    }
+
+    // Validate before sorting so errors report the original TOML file and array index.
+    let idx_sources: Vec<IndexedItem<'_, _>> = sources_file
+        .source
+        .iter()
+        .enumerate()
+        .map(|(index, item)| IndexedItem {
+            file: inputs.sources.0,
+            index,
+            item,
+        })
+        .collect();
+    let idx_bases: Vec<IndexedItem<'_, _>> = basis_file
+        .basis
+        .iter()
+        .enumerate()
+        .map(|(index, item)| IndexedItem {
+            file: inputs.basis.0,
+            index,
+            item,
+        })
+        .collect();
+    let idx_sounds: Vec<IndexedItem<'_, _>> = sounds_file
+        .sound
+        .iter()
+        .enumerate()
+        .map(|(index, item)| IndexedItem {
+            file: inputs.sounds.0,
+            index,
+            item,
+        })
+        .collect();
+    let idx_pairings: Vec<IndexedItem<'_, _>> = pairings_file
+        .pairing
+        .iter()
+        .enumerate()
+        .map(|(index, item)| IndexedItem {
+            file: inputs.pairings.0,
+            index,
+            item,
+        })
+        .collect();
+    let idx_scripts: Vec<IndexedItem<'_, _>> = scripts_with_names
+        .iter()
+        .enumerate()
+        .map(|(index, (file, item))| IndexedItem { file, index, item })
+        .collect();
+    let idx_phonology: Vec<IndexedItem<'_, _>> = phonology_with_names
+        .iter()
+        .enumerate()
+        .map(|(index, (file, item))| IndexedItem { file, index, item })
+        .collect();
+    let idx_orthography: Vec<IndexedItem<'_, _>> = orthography_with_names
+        .iter()
+        .enumerate()
+        .map(|(index, (file, item))| IndexedItem { file, index, item })
+        .collect();
+    let idx_translit: Vec<IndexedItem<'_, _>> = translit_with_names
+        .iter()
+        .enumerate()
+        .map(|(index, (file, item))| IndexedItem { file, index, item })
+        .collect();
+
+    if let Err((file, field, message)) = validate_indexed_payload(&IndexedPayload {
+        sources: &idx_sources,
+        bases: &idx_bases,
+        sounds: &idx_sounds,
+        scripts: &idx_scripts,
+        phonology: &idx_phonology,
+        orthography: &idx_orthography,
+        transliteration: &idx_translit,
+        pairings: &idx_pairings,
+    }) {
+        return Err(AuthoringError::new(
+            AuthoringErrorKind::Integrity,
+            file,
+            field,
+            message,
+        ));
+    }
+
+    let mut scripts: Vec<ScriptFile> = scripts_with_names.into_iter().map(|(_, s)| s).collect();
     scripts.sort_by(|a, b| a.id.cmp(&b.id));
 
-    let mut phonology = Vec::with_capacity(inputs.phonology.len());
-    for (name, src) in inputs.phonology {
-        phonology.push(parse_phonology(name, src)?);
-    }
+    let mut phonology: Vec<PhonologyProfile> =
+        phonology_with_names.into_iter().map(|(_, p)| p).collect();
     phonology.sort_by(|a, b| a.id.cmp(&b.id));
 
-    let mut orthography = Vec::with_capacity(inputs.orthography.len());
-    for (name, src) in inputs.orthography {
-        orthography.push(parse_orthography(name, src)?);
-    }
+    let mut orthography: Vec<OrthographyProfile> =
+        orthography_with_names.into_iter().map(|(_, o)| o).collect();
     orthography.sort_by(|a, b| a.id.cmp(&b.id));
 
-    let mut transliteration = Vec::with_capacity(inputs.transliteration.len());
-    for (name, src) in inputs.transliteration {
-        transliteration.push(parse_translit(name, src)?);
-    }
+    let mut transliteration: Vec<TranslitProfile> =
+        translit_with_names.into_iter().map(|(_, t)| t).collect();
     transliteration.sort_by(|a, b| a.id.cmp(&b.id));
 
     let mut sources = sources_file.source;
@@ -355,15 +490,6 @@ pub fn compile_rule_pack_from_inputs(
         transliteration,
         pairings,
     };
-
-    if let Err((field, message)) = validate_payload_integrity(&payload) {
-        return Err(AuthoringError::new(
-            AuthoringErrorKind::Integrity,
-            "rule_pack",
-            field,
-            message,
-        ));
-    }
 
     encode_rule_pack(content_version, &payload).map_err(|err| {
         AuthoringError::new(
@@ -490,6 +616,53 @@ impl<T> OneOrMany<T> {
 
 #[derive(Debug, Deserialize)]
 #[serde(untagged)]
+enum TomlFlatSegmentPattern {
+    Boundary(Boundary),
+    Spec(Box<TomlFlatSegmentPatternSpec>),
+}
+
+#[derive(Debug, Deserialize)]
+struct TomlFlatSegmentPatternSpec {
+    sound: Option<OneOrMany<String>>,
+    letter: Option<OneOrMany<String>>,
+    boundary: Option<OneOrMany<Boundary>>,
+    class: Option<OneOrMany<SoundClass>>,
+    height: Option<OneOrMany<VowelHeight>>,
+    backness: Option<OneOrMany<VowelBackness>>,
+    round: Option<OneOrMany<YesNo>>,
+    length: Option<OneOrMany<SegmentLength>>,
+    nasal: Option<OneOrMany<YesNo>>,
+    place: Option<OneOrMany<Place>>,
+    manner: Option<OneOrMany<Manner>>,
+    voice: Option<OneOrMany<YesNo>>,
+    same_as: Option<u8>,
+}
+
+impl TomlFlatSegmentPattern {
+    fn into_canonical(self) -> FlatSegmentPattern {
+        match self {
+            Self::Boundary(b) => FlatSegmentPattern::Boundary(b),
+            Self::Spec(s) => FlatSegmentPattern::Spec(Box::new(FlatSegmentPatternSpec {
+                sound: OneOrMany::into_vec(s.sound),
+                letter: OneOrMany::into_vec(s.letter),
+                boundary: OneOrMany::into_vec(s.boundary),
+                class: OneOrMany::into_vec(s.class),
+                height: OneOrMany::into_vec(s.height),
+                backness: OneOrMany::into_vec(s.backness),
+                round: OneOrMany::into_vec(s.round),
+                length: OneOrMany::into_vec(s.length),
+                nasal: OneOrMany::into_vec(s.nasal),
+                place: OneOrMany::into_vec(s.place),
+                manner: OneOrMany::into_vec(s.manner),
+                voice: OneOrMany::into_vec(s.voice),
+                same_as: s.same_as,
+            })),
+        }
+    }
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(untagged)]
 enum TomlSegmentPattern {
     Boundary(Boundary),
     Spec(Box<TomlSegmentPatternSpec>),
@@ -511,7 +684,7 @@ struct TomlSegmentPatternSpec {
     voice: Option<OneOrMany<YesNo>>,
     same_as: Option<u8>,
     #[serde(default)]
-    any_of: Vec<TomlSegmentPattern>,
+    any_of: Vec<TomlFlatSegmentPattern>,
 }
 
 impl TomlSegmentPattern {
@@ -532,7 +705,11 @@ impl TomlSegmentPattern {
                 manner: OneOrMany::into_vec(s.manner),
                 voice: OneOrMany::into_vec(s.voice),
                 same_as: s.same_as,
-                any_of: s.any_of.into_iter().map(Self::into_canonical).collect(),
+                any_of: s
+                    .any_of
+                    .into_iter()
+                    .map(TomlFlatSegmentPattern::into_canonical)
+                    .collect(),
             })),
         }
     }
@@ -551,6 +728,8 @@ struct TomlRuleDef {
     action: RuleAction,
     mode: RuleMode,
     status: RuleStatus,
+    status_note: Option<String>,
+    check: RuleCheck,
     sources: Vec<String>,
     #[serde(default)]
     examples: Vec<String>,
@@ -583,6 +762,8 @@ impl TomlRuleDef {
             action: self.action,
             mode: self.mode,
             status: self.status,
+            status_note: self.status_note,
+            check: self.check,
             sources: self.sources,
             examples: self.examples,
             since: self.since,

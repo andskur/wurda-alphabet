@@ -16,8 +16,6 @@ use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-const BUILTIN_CONTENT_VERSION: &str = "2026.12.1";
-
 fn main() {
     let manifest_dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR"));
     let data_dir = manifest_dir.join("data");
@@ -25,9 +23,29 @@ fn main() {
 
     emit_rerun_dir(&data_dir);
     emit_rerun_dir(&schemas_dir);
+    for src_file in [
+        "src/error.rs",
+        "src/model.rs",
+        "src/rulepack.rs",
+        "src/authoring/mod.rs",
+    ] {
+        println!(
+            "cargo:rerun-if-changed={}",
+            manifest_dir.join(src_file).display()
+        );
+    }
 
-    let pack_bytes = authoring::compile_rule_pack_from_dir(&data_dir, BUILTIN_CONTENT_VERSION)
+    let pack_toml_path = data_dir.join("pack.toml");
+    let pack_toml_src = fs::read_to_string(&pack_toml_path)
+        .unwrap_or_else(|err| panic!("failed to read {}: {err}", pack_toml_path.display()));
+    let pack_meta = authoring::parse_pack("pack.toml", &pack_toml_src)
+        .unwrap_or_else(|err| panic!("failed to parse pack.toml: {err}"));
+
+    let pack_bytes = authoring::compile_rule_pack_from_dir(&data_dir, &pack_meta.content_version)
         .unwrap_or_else(|err| panic!("failed to compile built-in rule pack: {err}"));
+
+    rulepack::decode_rule_pack(&pack_bytes)
+        .unwrap_or_else(|err| panic!("compiled built-in rule pack failed verification: {err}"));
 
     let out_dir = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR"));
     let out_path = out_dir.join("builtin.wurda-rp");

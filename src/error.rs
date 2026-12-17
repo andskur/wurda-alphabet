@@ -20,27 +20,55 @@ impl Span {
 
 /// Runtime error returned by the Alphabet engine.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum AlphabetError {
     /// Requested pairing ID does not exist in the loaded rule pack.
-    UnknownPairing { id: String },
+    UnknownPairing {
+        /// Unknown pairing identifier.
+        id: String,
+    },
     /// Requested script ID does not exist in the loaded rule pack.
-    UnknownScript { id: String },
+    UnknownScript {
+        /// Unknown script identifier.
+        id: String,
+    },
     /// Nothing remains to write or read after normalisation.
     EmptyInput,
     /// Input exceeds a configured safety limit.
-    InputTooLong { field: String, limit: usize },
+    InputTooLong {
+        /// Name of the bounded input field.
+        field: String,
+        /// Maximum permitted length.
+        limit: usize,
+    },
     /// Character cannot be segmented by the phonology profile.
-    UnmappedInput { character: char, span: Span },
+    UnmappedInput {
+        /// Offending input character.
+        character: char,
+        /// Byte span of the character in the input.
+        span: Span,
+    },
     /// Sound remains unmapped after all orthography stages.
     UnmappedSound {
+        /// Identifier of the unmapped sound.
         sound: String,
+        /// Byte span covered by the sound segment.
         span: Span,
+        /// Identifier of the orthography profile.
         profile: String,
     },
     /// Character is neither a letter nor a separator of the script.
-    UnknownCharacter { character: char, span: Span },
+    UnknownCharacter {
+        /// Offending runic or separator character.
+        character: char,
+        /// Byte span of the character in the input.
+        span: Span,
+    },
     /// Rule pack binary failed magic, version, hash, decode, or integrity checks.
-    RulePack { detail: String },
+    RulePack {
+        /// Human-readable description naming the offending header or payload field.
+        detail: String,
+    },
 }
 
 impl AlphabetError {

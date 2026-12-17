@@ -1,4 +1,5 @@
 #![forbid(unsafe_code)]
+#![warn(missing_docs)]
 
 //! Wurda Alphabet engine crate.
 
@@ -13,17 +14,19 @@ pub mod authoring;
 pub use alphabet::Alphabet;
 pub use error::{AlphabetError, Span};
 pub use model::{
-    Basis, BasisDef, BasisKind, Boundary, DATA_FORMAT_VERSION, Direction, FeatureSet, LetterDef,
-    LetterNameDef, LetterVariantDef, Manner, NormaliseConfig, OrthographyProfile, PairingDef,
-    PairingDefaults, PairingInfo, PeriodRange, PhonologyProfile, Place, ProfileRef, ReadExpansion,
-    RuleAction, RuleDef, RuleMode, RulePackPayload, RuleStage, RuleStatus, ScriptFile, ScriptInfo,
+    Basis, BasisDef, BasisKind, Boundary, DATA_FORMAT_VERSION, Direction, FeatureSet,
+    FlatSegmentPattern, FlatSegmentPatternSpec, LetterDef, LetterNameDef, LetterVariantDef, Manner,
+    NormaliseConfig, OrthographyProfile, PackMetadataFile, PairingDef, PairingDefaults,
+    PairingInfo, PeriodRange, PhonologyProfile, Place, ProfileRef, ReadExpansion, RuleAction,
+    RuleCheck, RuleDef, RuleMode, RulePackPayload, RuleStage, RuleStatus, ScriptFile, ScriptInfo,
     ScriptSeparatorDef, SegmentLength, SegmentMapping, SegmentPattern, SegmentPatternSpec,
     SegmentReplacement, Separator, SoundClass, SoundDef, SourceDef, SubstitutionRule,
     TranslitMapping, TranslitProfile, TranslitSeparator, UnicodeNorm, VowelBackness, VowelHeight,
     YesNo,
 };
 pub use rulepack::{
-    DecodedRulePack, RULE_PACK_FORMAT_MAJOR, RULE_PACK_FORMAT_MINOR, RULE_PACK_MAGIC,
+    DecodedRulePack, MAX_ALTERNATIVES_LIMIT, MAX_CONTENT_VERSION_LEN, MAX_RULE_PACK_PAYLOAD_BYTES,
+    RULE_PACK_FORMAT_MAJOR, RULE_PACK_FORMAT_MINOR, RULE_PACK_MAGIC,
 };
 
 /// Returns the crate version string.

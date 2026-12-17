@@ -5,7 +5,7 @@ format_version = 1
 id = "elder-futhark.early"
 version = "1.0.0"
 script = "elder-futhark"
-period = { from = 150, to = 500 }
+period = { from = 150, to = 500, proposed = true }
 sources = ["jhsl-2015-0004", "rundata"]
 
 [[rule]]
@@ -17,5 +17,6 @@ right = [{ manner = "stop" }]
 action = "delete"
 mode = "default"
 status = "attested"
+check = "pending"
 sources = ["jhsl-2015-0004", "rundata"]
 examples = ["tune:witadahalaiban"]

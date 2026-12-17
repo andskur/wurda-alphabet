@@ -23,6 +23,11 @@ title = "Elder Futhark"
 reference = "Wikipedia, Elder Futhark (starter reference pending handbook check)"
 
 [[source]]
+id = "wikipedia-haglaz"
+title = "Haglaz"
+reference = "Wikipedia, Haglaz (starter reference pending handbook check)"
+
+[[source]]
 id = "unicode-runic"
 title = "The Unicode Standard, Runic block U+16A0 to U+16FF"
 reference = "The Unicode Standard, Runic block U+16A0 to U+16FF"

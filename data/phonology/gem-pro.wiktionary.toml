@@ -6,7 +6,6 @@ id = "gem-pro.wiktionary"
 version = "1.0.0"
 language = "gem-pro"
 notation = "wiktionary"
-sources = ["wikipedia-elder-futhark"]
 
 [normalise]
 unicode = "nfc"
@@ -17,6 +16,7 @@ strip_leading_asterisk = true
 from = "th"
 to = "þ"
 only_if_absent = "þ"
+proposed = true
 note = "Typing substitute when input has no thorn"
 
 [[segment]]

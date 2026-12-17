@@ -38,4 +38,4 @@ translit = "h"
 sounds = ["x"]
 aett = 2
 names = [{ name = "*hagalaz", language = "gem-pro", source = "wikipedia-elder-futhark" }]
-variants = [{ id = "elder.hagalaz.double-bar", char = "ᚻ", note = "Continental inscriptions" }]
+variants = [{ id = "elder.hagalaz.double-bar", char = "ᚻ", note = "Continental inscriptions", source = "wikipedia-haglaz" }]

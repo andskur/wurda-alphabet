@@ -1,13 +1,39 @@
 //! Integration tests for SF-361: file formats, JSON Schemas, rule pack binary codec, and loader.
 
+use std::time::Instant;
+
+use sha2::{Digest, Sha256};
 use wurda_alphabet::{
-    Alphabet, AlphabetError, BasisKind, Direction, RULE_PACK_FORMAT_MAJOR, RULE_PACK_MAGIC,
-    Separator, Span,
+    Alphabet, AlphabetError, BasisKind, Direction, MAX_RULE_PACK_PAYLOAD_BYTES,
+    RULE_PACK_FORMAT_MAJOR, RULE_PACK_MAGIC, RuleAction, RuleCheck, RulePackPayload, RuleStatus,
+    SegmentPattern, SegmentReplacement, Separator, Span,
 };
 
+fn build_test_pack_bytes(content_version: &str, payload: &RulePackPayload) -> Vec<u8> {
+    let payload_bytes = postcard::to_stdvec(payload).unwrap();
+    let hash = Sha256::digest(&payload_bytes);
+    let mut out = Vec::new();
+    out.extend_from_slice(RULE_PACK_MAGIC);
+    out.extend_from_slice(&RULE_PACK_FORMAT_MAJOR.to_le_bytes());
+    out.extend_from_slice(&0u16.to_le_bytes());
+    out.extend_from_slice(&(content_version.len() as u16).to_le_bytes());
+    out.extend_from_slice(content_version.as_bytes());
+    out.extend_from_slice(&hash);
+    out.extend_from_slice(&(payload_bytes.len() as u32).to_le_bytes());
+    out.extend_from_slice(&payload_bytes);
+    out
+}
+
 #[test]
-fn builtin_pack_loads_and_exposes_starter_metadata() {
+fn builtin_pack_loads_under_5ms_and_exposes_starter_metadata() {
+    let start = Instant::now();
     let alpha = Alphabet::builtin();
+    let elapsed = start.elapsed();
+    assert!(
+        elapsed.as_millis() < 5,
+        "built-in rule pack took {elapsed:?}, expected under 5 ms"
+    );
+
     assert_eq!(alpha.rule_pack_version(), "2026.12.1");
     assert_eq!(alpha.format_version(), (RULE_PACK_FORMAT_MAJOR, 0));
 
@@ -89,7 +115,7 @@ fn error_codes_match_specification() {
 }
 
 #[test]
-fn invalid_rule_packs_are_rejected_with_field_detail() {
+fn invalid_rule_pack_headers_are_rejected_with_field_detail() {
     let empty_err = Alphabet::from_rule_pack(&[]).unwrap_err();
     assert_eq!(empty_err.code(), "rule_pack");
     assert!(empty_err.to_string().contains("magic"));
@@ -125,24 +151,200 @@ fn invalid_rule_packs_are_rejected_with_field_detail() {
     let utf8_err = Alphabet::from_rule_pack(&bad_utf8).unwrap_err();
     assert_eq!(utf8_err.code(), "rule_pack");
     assert!(utf8_err.to_string().contains("content_version"));
+
+    let bad_date_ver = build_test_pack_bytes("not-a-date", Alphabet::builtin().payload());
+    let date_err = Alphabet::from_rule_pack(&bad_date_ver).unwrap_err();
+    assert_eq!(date_err.code(), "rule_pack");
+    assert!(date_err.to_string().contains("content_version"));
+
+    // Oversized payload_len is rejected before reading or decoding payload bytes.
+    let ver = b"2026.12.1";
+    let mut oversized = Vec::new();
+    oversized.extend_from_slice(RULE_PACK_MAGIC);
+    oversized.extend_from_slice(&RULE_PACK_FORMAT_MAJOR.to_le_bytes());
+    oversized.extend_from_slice(&0u16.to_le_bytes());
+    oversized.extend_from_slice(&(ver.len() as u16).to_le_bytes());
+    oversized.extend_from_slice(ver);
+    oversized.extend_from_slice(&[0u8; 32]);
+    oversized.extend_from_slice(&((MAX_RULE_PACK_PAYLOAD_BYTES as u32) + 1).to_le_bytes());
+    let size_err = Alphabet::from_rule_pack(&oversized).unwrap_err();
+    assert_eq!(size_err.code(), "rule_pack");
+    assert!(size_err.to_string().contains("payload_len"));
+}
+
+#[test]
+fn runtime_from_rule_pack_rejects_broken_payloads_with_valid_sha256() {
+    let base = Alphabet::builtin().payload().clone();
+
+    // 1. Duplicate source ID.
+    let mut dup_source = base.clone();
+    dup_source.sources.push(dup_source.sources[0].clone());
+    let err =
+        Alphabet::from_rule_pack(&build_test_pack_bytes("2026.12.1", &dup_source)).unwrap_err();
+    assert!(err.to_string().contains("duplicate source id"), "{err}");
+
+    // 2. Unknown sound on letter.
+    let mut bad_sound = base.clone();
+    bad_sound.scripts[0].letter[0].sounds = vec!["missing-sound".into()];
+    let err =
+        Alphabet::from_rule_pack(&build_test_pack_bytes("2026.12.1", &bad_sound)).unwrap_err();
+    assert!(err.to_string().contains("letter[0].sounds[0]"), "{err}");
+
+    // 3. Unknown letter in orthography rule.
+    let mut bad_rule_letter = base.clone();
+    bad_rule_letter.orthography[0].rule[0].action =
+        RuleAction::Replace(SegmentReplacement::Letters(vec!["elder.missing".into()]));
+    let err = Alphabet::from_rule_pack(&build_test_pack_bytes("2026.12.1", &bad_rule_letter))
+        .unwrap_err();
+    assert!(
+        err.to_string().contains("action.replace.letters[0]"),
+        "{err}"
+    );
+
+    // 4. Unknown source on rule.
+    let mut bad_source = base.clone();
+    bad_source.orthography[0].rule[0].sources = vec!["missing-source".into()];
+    let err =
+        Alphabet::from_rule_pack(&build_test_pack_bytes("2026.12.1", &bad_source)).unwrap_err();
+    assert!(err.to_string().contains("rule[0].sources[0]"), "{err}");
+
+    // 5. row_orders referencing an unknown letter.
+    let mut bad_order = base.clone();
+    bad_order.scripts[0]
+        .row_orders
+        .insert("kylver".into(), vec!["elder.missing".into()]);
+    let err =
+        Alphabet::from_rule_pack(&build_test_pack_bytes("2026.12.1", &bad_order)).unwrap_err();
+    assert!(err.to_string().contains("row_orders.kylver[0]"), "{err}");
+
+    // 6. Non-NFC string in phonology segment notation.
+    let mut non_nfc = base.clone();
+    non_nfc.phonology[0].segment[0].notation = "a\u{0304}".into();
+    let err = Alphabet::from_rule_pack(&build_test_pack_bytes("2026.12.1", &non_nfc)).unwrap_err();
+    assert!(err.to_string().contains("segment[0].notation"), "{err}");
+
+    // 7. Invalid max_alternatives (> 16).
+    let mut bad_alts = base.clone();
+    bad_alts.pairings[0].defaults.max_alternatives = 17;
+    let err = Alphabet::from_rule_pack(&build_test_pack_bytes("2026.12.1", &bad_alts)).unwrap_err();
+    assert!(err.to_string().contains("max_alternatives"), "{err}");
+
+    // 8. Invalid format_version (!= 1).
+    let mut bad_fmt = base.clone();
+    bad_fmt.scripts[0].format_version = 99;
+    let err = Alphabet::from_rule_pack(&build_test_pack_bytes("2026.12.1", &bad_fmt)).unwrap_err();
+    assert!(err.to_string().contains("format_version"), "{err}");
+
+    // 9. same_as index out of range for match length.
+    let mut bad_same_as = base.clone();
+    if let SegmentPattern::Spec(spec) = &mut bad_same_as.orthography[0].rule[0].r#match[0] {
+        spec.same_as = Some(2);
+    }
+    let err =
+        Alphabet::from_rule_pack(&build_test_pack_bytes("2026.12.1", &bad_same_as)).unwrap_err();
+    assert!(err.to_string().contains("same_as"), "{err}");
+
+    // 10. Letter reference inside a phonology rule.
+    let mut phon_letter = base.clone();
+    let mut rule = base.orthography[0].rule[0].clone();
+    rule.stage = wurda_alphabet::RuleStage::Phonology;
+    rule.action = RuleAction::Replace(SegmentReplacement::Letters(vec!["elder.ansuz".into()]));
+    phon_letter.phonology[0].rule.push(rule);
+    let err =
+        Alphabet::from_rule_pack(&build_test_pack_bytes("2026.12.1", &phon_letter)).unwrap_err();
+    assert!(err.to_string().contains("action.replace.letters"), "{err}");
+
+    // 11. Unknown sound in read expansion.
+    let mut bad_read = base.clone();
+    bad_read.orthography[0].rule[0]
+        .read
+        .push(wurda_alphabet::ReadExpansion {
+            sounds: vec!["missing-sound".into()],
+            note: None,
+        });
+    let err = Alphabet::from_rule_pack(&build_test_pack_bytes("2026.12.1", &bad_read)).unwrap_err();
+    assert!(err.to_string().contains("read[0].sounds[0]"), "{err}");
+
+    // 12. Transliteration separator not defined in script.
+    let mut bad_sep = base.clone();
+    bad_sep.transliteration[0]
+        .separator
+        .push(wurda_alphabet::TranslitSeparator {
+            char: "·".into(),
+            output: ".".into(),
+            accepted: vec![],
+        });
+    let err = Alphabet::from_rule_pack(&build_test_pack_bytes("2026.12.1", &bad_sep)).unwrap_err();
+    assert!(err.to_string().contains("separator[3].char"), "{err}");
+
+    // 13. Status to_confirm requires check = pending.
+    let mut bad_check = base;
+    bad_check.orthography[0].rule[0].status = RuleStatus::ToConfirm;
+    bad_check.orthography[0].rule[0].check = RuleCheck::Confirmed;
+    let err =
+        Alphabet::from_rule_pack(&build_test_pack_bytes("2026.12.1", &bad_check)).unwrap_err();
+    assert!(err.to_string().contains("rule[0].check"), "{err}");
+}
+
+#[test]
+fn deep_nesting_crafted_pack_fails_cleanly_without_stack_overflow() {
+    // Craft a ~77 KB payload resembling 5,000 nested pattern layers inside a valid
+    // WURDARP\0 envelope with matching SHA-256. Because SegmentPattern is statically
+    // bounded (any_of holds FlatSegmentPattern only), postcard decoding fails cleanly
+    // instead of overflowing the stack.
+    let crafted_payload = vec![0x01u8; 77 * 1024];
+    let hash = Sha256::digest(&crafted_payload);
+    let ver = b"2026.12.1";
+    let mut pack = Vec::new();
+    pack.extend_from_slice(RULE_PACK_MAGIC);
+    pack.extend_from_slice(&RULE_PACK_FORMAT_MAJOR.to_le_bytes());
+    pack.extend_from_slice(&0u16.to_le_bytes());
+    pack.extend_from_slice(&(ver.len() as u16).to_le_bytes());
+    pack.extend_from_slice(ver);
+    pack.extend_from_slice(&hash);
+    pack.extend_from_slice(&(crafted_payload.len() as u32).to_le_bytes());
+    pack.extend_from_slice(&crafted_payload);
+
+    let err = Alphabet::from_rule_pack(&pack).unwrap_err();
+    assert_eq!(err.code(), "rule_pack");
+
+    // Also ensure trailing unconsumed bytes inside a postcard payload are rejected.
+    let mut padded_payload = postcard::to_stdvec(Alphabet::builtin().payload()).unwrap();
+    padded_payload.resize(77 * 1024, 0x01);
+    let padded_hash = Sha256::digest(&padded_payload);
+    let mut padded_pack = Vec::new();
+    padded_pack.extend_from_slice(RULE_PACK_MAGIC);
+    padded_pack.extend_from_slice(&RULE_PACK_FORMAT_MAJOR.to_le_bytes());
+    padded_pack.extend_from_slice(&0u16.to_le_bytes());
+    padded_pack.extend_from_slice(&(ver.len() as u16).to_le_bytes());
+    padded_pack.extend_from_slice(ver);
+    padded_pack.extend_from_slice(&padded_hash);
+    padded_pack.extend_from_slice(&(padded_payload.len() as u32).to_le_bytes());
+    padded_pack.extend_from_slice(&padded_payload);
+
+    let pad_err = Alphabet::from_rule_pack(&padded_pack).unwrap_err();
+    assert_eq!(pad_err.code(), "rule_pack");
+    assert!(pad_err.to_string().contains("unconsumed"), "{pad_err}");
 }
 
 #[cfg(feature = "authoring")]
 mod authoring_tests {
     use std::path::PathBuf;
 
-    use sha2::{Digest, Sha256};
+    use sha2::Digest;
+
     use wurda_alphabet::authoring::{
         AuthoringErrorKind, AuthoringInputs, FileKind, compile_rule_pack_from_dir,
-        compile_rule_pack_from_inputs, parse_basis, parse_orthography, parse_pairings,
+        compile_rule_pack_from_inputs, parse_basis, parse_orthography, parse_pack, parse_pairings,
         parse_phonology, parse_script, parse_sounds, parse_sources, parse_translit,
         validate_toml_against_schema,
     };
     use wurda_alphabet::{
-        Alphabet, RULE_PACK_FORMAT_MAJOR, RULE_PACK_MAGIC, RuleAction, SegmentPattern,
+        Alphabet, RULE_PACK_FORMAT_MAJOR, RuleAction, RuleCheck, RuleStatus, SegmentPattern,
         SegmentReplacement, Separator,
     };
 
+    const VALID_PACK: &str = include_str!("../data/pack.toml");
     const VALID_SOURCES: &str = include_str!("../data/sources.toml");
     const VALID_BASIS: &str = include_str!("../data/basis.toml");
     const VALID_SOUNDS: &str = include_str!("../data/sounds.toml");
@@ -154,6 +356,10 @@ mod authoring_tests {
 
     #[test]
     fn all_starter_data_files_validate_and_parse() {
+        assert_eq!(
+            parse_pack("pack.toml", VALID_PACK).unwrap().content_version,
+            "2026.12.1"
+        );
         assert_eq!(
             parse_sources("sources.toml", VALID_SOURCES)
                 .unwrap()
@@ -206,6 +412,15 @@ mod authoring_tests {
     #[test]
     fn invalid_files_fail_naming_offending_field() {
         let cases: &[(&str, FileKind, &str, &str)] = &[
+            (
+                "pack invalid content_version",
+                FileKind::Pack,
+                r#"
+format_version = 1
+content_version = "2026.13.0"
+"#,
+                "content_version",
+            ),
             (
                 "sources missing reference",
                 FileKind::Sources,
@@ -333,9 +548,53 @@ match = [{ sound = "a" }]
 action = "delete"
 mode = "sometimes"
 status = "attested"
+check = "pending"
 sources = ["rundata"]
 "#,
                 "mode",
+            ),
+            (
+                "orthography missing check field",
+                FileKind::Orthography,
+                r#"
+format_version = 1
+id = "elder-futhark.early"
+version = "1.0.0"
+script = "elder-futhark"
+period = { from = 150, to = 500 }
+[[rule]]
+id = "eld.test"
+stage = "cluster"
+note = "Note"
+match = [{ sound = "a" }]
+action = "delete"
+mode = "default"
+status = "attested"
+sources = ["rundata"]
+"#,
+                "check",
+            ),
+            (
+                "orthography nested any_of rejected",
+                FileKind::Orthography,
+                r#"
+format_version = 1
+id = "elder-futhark.early"
+version = "1.0.0"
+script = "elder-futhark"
+period = { from = 150, to = 500 }
+[[rule]]
+id = "eld.test"
+stage = "cluster"
+note = "Note"
+match = [{ any_of = [{ any_of = [{ sound = "a" }] }] }]
+action = "delete"
+mode = "default"
+status = "attested"
+check = "pending"
+sources = ["rundata"]
+"#,
+                "match",
             ),
             (
                 "translit missing output",
@@ -383,7 +642,50 @@ defaults = { separator = "none", direction = "ltr", max_alternatives = 99 }
     }
 
     #[test]
-    fn integrity_errors_name_offending_field() {
+    fn integrity_errors_report_original_file_and_unsorted_index() {
+        // Put "z" before "a" and duplicate "z" at index 1 to ensure unsorted index 1
+        // and file "sounds.toml" are reported rather than sorted index / "rule_pack".
+        let unsorted_dup_sounds = r#"
+format_version = 1
+[[sound]]
+id = "z"
+ipa = "z"
+class = "consonant"
+place = "alveolar"
+manner = "fricative"
+voice = "yes"
+
+[[sound]]
+id = "z"
+ipa = "z"
+class = "consonant"
+place = "alveolar"
+manner = "fricative"
+voice = "yes"
+
+[[sound]]
+id = "a"
+ipa = "a"
+class = "vowel"
+height = "low"
+backness = "central"
+round = "no"
+"#;
+        let inputs = AuthoringInputs {
+            sources: ("sources.toml", VALID_SOURCES),
+            basis: ("basis.toml", VALID_BASIS),
+            sounds: ("sounds.toml", unsorted_dup_sounds),
+            pairings: ("pairings.toml", VALID_PAIRINGS),
+            scripts: &[("scripts/elder-futhark.toml", VALID_SCRIPT)],
+            phonology: &[("phonology/gem-pro.wiktionary.toml", VALID_PHONOLOGY)],
+            orthography: &[("orthography/elder-futhark.early.toml", VALID_ORTHOGRAPHY)],
+            transliteration: &[("translit/elder-futhark.standard.toml", VALID_TRANSLIT)],
+        };
+        let err = compile_rule_pack_from_inputs("2026.12.1", &inputs).unwrap_err();
+        assert_eq!(err.kind, AuthoringErrorKind::Integrity);
+        assert_eq!(err.file, "sounds.toml");
+        assert_eq!(err.field, "sound[1].id");
+
         let bad_pairings = r#"
 format_version = 1
 [[pairing]]
@@ -406,6 +708,7 @@ defaults = { separator = "none", direction = "ltr", max_alternatives = 4 }
         };
         let err = compile_rule_pack_from_inputs("2026.12.1", &inputs).unwrap_err();
         assert_eq!(err.kind, AuthoringErrorKind::Integrity);
+        assert_eq!(err.file, "pairings.toml");
         assert!(err.field.contains("phonology"), "got {}", err.field);
     }
 
@@ -416,7 +719,7 @@ format_version = 1
 id = "elder-futhark.early"
 version = "1.0.0"
 script = "elder-futhark"
-period = { from = 150, to = 500 }
+period = { from = 150, to = 500, proposed = true }
 
 [[rule]]
 id = "eld.length"
@@ -426,6 +729,8 @@ match = [{ class = "vowel", length = ["long", "overlong"] }]
 action = { set = { length = "short" } }
 mode = "always"
 status = "attested"
+status_note = "from about 400"
+check = "pending"
 sources = ["jhsl-2015-0004"]
 
 [[rule]]
@@ -437,6 +742,7 @@ match = [{ any_of = [{ sound = "a" }, { sound = "x" }] }]
 action = { replace = { letters = ["elder.ansuz"] } }
 mode = "default"
 status = "convention"
+check = "confirmed"
 sources = ["rundata"]
 read = [{ sounds = ["a"], note = "inverse" }]
 
@@ -447,7 +753,8 @@ note = "Insert before test."
 match = [{ letter = "elder.hagalaz" }]
 action = { insert_before = { letters = ["elder.ansuz"] } }
 mode = "variant"
-status = "convention"
+status = "to_confirm"
+check = "pending"
 sources = ["rundata"]
 
 [[rule]]
@@ -458,6 +765,7 @@ match = ["+"]
 action = { insert_after = { separator = "single-dot" } }
 mode = "always"
 status = "attested"
+check = "pending"
 sources = ["rundata"]
 
 [[rule]]
@@ -468,6 +776,7 @@ match = [{ sound = "x" }]
 action = "delete"
 mode = "default"
 status = "attested"
+check = "pending"
 sources = ["rundata"]
 "##;
 
@@ -490,11 +799,15 @@ sources = ["rundata"]
         let rules = &alpha.orthography_profiles()[0].rule;
         assert_eq!(rules.len(), 5);
         assert!(matches!(rules[0].action, RuleAction::Set(_)));
+        assert_eq!(rules[0].status_note.as_deref(), Some("from about 400"));
+        assert_eq!(rules[0].check, RuleCheck::Pending);
         assert!(matches!(
             rules[1].action,
             RuleAction::Replace(SegmentReplacement::Letters(_))
         ));
         assert!(matches!(rules[1].left[0], SegmentPattern::Boundary(_)));
+        assert_eq!(rules[1].check, RuleCheck::Confirmed);
+        assert_eq!(rules[2].status, RuleStatus::ToConfirm);
         assert!(matches!(rules[2].action, RuleAction::InsertBefore(_)));
         assert!(matches!(
             rules[3].action,
@@ -532,9 +845,9 @@ sources = ["rundata"]
         // Verify corrupt postcard payload with valid SHA-256 fails at decode.
         let version = b"2026.12.2";
         let garbage = b"not-valid-postcard";
-        let digest = Sha256::digest(garbage);
+        let digest = sha2::Sha256::digest(garbage);
         let mut crafted = Vec::new();
-        crafted.extend_from_slice(RULE_PACK_MAGIC);
+        crafted.extend_from_slice(wurda_alphabet::RULE_PACK_MAGIC);
         crafted.extend_from_slice(&RULE_PACK_FORMAT_MAJOR.to_le_bytes());
         crafted.extend_from_slice(&0u16.to_le_bytes());
         crafted.extend_from_slice(&(version.len() as u16).to_le_bytes());

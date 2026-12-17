@@ -1,5 +1,6 @@
 # Starter sound inventory for SF-361.
-# Full Proto-Germanic sound inventory arrives in SF-362.
+# Articulatory feature values below are placeholders for schema testing;
+# full sourced Proto-Germanic sound inventory arrives in SF-362.
 
 format_version = 1
 
@@ -12,6 +13,7 @@ backness = "central"
 round = "no"
 length = "short"
 nasal = "no"
+note = "Placeholder articulatory features for SF-361; full sourced inventory in SF-362"
 
 [[sound]]
 id = "x"
@@ -20,4 +22,4 @@ class = "consonant"
 place = "velar"
 manner = "fricative"
 voice = "no"
-note = "h in the notation"
+note = "h in the notation; placeholder articulatory features for SF-361 pending SF-362"
