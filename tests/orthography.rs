@@ -5,8 +5,8 @@ use std::collections::BTreeSet;
 use proptest::prelude::*;
 use unicode_normalization::UnicodeNormalization;
 use wurda_alphabet::{
-    Alphabet, AlphabetError, BasisKind, Direction, ProfileRef, RuleCheck, RuleMode, RuleStatus,
-    RuleToggle, Separator, Span, Stage, WarningKind, WriteRequest,
+    Alphabet, AlphabetError, Alternative, BasisKind, Direction, ProfileRef, RuleCheck, RuleMode,
+    RuleStatus, RuleToggle, Separator, Span, Stage, WarningKind, WriteRequest,
 };
 
 fn write_default(text: &str) -> wurda_alphabet::Rendering {
@@ -52,6 +52,24 @@ fn elder_futhark_early_profile_preserves_spec_statuses_and_pending_checks() {
         assert!(!rule.note.is_empty(), "rule '{}' needs a note", rule.id);
     }
 
+    let dir_meta = ortho
+        .direction
+        .as_ref()
+        .expect("direction metadata for eld.direction");
+    assert_eq!(dir_meta.id, "eld.direction");
+    assert_eq!(dir_meta.default, Direction::Ltr);
+    assert_eq!(
+        dir_meta.supported,
+        vec![Direction::Ltr, Direction::Rtl, Direction::Boustrophedon]
+    );
+    assert_eq!(dir_meta.mode, RuleMode::Default);
+    assert_eq!(dir_meta.status, RuleStatus::Attested);
+    assert_eq!(
+        dir_meta.status_note.as_deref(),
+        Some("both directions and boustrophedon occur")
+    );
+    assert_eq!(dir_meta.check, RuleCheck::Pending);
+
     let find_rule = |id: &str| {
         ortho
             .rule
@@ -68,6 +86,12 @@ fn elder_futhark_early_profile_preserves_spec_statuses_and_pending_checks() {
     );
     assert_eq!(find_rule("eld.ng-split").mode, RuleMode::Variant);
     assert_eq!(find_rule("eld.ng-split").status, RuleStatus::ToConfirm);
+    assert!(
+        find_rule("eld.ng-split")
+            .status_note
+            .as_deref()
+            .is_some_and(|n| n.contains("source to find"))
+    );
 
     assert_eq!(find_rule("eld.nasal-stop").mode, RuleMode::Default);
     assert_eq!(find_rule("eld.nasal-stop").status, RuleStatus::Attested);
@@ -76,15 +100,49 @@ fn elder_futhark_early_profile_preserves_spec_statuses_and_pending_checks() {
         find_rule("eld.nasal-stop-written").status,
         RuleStatus::ToConfirm
     );
+    assert!(
+        find_rule("eld.nasal-stop-written")
+            .status_note
+            .as_deref()
+            .is_some_and(|n| n.contains("inscriptions to choose"))
+    );
+
+    for labiovelar in [
+        "eld.labiovelar.kw",
+        "eld.labiovelar.gw",
+        "eld.labiovelar.hw",
+    ] {
+        assert_eq!(find_rule(labiovelar).status, RuleStatus::Convention);
+        assert!(
+            find_rule(labiovelar)
+                .status_note
+                .as_deref()
+                .is_some_and(|n| n.contains("inscriptions to confirm"))
+        );
+    }
+
+    assert!(
+        find_rule("eld.e1")
+            .status_note
+            .as_deref()
+            .is_some_and(|n| n.contains("Proto-Germanic form written as reconstructed; to confirm"))
+    );
 
     assert_eq!(find_rule("eld.e2").mode, RuleMode::Default);
     assert_eq!(find_rule("eld.e2").status, RuleStatus::Convention);
+    assert!(
+        find_rule("eld.e2")
+            .status_note
+            .as_deref()
+            .is_some_and(|n| n.contains("value of ᛇ disputed"))
+    );
     assert_eq!(find_rule("eld.e2-eihwaz").mode, RuleMode::Variant);
     assert_eq!(find_rule("eld.e2-eihwaz").status, RuleStatus::Convention);
 }
 
 #[test]
 fn hildiz_returns_runes_glyphs_trace_basis_and_profile_versions() {
+    let alpha = Alphabet::builtin();
     let res = write_default("*hildiz");
     assert_eq!(res.text, "ᚺᛁᛚᛞᛁᛉ");
     assert_eq!(res.transliteration, "hildiz");
@@ -92,6 +150,8 @@ fn hildiz_returns_runes_glyphs_trace_basis_and_profile_versions() {
     assert!(res.alternatives.is_empty());
     assert!(res.warnings.is_empty());
 
+    assert_eq!(res.rule_pack_version, alpha.rule_pack_version());
+    assert_eq!(res.rule_pack_version, "2026.12.6");
     assert_eq!(res.pairing.id, "gem-pro.elder-futhark");
     assert_eq!(
         res.pairing.phonology,
@@ -117,7 +177,10 @@ fn hildiz_returns_runes_glyphs_trace_basis_and_profile_versions() {
 
     assert_eq!(res.basis.kind, BasisKind::Convention);
     assert_eq!(res.basis.text_id, "basis.gem-pro.elder-futhark");
-    assert!(res.basis.text.contains("Gallehus horn"));
+    assert_eq!(
+        res.basis.text,
+        "Proto-Germanic is reconstructed and was never written in runes. The oldest runic inscriptions are in early Northwest Germanic. This rendering writes the Proto-Germanic sounds with the sound values of the Elder Futhark and the spelling habits of inscriptions from the 2nd to the 5th century. It does not apply the sound changes that separate those inscriptions from Proto-Germanic, so a word can look different on a real object: Proto-Germanic *hurną, horna on the Gallehus horn."
+    );
 
     let glyph_summary: Vec<(&str, Option<char>, Span)> = res
         .glyphs
@@ -137,6 +200,12 @@ fn hildiz_returns_runes_glyphs_trace_basis_and_profile_versions() {
     );
 
     assert!(res.trace.iter().any(|s| s.stage == Stage::Normalise));
+    assert!(res.trace.iter().any(|s| {
+        s.stage == Stage::Segment
+            && s.rule == "segment"
+            && s.after == "x i l d i z"
+            && s.span == Span::new(1, 7)
+    }));
     assert!(
         res.trace
             .iter()
@@ -186,41 +255,79 @@ fn every_spec_spelling_rule_and_example_renders_correctly() {
     assert_eq!(ingwaz.transliteration, "iŋwaz");
     assert!(ingwaz.trace.iter().any(|s| s.rule == "eld.labiovelar.gw"));
     assert!(ingwaz.trace.iter().any(|s| s.rule == "eld.ng"));
-    assert_eq!(ingwaz.alternatives[0].text, "ᛁᚾᚷᚹᚨᛉ");
-    assert_eq!(ingwaz.alternatives[0].transliteration, "ingwaz");
     assert_eq!(
-        ingwaz.alternatives[0].toggled,
-        vec![RuleToggle {
-            rule: "eld.ng-split".to_owned(),
-            active: true,
+        ingwaz.alternatives,
+        vec![Alternative {
+            text: "ᛁᚾᚷᚹᚨᛉ".to_owned(),
+            transliteration: "ingwaz".to_owned(),
+            toggled: vec![RuleToggle {
+                rule: "eld.ng-split".to_owned(),
+                active: true,
+            }],
+        }]
+    );
+
+    let singwana = write_default("*singwaną");
+    assert_eq!(singwana.text, "ᛊᛁᛜᚹᚨᚾᚨ");
+    assert_eq!(singwana.transliteration, "siŋwana");
+    assert_eq!(
+        singwana.alternatives,
+        vec![Alternative {
+            text: "ᛊᛁᚾᚷᚹᚨᚾᚨ".to_owned(),
+            transliteration: "singwana".to_owned(),
+            toggled: vec![RuleToggle {
+                rule: "eld.ng-split".to_owned(),
+                active: true,
+            }],
         }]
     );
 
     let bankiz = write_default("*bankiz");
     assert_eq!(bankiz.text, "ᛒᚨᛜᚲᛁᛉ");
-    assert_eq!(bankiz.alternatives.len(), 1);
-    assert_eq!(bankiz.alternatives[0].text, "ᛒᚨᚾᚲᛁᛉ");
+    assert_eq!(
+        bankiz.alternatives,
+        vec![Alternative {
+            text: "ᛒᚨᚾᚲᛁᛉ".to_owned(),
+            transliteration: "bankiz".to_owned(),
+            toggled: vec![RuleToggle {
+                rule: "eld.ng-split".to_owned(),
+                active: true,
+            }],
+        }]
+    );
 
     // 6-7. eld.nasal-stop (default: nasal omitted) & eld.nasal-stop-written (variant)
-    let hundaz = write_default("*hundaz");
+    let hundaz = write_default("hundaz");
     assert_eq!(hundaz.text, "ᚺᚢᛞᚨᛉ");
     assert_eq!(hundaz.transliteration, "hudaz");
+    assert_eq!(hundaz.trace[0].stage, Stage::Segment);
+    assert_eq!(hundaz.trace[0].rule, "segment");
+    assert_eq!(hundaz.trace[0].after, "x u n d a z");
+    assert_eq!(hundaz.trace[0].note, "sounds from hundaz");
+    assert_eq!(hundaz.trace[0].span, Span::new(0, 6));
     assert!(
         hundaz
             .trace
             .iter()
-            .any(|s| s.rule == "eld.nasal-stop" && s.after.is_empty() && s.span == Span::new(3, 4))
+            .any(|s| s.rule == "eld.nasal-stop" && s.after.is_empty() && s.span == Span::new(2, 3))
     );
-    assert_eq!(hundaz.alternatives.len(), 1);
-    assert_eq!(hundaz.alternatives[0].text, "ᚺᚢᚾᛞᚨᛉ");
-    assert_eq!(hundaz.alternatives[0].transliteration, "hundaz");
     assert_eq!(
-        hundaz.alternatives[0].toggled,
-        vec![RuleToggle {
-            rule: "eld.nasal-stop-written".to_owned(),
-            active: true,
+        hundaz.alternatives,
+        vec![Alternative {
+            text: "ᚺᚢᚾᛞᚨᛉ".to_owned(),
+            transliteration: "hundaz".to_owned(),
+            toggled: vec![RuleToggle {
+                rule: "eld.nasal-stop-written".to_owned(),
+                active: true,
+            }],
         }]
     );
+
+    // Vimose comb: harja -> ᚺᚨᚱᛃᚨ
+    let harja = write_default("harja");
+    assert_eq!(harja.text, "ᚺᚨᚱᛃᚨ");
+    assert_eq!(harja.transliteration, "harja");
+    assert!(harja.alternatives.is_empty());
 
     // 8. eld.labiovelar (.hw, .kw, .gw)
     let hwat = write_default("*hwat");
@@ -345,7 +452,18 @@ fn warnings_alternatives_limits_and_nfd_caller_spans() {
     assert_eq!(nfd.glyphs[5].input_span, Span::new(8, 11));
     assert_eq!(nfd.glyphs[6].input_span, Span::new(11, 12));
 
-    // Alternatives limit default 4, cap 16, error on 17; single toggles before pairs, deduplicated.
+    // Hyphen compound boundary (`normalise.-`) must NOT raise an InputSubstitution warning.
+    let compound = write_default("*hlewa-gastiz");
+    assert_eq!(compound.text, "ᚺᛚᛖᚹᚨᚷᚨᛊᛏᛁᛉ");
+    assert!(
+        compound
+            .warnings
+            .iter()
+            .all(|w| w.kind != WarningKind::InputSubstitution)
+    );
+
+    // Alternatives limit default 4, cap 16, error on 17; single toggles before pairs, deduplicated,
+    // and never emit disallowed `ᛜᚷ`.
     let multi = "*ingwaz *hundaz *hē₂r";
     let alts_4 = alpha
         .write(&WriteRequest {
@@ -358,7 +476,12 @@ fn warnings_alternatives_limits_and_nfd_caller_spans() {
         })
         .unwrap();
     assert_eq!(alts_4.alternatives.len(), 4);
-    assert!(alts_4.alternatives.iter().all(|a| a.toggled.len() == 1));
+    assert!(
+        alts_4.alternatives[..3]
+            .iter()
+            .all(|a| a.toggled.len() == 1)
+    );
+    assert_eq!(alts_4.alternatives[3].toggled.len(), 2);
 
     let alts_16 = alpha
         .write(&WriteRequest {
@@ -370,8 +493,9 @@ fn warnings_alternatives_limits_and_nfd_caller_spans() {
             trace: false,
         })
         .unwrap();
-    assert!(alts_16.alternatives.len() > 4 && alts_16.alternatives.len() <= 16);
+    assert_eq!(alts_16.alternatives.len(), 6);
     assert!(alts_16.alternatives.iter().any(|a| a.toggled.len() == 2));
+    assert!(alts_16.alternatives.iter().all(|a| !a.text.contains("ᛜᚷ")));
     let unique_texts: BTreeSet<&str> = alts_16
         .alternatives
         .iter()
@@ -429,6 +553,7 @@ fn elder_futhark_early_toml_validates_against_schema() {
     .unwrap();
     let parsed = parse_orthography("orthography/elder-futhark.early.toml", src).unwrap();
     assert_eq!(parsed.id, "elder-futhark.early");
+    assert!(parsed.direction.is_some());
     assert_eq!(parsed.rule.len(), 17);
 }
 
@@ -483,6 +608,7 @@ proptest! {
         prop_assert_eq!(&r1, &r2);
 
         prop_assert!(!r1.text.is_empty());
+        prop_assert!(!r1.text.contains("ᛜᚷ"));
         prop_assert_eq!(alpha.transliterate("elder-futhark", &r1.text).unwrap(), r1.transliteration);
 
         let mut prev_start = 0usize;
@@ -498,6 +624,7 @@ proptest! {
         seen.insert(r1.text.as_str());
         for alt in &r1.alternatives {
             prop_assert!(seen.insert(alt.text.as_str()));
+            prop_assert!(!alt.text.contains("ᛜᚷ"));
             prop_assert_eq!(
                 &alpha.transliterate("elder-futhark", &alt.text).unwrap(),
                 &alt.transliteration

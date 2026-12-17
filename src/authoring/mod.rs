@@ -13,10 +13,11 @@ use serde::Deserialize;
 use crate::error::AlphabetError;
 use crate::model::{
     BasisFile, Boundary, FlatSegmentPattern, FlatSegmentPatternSpec, Manner, NormaliseConfig,
-    OrthographyProfile, PackMetadataFile, PairingsFile, PeriodRange, PhonologyProfile, Place,
-    ReadExpansion, RuleAction, RuleCheck, RuleDef, RuleMode, RulePackPayload, RuleStage,
-    RuleStatus, ScriptFile, SegmentLength, SegmentMapping, SegmentPattern, SegmentPatternSpec,
-    SoundClass, SoundsFile, SourcesFile, TranslitProfile, VowelBackness, VowelHeight, YesNo,
+    OrthographyDirection, OrthographyProfile, PackMetadataFile, PairingsFile, PeriodRange,
+    PhonologyProfile, Place, ReadExpansion, RuleAction, RuleCheck, RuleDef, RuleMode,
+    RulePackPayload, RuleStage, RuleStatus, ScriptFile, SegmentLength, SegmentMapping,
+    SegmentPattern, SegmentPatternSpec, SoundClass, SoundsFile, SourcesFile, TranslitProfile,
+    VowelBackness, VowelHeight, YesNo,
 };
 use crate::rulepack::{IndexedItem, IndexedPayload, validate_indexed_payload};
 
@@ -309,6 +310,7 @@ pub fn parse_orthography(
         script: raw.script,
         period: raw.period,
         sources: raw.sources,
+        direction: raw.direction,
         rule: raw
             .rule
             .into_iter()
@@ -796,5 +798,7 @@ struct TomlOrthographyFile {
     period: PeriodRange,
     #[serde(default)]
     sources: Vec<String>,
+    #[serde(default)]
+    direction: Option<OrthographyDirection>,
     rule: Vec<TomlRuleDef>,
 }

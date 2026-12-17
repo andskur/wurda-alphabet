@@ -40,6 +40,9 @@
         "pattern": "^[a-z0-9][a-z0-9._-]*$"
       }
     },
+    "direction": {
+      "$ref": "#/$defs/direction_rule"
+    },
     "rule": {
       "type": "array",
       "minItems": 1,
@@ -333,6 +336,54 @@
               },
               "note": { "type": "string", "minLength": 1 }
             }
+          }
+        }
+      }
+    },
+    "direction_value": {
+      "type": "string",
+      "enum": ["ltr", "rtl", "boustrophedon"]
+    },
+    "direction_rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "default", "supported", "mode", "status", "check", "note"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]*$"
+        },
+        "default": { "$ref": "#/$defs/direction_value" },
+        "supported": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/direction_value" }
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["always", "default", "variant"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["attested", "convention", "to_confirm"]
+        },
+        "status_note": {
+          "type": "string",
+          "minLength": 1
+        },
+        "check": {
+          "type": "string",
+          "enum": ["pending", "confirmed"]
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]*$"
           }
         }
       }

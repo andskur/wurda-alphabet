@@ -772,6 +772,39 @@ pub(crate) fn validate_indexed_payload(
                 ));
             }
         }
+        if let Some(dir) = &ortho.direction {
+            require_non_empty(&dir.id, file, "direction.id")?;
+            require_non_empty(&dir.note, file, "direction.note")?;
+            require_nfc(&dir.note, file, "direction.note")?;
+            if let Some(status_note) = &dir.status_note {
+                require_non_empty(status_note, file, "direction.status_note")?;
+                require_nfc(status_note, file, "direction.status_note")?;
+            }
+            if dir.status == RuleStatus::ToConfirm && dir.check != RuleCheck::Pending {
+                return Err((
+                    file.to_owned(),
+                    "direction.check".to_owned(),
+                    "direction rule with status 'to_confirm' must keep check = 'pending'"
+                        .to_owned(),
+                ));
+            }
+            if dir.supported.is_empty() || !dir.supported.contains(&dir.default) {
+                return Err((
+                    file.to_owned(),
+                    "direction.supported".to_owned(),
+                    "direction.supported must include direction.default".to_owned(),
+                ));
+            }
+            for (s_idx, src) in dir.sources.iter().enumerate() {
+                if !sources.contains(src.as_str()) {
+                    return Err((
+                        file.to_owned(),
+                        format!("direction.sources[{s_idx}]"),
+                        format!("unknown source '{src}'"),
+                    ));
+                }
+            }
+        }
         if ortho.rule.is_empty() {
             return Err((
                 file.to_owned(),

@@ -675,6 +675,31 @@ pub struct PeriodRange {
     pub proposed: bool,
 }
 
+/// Non-rewriting writing-direction specification in `orthography/*.toml`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct OrthographyDirection {
+    /// Rule identifier in the specification table (for example `"eld.direction"`).
+    pub id: String,
+    /// Default writing direction hint.
+    pub default: Direction,
+    /// Writing directions supported on request.
+    pub supported: Vec<Direction>,
+    /// Rule mode in the specification table.
+    pub mode: RuleMode,
+    /// Scholarly certainty status.
+    pub status: RuleStatus,
+    /// Optional status caveat or attestation detail.
+    #[serde(default)]
+    pub status_note: Option<String>,
+    /// Expert verification state (`pending` until reviewed).
+    pub check: RuleCheck,
+    /// Plain-English explanation.
+    pub note: String,
+    /// Optional cited source keys.
+    #[serde(default)]
+    pub sources: Vec<String>,
+}
+
 /// Compiled orthography profile.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct OrthographyProfile {
@@ -690,6 +715,9 @@ pub struct OrthographyProfile {
     pub period: PeriodRange,
     /// Optional cited source keys.
     pub sources: Vec<String>,
+    /// Optional non-rewriting writing-direction rule metadata (`eld.direction`).
+    #[serde(default)]
+    pub direction: Option<OrthographyDirection>,
     /// Ordered orthographic rules.
     pub rule: Vec<RuleDef>,
 }

@@ -1,8 +1,6 @@
 # Elder Futhark early orthography profile (2nd to 5th century, proposed period).
 # Rules implement the draft table in docs/spec.md pending expert review in SF-349;
-# every rule keeps check = "pending".
-# Note: eld.direction (ltr by default; rtl and boustrophedon on request) is
-# carried by PairingDefaults.direction and WriteRequest.direction -> Rendering.direction.
+# every rule (including [direction]) keeps check = "pending".
 
 format_version = 1
 id = "elder-futhark.early"
@@ -10,6 +8,16 @@ version = "1.0.0"
 script = "elder-futhark"
 period = { from = 150, to = 500, proposed = true }
 sources = ["jhsl-2015-0004", "rundata"]
+
+[direction]
+id = "eld.direction"
+default = "ltr"
+supported = ["ltr", "rtl", "boustrophedon"]
+mode = "default"
+status = "attested"
+status_note = "both directions and boustrophedon occur"
+check = "pending"
+note = "Left to right by default; right to left and boustrophedon on request."
 
 # 1. Feature rules (length, nasality, gemination)
 
@@ -35,7 +43,7 @@ mode = "always"
 status = "attested"
 check = "pending"
 sources = ["kj", "rundata"]
-examples = ["*swerdą as ᛊᚹᛖᚱᛞᚨ (horna on Gallehus horn)"]
+examples = ["*swerdą as ᛊᚹᛖᚱᛞᚨ", "gallehus:horna"]
 
 [[rule]]
 id = "eld.geminate"
@@ -59,8 +67,9 @@ match = [{ sound = "kʷ" }]
 action = { replace = { sounds = ["k", "w"] } }
 mode = "always"
 status = "convention"
+status_note = "inscriptions to confirm; cited source key is a schema placeholder pending SF-349"
 check = "pending"
-sources = ["rundata"]
+sources = ["wikipedia-elder-futhark"]
 examples = ["*kwemaną as ᚲᚹᛖᛗᚨᚾᚨ"]
 
 [[rule]]
@@ -71,8 +80,9 @@ match = [{ sound = "gʷ" }]
 action = { replace = { sounds = ["g", "w"] } }
 mode = "always"
 status = "convention"
+status_note = "inscriptions to confirm; cited source key is a schema placeholder pending SF-349"
 check = "pending"
-sources = ["rundata"]
+sources = ["wikipedia-elder-futhark"]
 examples = ["*singwaną as ᛊᛁᛜᚹᚨᚾᚨ"]
 
 [[rule]]
@@ -83,8 +93,9 @@ match = [{ sound = "xʷ" }]
 action = { replace = { sounds = ["x", "w"] } }
 mode = "always"
 status = "convention"
+status_note = "inscriptions to confirm; cited source key is a schema placeholder pending SF-349"
 check = "pending"
-sources = ["rundata"]
+sources = ["wikipedia-elder-futhark"]
 examples = ["*hwat as ᚺᚹᚨᛏ"]
 
 [[rule]]
@@ -95,8 +106,9 @@ match = [{ sound = "ŋ" }]
 action = { replace = { letters = ["elder.naudiz"] } }
 mode = "variant"
 status = "to_confirm"
+status_note = "source to find; cited source key is a schema placeholder pending SF-349"
 check = "pending"
-sources = ["wikipedia-elder-futhark", "rundata"]
+sources = ["wikipedia-elder-futhark"]
 examples = ["*ingwaz as ᛁᚾᚷᚹᚨᛉ"]
 
 [[rule]]
@@ -121,8 +133,9 @@ right = [{ manner = "stop" }]
 action = { replace = { from_letter_table = true } }
 mode = "variant"
 status = "to_confirm"
+status_note = "inscriptions to choose; cited source key is a schema placeholder pending SF-349"
 check = "pending"
-sources = ["rundata"]
+sources = ["wikipedia-elder-futhark"]
 examples = ["*hundaz as ᚺᚢᚾᛞᚨᛉ"]
 
 [[rule]]
@@ -141,7 +154,7 @@ examples = ["*hundaz as ᚺᚢᛞᚨᛉ", "tune:witadahalaiban"]
 [[rule]]
 id = "eld.diphthong"
 stage = "cluster"
-note = "ai, au, eu, and iu diphthongs are written with two runes."
+note = "Diphthongs ai, au, eu, and iu (matched as [a, e, i] + [i, u]; PGmc has no ei or ii diphthongs) are written with two runes."
 match = [{ sound = ["a", "e", "i"] }, { sound = ["i", "u"] }]
 action = { replace = { from_letter_table = true } }
 mode = "always"
@@ -155,11 +168,12 @@ examples = ["*hlaibaz as ᚺᛚᚨᛁᛒᚨᛉ", "tune:hlaiban"]
 [[rule]]
 id = "eld.e1"
 stage = "letter"
-note = "Long ē (ē₁) is written ᛖ."
+note = "Long ē (ē₁) is written ᛖ; Northwest Germanic had ā here."
 match = [{ sound = "ɛ" }]
 action = { replace = { letters = ["elder.ehwaz"] } }
 mode = "always"
 status = "convention"
+status_note = "Proto-Germanic form written as reconstructed; to confirm (cited source key is a schema placeholder pending SF-349)"
 check = "pending"
 sources = ["wikipedia-elder-futhark"]
 examples = ["*mēkijaz as ᛗᛖᚲᛁᛃᚨᛉ"]
@@ -172,6 +186,7 @@ match = [{ sound = "e", length = "long" }]
 action = { replace = { letters = ["elder.eihwaz"] } }
 mode = "variant"
 status = "convention"
+status_note = "rune name *ē₂haz in one reconstruction"
 check = "pending"
 sources = ["wikipedia-eihwaz"]
 examples = ["*hē₂r as ᚺᛇᚱ"]
@@ -184,8 +199,9 @@ match = [{ sound = "e", length = "long" }]
 action = { replace = { letters = ["elder.ehwaz"] } }
 mode = "default"
 status = "convention"
+status_note = "value of ᛇ disputed; cited source key is a schema placeholder pending SF-349"
 check = "pending"
-sources = ["wikipedia-elder-futhark"]
+sources = ["wikipedia-eihwaz"]
 examples = ["*hē₂r as ᚺᛖᚱ"]
 
 [[rule]]

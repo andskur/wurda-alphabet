@@ -100,8 +100,6 @@ pub enum WarningKind {
     DisputedSoundValue,
     /// Input text triggered a normalisation substitution before segmentation.
     InputSubstitution,
-    /// A variant rule ran in the main rendering.
-    VariantRuleActive,
 }
 
 /// Non-fatal diagnostic warning attached to a [`Rendering`].
@@ -134,6 +132,8 @@ pub struct Rendering {
     pub warnings: Vec<Warning>,
     /// Pairing and profile IDs and semantic versions used to produce this rendering.
     pub pairing: PairingRef,
+    /// Content version of the rule pack used to produce this rendering.
+    pub rule_pack_version: String,
     /// Explanatory basis metadata and text.
     pub basis: Basis,
     /// Writing direction hint for renderers (text itself is always in logical order).
@@ -245,6 +245,7 @@ pub(crate) fn write(
             orthography: pairing.orthography.clone(),
             transliteration: pairing.transliteration.clone(),
         },
+        rule_pack_version: alphabet.rule_pack_version().to_owned(),
         basis: pairing.basis.clone(),
         direction,
     })
@@ -339,10 +340,9 @@ fn collect_warnings(
     let mut warnings = Vec::new();
 
     for step in norm_trace {
-        // Stripping '*' and '-' edge markers are structural normalisation, whereas rule-table
-        // substitutions modify spelling (`normalise.strip_leading_asterisk` / `strip_edge_hyphen`
-        // have empty `after`).
-        if step.stage == Stage::Normalise && !step.after.is_empty() {
+        // Stripping '*' / '-' edge markers and replacing compound '-' with '+' are structural
+        // boundary normalisation rather than spelling substitutions.
+        if step.stage == Stage::Normalise && !step.after.is_empty() && step.rule != "normalise.-" {
             warnings.push(Warning {
                 kind: WarningKind::InputSubstitution,
                 message: format!(
@@ -406,19 +406,49 @@ fn generate_alternatives(
         return Ok(Vec::new());
     }
 
-    let toggleable: Vec<(String, bool)> = ortho
-        .rule
-        .iter()
-        .filter(|r| matches!(r.mode, RuleMode::Default | RuleMode::Variant))
-        .map(|r| (r.id.clone(), r.mode == RuleMode::Variant))
-        .collect();
+    let mut candidates: Vec<Vec<RuleToggle>> = Vec::new();
+    for rule in &ortho.rule {
+        match rule.mode {
+            RuleMode::Variant => {
+                candidates.push(vec![RuleToggle {
+                    rule: rule.id.clone(),
+                    active: true,
+                }]);
+            }
+            RuleMode::Default => {
+                // When a default rule has paired variant rule(s) (`<id>-*` in the same stage),
+                // switching the default off also switches those variants on so disabling a default
+                // rule never falls through to a disallowed hybrid spelling (such as `eld.ng` -> `ᛜᚷ`).
+                let prefix = format!("{}-", rule.id);
+                let mut group: Vec<RuleToggle> = ortho
+                    .rule
+                    .iter()
+                    .filter(|other| {
+                        other.mode == RuleMode::Variant
+                            && other.stage == rule.stage
+                            && other.id.starts_with(&prefix)
+                    })
+                    .map(|variant| RuleToggle {
+                        rule: variant.id.clone(),
+                        active: true,
+                    })
+                    .collect();
+                group.push(RuleToggle {
+                    rule: rule.id.clone(),
+                    active: false,
+                });
+                candidates.push(group);
+            }
+            RuleMode::Always => {}
+        }
+    }
 
     let mut seen_texts = BTreeSet::new();
     seen_texts.insert(main_text.to_owned());
     let mut alternatives = Vec::new();
 
-    // 1. Toggle one rule at a time in rule order.
-    for (id, active) in &toggleable {
+    // 1. Toggle one choice at a time in rule order.
+    for group in &candidates {
         if alternatives.len() >= limit {
             break;
         }
@@ -431,26 +461,32 @@ fn generate_alternatives(
             phonology_segments,
             separator_overridden,
             effective_separator,
-            &[RuleToggle {
-                rule: id.clone(),
-                active: *active,
-            }],
+            group,
             &mut seen_texts,
             &mut alternatives,
         )?;
     }
 
-    // 2. Toggle pairs of rules in rule order.
-    for i in 0..toggleable.len() {
+    // 2. Toggle pairs of disjoint choices in rule order.
+    for i in 0..candidates.len() {
         if alternatives.len() >= limit {
             break;
         }
-        for j in (i + 1)..toggleable.len() {
+        for j in (i + 1)..candidates.len() {
             if alternatives.len() >= limit {
                 break;
             }
-            let (id_a, active_a) = &toggleable[i];
-            let (id_b, active_b) = &toggleable[j];
+            let group_a = &candidates[i];
+            let group_b = &candidates[j];
+            if group_a
+                .iter()
+                .any(|ta| group_b.iter().any(|tb| tb.rule == ta.rule))
+            {
+                continue;
+            }
+            let mut combined = Vec::with_capacity(group_a.len() + group_b.len());
+            combined.extend(group_a.iter().cloned());
+            combined.extend(group_b.iter().cloned());
             try_push_alternative(
                 alphabet,
                 ortho,
@@ -460,16 +496,7 @@ fn generate_alternatives(
                 phonology_segments,
                 separator_overridden,
                 effective_separator,
-                &[
-                    RuleToggle {
-                        rule: id_a.clone(),
-                        active: *active_a,
-                    },
-                    RuleToggle {
-                        rule: id_b.clone(),
-                        active: *active_b,
-                    },
-                ],
+                &combined,
                 &mut seen_texts,
                 &mut alternatives,
             )?;

@@ -10,7 +10,9 @@ use crate::model::{
 };
 use crate::phonology::{PhonologyNormaliser, SegmentedInput};
 use crate::rulepack::decode_rule_pack;
-use crate::rules::{RuleLookup, Segment, Stage, TraceStep, apply_rules};
+use crate::rules::{
+    RuleLookup, Segment, Stage, TraceStep, apply_rules, format_segments, union_segment_spans,
+};
 use crate::translit::ScriptTransliterator;
 use crate::writer::{Rendering, WriteRequest, write as execute_write};
 
@@ -334,6 +336,14 @@ impl Alphabet {
             })?;
         let segmented = self.normalise_and_segment(phonology_id, text)?;
         let lookup = RuleLookup::phonology_only(&self.payload.sounds);
+        let segment_trace = record_trace.then(|| TraceStep {
+            stage: Stage::Segment,
+            rule: "segment".to_owned(),
+            note: format!("sounds from {}", segmented.normalised_text),
+            before: segmented.normalised_text.clone(),
+            after: format_segments(&segmented.segments, &lookup),
+            span: union_segment_spans(&segmented.segments),
+        });
         let (segments, rule_trace) = apply_rules(
             &profile.rule,
             segmented.segments,
@@ -353,6 +363,9 @@ impl Alphabet {
                     after: step.after,
                     span: step.span,
                 });
+            }
+            if let Some(step) = segment_trace {
+                trace.push(step);
             }
             trace.extend(rule_trace);
         }
