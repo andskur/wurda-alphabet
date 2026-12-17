@@ -1,6 +1,6 @@
 //! Core immutable `Alphabet` handle and runtime rule pack loader.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
 
 use crate::error::AlphabetError;
@@ -10,12 +10,23 @@ use crate::model::{
 };
 use crate::phonology::{PhonologyNormaliser, SegmentedInput};
 use crate::rulepack::decode_rule_pack;
+use crate::rules::{RuleLookup, Segment, Stage, TraceStep, apply_rules};
 use crate::translit::ScriptTransliterator;
 
 /// Embedded compiled `WURDARP\0` rule pack bytes included at build time.
 pub const BUILTIN_RULE_PACK: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/builtin.wurda-rp"));
 
 static BUILTIN_ALPHABET: OnceLock<Alphabet> = OnceLock::new();
+
+/// Output of running input normalisation, segmentation, and phonology rules.
+#[cfg_attr(not(test), allow(dead_code))]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct PhonologyRun {
+    pub normalised_text: String,
+    pub segments: Vec<Segment>,
+    pub trace: Vec<TraceStep>,
+    pub had_substitution: bool,
+}
 
 /// Immutable, thread-safe Alphabet engine loaded from a verified rule pack.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -299,5 +310,54 @@ impl Alphabet {
                 detail: format!("unknown phonology profile '{phonology_id}'"),
             })?;
         normaliser.normalise_and_segment(text)
+    }
+
+    /// Runs normalisation, segmentation, and ordered phonology rules for `phonology_id`.
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub(crate) fn run_phonology(
+        &self,
+        phonology_id: &str,
+        text: &str,
+        record_trace: bool,
+    ) -> Result<PhonologyRun, AlphabetError> {
+        let profile = self
+            .payload
+            .phonology
+            .iter()
+            .find(|p| p.id == phonology_id)
+            .ok_or_else(|| AlphabetError::RulePack {
+                detail: format!("unknown phonology profile '{phonology_id}'"),
+            })?;
+        let segmented = self.normalise_and_segment(phonology_id, text)?;
+        let lookup = RuleLookup::phonology_only(&self.payload.sounds);
+        let (segments, rule_trace) = apply_rules(
+            &profile.rule,
+            segmented.segments,
+            &lookup,
+            &BTreeSet::new(),
+            record_trace,
+        )?;
+
+        let mut trace = Vec::new();
+        if record_trace {
+            for step in segmented.trace {
+                trace.push(TraceStep {
+                    stage: Stage::Normalise,
+                    rule: step.rule,
+                    note: step.note,
+                    before: step.before,
+                    after: step.after,
+                    span: step.span,
+                });
+            }
+            trace.extend(rule_trace);
+        }
+
+        Ok(PhonologyRun {
+            normalised_text: segmented.normalised_text,
+            segments,
+            trace,
+            had_substitution: segmented.had_substitution,
+        })
     }
 }

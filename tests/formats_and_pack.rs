@@ -48,7 +48,7 @@ fn builtin_pack_loads_under_5ms_and_exposes_starter_metadata() {
 
     let alpha = Alphabet::builtin();
     assert_eq!(&decoded, alpha);
-    assert_eq!(alpha.rule_pack_version(), "2026.12.4");
+    assert_eq!(alpha.rule_pack_version(), "2026.12.5");
     assert_eq!(alpha.format_version(), (RULE_PACK_FORMAT_MAJOR, 0));
 
     let scripts = alpha.scripts();
@@ -320,11 +320,18 @@ fn runtime_from_rule_pack_rejects_broken_payloads_with_valid_sha256() {
     assert!(err.to_string().contains("variants[0].source"), "{err}");
 
     // 16. Letter missing sources.
-    let mut empty_letter_src = base;
+    let mut empty_letter_src = base.clone();
     empty_letter_src.scripts[0].letter[0].sources.clear();
     let err = Alphabet::from_rule_pack(&build_test_pack_bytes("2026.12.2", &empty_letter_src))
         .unwrap_err();
     assert!(err.to_string().contains("letter[0].sources"), "{err}");
+
+    // 17. Merge action with fewer than 2 match patterns.
+    let mut bad_merge = base;
+    bad_merge.orthography[0].rule[0].action = RuleAction::Merge(Default::default());
+    let err =
+        Alphabet::from_rule_pack(&build_test_pack_bytes("2026.12.5", &bad_merge)).unwrap_err();
+    assert!(err.to_string().contains("action.merge"), "{err}");
 }
 
 #[test]
@@ -427,7 +434,7 @@ mod authoring_tests {
     fn all_starter_data_files_validate_and_parse() {
         assert_eq!(
             parse_pack("pack.toml", VALID_PACK).unwrap().content_version,
-            "2026.12.4"
+            "2026.12.5"
         );
         assert_eq!(
             parse_sources("sources.toml", VALID_SOURCES)
@@ -908,6 +915,17 @@ mode = "default"
 status = "attested"
 check = "pending"
 sources = ["rundata"]
+
+[[rule]]
+id = "eld.merge"
+stage = "cluster"
+note = "Merge test."
+match = [{ class = "consonant", length = "short" }, { same_as = 0 }]
+action = { merge = { length = "long" } }
+mode = "always"
+status = "convention"
+check = "pending"
+sources = ["rundata"]
 "##;
 
         let inputs_a = AuthoringInputs {
@@ -927,7 +945,8 @@ sources = ["rundata"]
         let alpha = Alphabet::from_rule_pack(&pack_a).unwrap();
         assert_eq!(alpha.rule_pack_version(), "2026.12.2");
         let rules = &alpha.orthography_profiles()[0].rule;
-        assert_eq!(rules.len(), 5);
+        assert_eq!(rules.len(), 6);
+        assert!(matches!(rules[5].action, RuleAction::Merge(_)));
         assert!(matches!(rules[0].action, RuleAction::Set(_)));
         assert_eq!(rules[0].status_note.as_deref(), Some("from about 400"));
         assert_eq!(rules[0].check, RuleCheck::Pending);

@@ -8,6 +8,7 @@ pub mod error;
 pub mod model;
 mod phonology;
 pub mod rulepack;
+mod rules;
 mod translit;
 
 #[cfg(feature = "authoring")]

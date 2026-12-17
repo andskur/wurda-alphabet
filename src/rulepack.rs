@@ -1196,6 +1196,15 @@ fn validate_rules(
                 sounds,
                 letters,
             )?,
+            RuleAction::Merge(_) => {
+                if match_len < 2 {
+                    return Err((
+                        file.to_owned(),
+                        format!("rule[{r_idx}].action.merge"),
+                        "merge action requires at least 2 match patterns".to_owned(),
+                    ));
+                }
+            }
             RuleAction::Delete | RuleAction::Set(_) => {}
         }
         for (rd_idx, exp) in rule.read.iter().enumerate() {

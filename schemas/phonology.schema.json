@@ -299,6 +299,14 @@
         {
           "type": "object",
           "additionalProperties": false,
+          "required": ["merge"],
+          "properties": {
+            "merge": { "$ref": "#/$defs/feature_set" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
           "required": ["replace"],
           "properties": {
             "replace": { "$ref": "#/$defs/segment_replacement" }

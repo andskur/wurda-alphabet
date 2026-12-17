@@ -58,3 +58,14 @@ This log records engineering and linguistic choices made while building `wurda-a
 - **Spec section:** Sound inventory, Phonology profiles (Normalise, Segment, Phonology rules), Limits, Errors, Testing and acceptance, Sources, SF-349, SF-364, SF-365, SF-426
 - **PR:** https://github.com/andskur/wurda-alphabet/pull/8
 
+## 2026-12-17: Declarative Merge action and per-match TraceStep semantics in the rule engine
+
+- **Question:** How should multi-segment merging rules such as `gem.gemination` be represented in `RuleAction` and schemas, and what granularity should `TraceStep` use when one rule matches multiple places in one pass?
+- **Options:** Split `gem.gemination` into two separate rules (`set` + `delete`) vs add `RuleAction::Merge(FeatureSet)` (TOML `merge = { ... }`); emit one `TraceStep` per rule pass vs one `TraceStep` per non-overlapping match.
+- **Choice:**
+  1. Add `RuleAction::Merge(FeatureSet)` across `src/model.rs`, `schemas/phonology.schema.json`, and `schemas/orthography.schema.json`, requiring `match.len() >= 2` in `src/rulepack.rs`. When a `Merge` rule matches `k` segments, it emits one segment preserving `matched[0]`'s base identity, applying the `FeatureSet` overrides, and taking the union `Span` across all `k` matched segments. Implement `gem.gemination` in `data/phonology/gem-pro.wiktionary.toml` using `action = { merge = { length = "long" } }`.
+  2. Emit one `TraceStep` per non-overlapping match in left-to-right rule order so every match carries its own exact `before`, `after`, and caller input `Span` (`TraceStep.span`). Keep `src/rules.rs` `pub(crate)` until `Alphabet::write` (`SF-366`) exposes `TraceStep` and `Rendering` on the public Rust API.
+- **Reason:** Expresses `gem.gemination` cleanly as a single declarative rule per `docs/spec.md`, avoids two-rule state coupling, gives every fired occurrence an exact `Span` in `TraceStep`, and flags `RuleAction::Merge` cleanly for `SF-426` spec alignment.
+- **Spec section:** Rule engine, Phonology rules (`gem.gemination`, `gem.velar-nasal`), Interfaces (`TraceStep`), SF-365, SF-426
+- **PR:** https://github.com/andskur/wurda-alphabet/pull/9
+

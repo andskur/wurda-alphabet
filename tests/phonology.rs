@@ -130,8 +130,9 @@ fn builtin_pack_exposes_complete_gem_pro_wiktionary_profile() {
     assert_eq!(find_seg(" ").sound, "#");
     assert_eq!(find_seg("+").sound, "+");
 
-    assert_eq!(profile.rule.len(), 1);
-    assert_eq!(profile.rule[0].id, "gem.velar-nasal");
+    assert_eq!(profile.rule.len(), 2);
+    assert_eq!(profile.rule[0].id, "gem.gemination");
+    assert_eq!(profile.rule[1].id, "gem.velar-nasal");
 }
 
 #[test]
