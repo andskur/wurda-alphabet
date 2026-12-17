@@ -1,6 +1,5 @@
-# Starter sound inventory for SF-361.
-# Articulatory feature values below are placeholders for schema testing;
-# full sourced Proto-Germanic sound inventory arrives in SF-362.
+# Shared phonological sound inventory for Proto-Germanic in v0.1.
+# Articulatory features follow the IPA Handbook; sound IDs and notes follow docs/spec.md.
 
 format_version = 1
 
@@ -9,11 +8,176 @@ id = "a"
 ipa = "a"
 class = "vowel"
 height = "low"
-backness = "central"
+backness = "front"
 round = "no"
 length = "short"
 nasal = "no"
-note = "placeholder features, unsourced"
+note = "ą is a with nasal set"
+sources = ["ipa-handbook-1999"]
+
+[[sound]]
+id = "e"
+ipa = "e"
+class = "vowel"
+height = "mid"
+backness = "front"
+round = "no"
+length = "short"
+nasal = "no"
+note = "ē₂ is e with length long"
+sources = ["ipa-handbook-1999"]
+
+[[sound]]
+id = "ɛ"
+ipa = "ɛ"
+class = "vowel"
+height = "mid"
+backness = "front"
+round = "no"
+length = "short"
+nasal = "no"
+note = "ē (ē₁) is ɛ with length long"
+sources = ["ipa-handbook-1999"]
+
+[[sound]]
+id = "i"
+ipa = "i"
+class = "vowel"
+height = "high"
+backness = "front"
+round = "no"
+length = "short"
+nasal = "no"
+sources = ["ipa-handbook-1999"]
+
+[[sound]]
+id = "o"
+ipa = "o"
+class = "vowel"
+height = "mid"
+backness = "back"
+round = "yes"
+length = "short"
+nasal = "no"
+note = "long or overlong in Proto-Germanic: ō, ô, ǭ, ǫ̂"
+sources = ["ipa-handbook-1999"]
+
+[[sound]]
+id = "u"
+ipa = "u"
+class = "vowel"
+height = "high"
+backness = "back"
+round = "yes"
+length = "short"
+nasal = "no"
+sources = ["ipa-handbook-1999"]
+
+[[sound]]
+id = "p"
+ipa = "p"
+class = "consonant"
+place = "labial"
+manner = "stop"
+voice = "no"
+length = "short"
+sources = ["ipa-handbook-1999"]
+
+[[sound]]
+id = "t"
+ipa = "t"
+class = "consonant"
+place = "alveolar"
+manner = "stop"
+voice = "no"
+length = "short"
+sources = ["ipa-handbook-1999"]
+
+[[sound]]
+id = "k"
+ipa = "k"
+class = "consonant"
+place = "velar"
+manner = "stop"
+voice = "no"
+length = "short"
+sources = ["ipa-handbook-1999"]
+
+[[sound]]
+id = "b"
+ipa = "b"
+class = "consonant"
+place = "labial"
+manner = "stop"
+voice = "yes"
+length = "short"
+note = "fricative values β, ð, ɣ are not separate sounds, because no script in scope tells them apart"
+sources = ["ipa-handbook-1999"]
+
+[[sound]]
+id = "d"
+ipa = "d"
+class = "consonant"
+place = "alveolar"
+manner = "stop"
+voice = "yes"
+length = "short"
+note = "fricative values β, ð, ɣ are not separate sounds, because no script in scope tells them apart"
+sources = ["ipa-handbook-1999"]
+
+[[sound]]
+id = "g"
+ipa = "g"
+class = "consonant"
+place = "velar"
+manner = "stop"
+voice = "yes"
+length = "short"
+note = "fricative values β, ð, ɣ are not separate sounds, because no script in scope tells them apart"
+sources = ["ipa-handbook-1999"]
+
+[[sound]]
+id = "kʷ"
+ipa = "kʷ"
+class = "consonant"
+place = "labiovelar"
+manner = "stop"
+voice = "no"
+length = "short"
+note = "kw in the notation"
+sources = ["ipa-handbook-1999"]
+
+[[sound]]
+id = "gʷ"
+ipa = "gʷ"
+class = "consonant"
+place = "labiovelar"
+manner = "stop"
+voice = "yes"
+length = "short"
+note = "gw in the notation"
+sources = ["ipa-handbook-1999"]
+
+[[sound]]
+id = "f"
+ipa = "ɸ"
+class = "consonant"
+place = "labial"
+manner = "fricative"
+voice = "no"
+length = "short"
+sources = ["ipa-handbook-1999"]
+
+[[sound]]
+id = "θ"
+ipa = "θ"
+class = "consonant"
+place = "dental"
+manner = "fricative"
+voice = "no"
+length = "short"
+note = "þ in the notation"
+sources = ["ipa-handbook-1999"]
 
 [[sound]]
 id = "x"
@@ -22,4 +186,108 @@ class = "consonant"
 place = "velar"
 manner = "fricative"
 voice = "no"
-note = "h in the notation; placeholder features, unsourced"
+length = "short"
+note = "h in the notation"
+sources = ["ipa-handbook-1999"]
+
+[[sound]]
+id = "xʷ"
+ipa = "xʷ"
+class = "consonant"
+place = "labiovelar"
+manner = "fricative"
+voice = "no"
+length = "short"
+note = "hw in the notation"
+sources = ["ipa-handbook-1999"]
+
+[[sound]]
+id = "s"
+ipa = "s"
+class = "consonant"
+place = "alveolar"
+manner = "fricative"
+voice = "no"
+length = "short"
+sources = ["ipa-handbook-1999"]
+
+[[sound]]
+id = "z"
+ipa = "z"
+class = "consonant"
+place = "alveolar"
+manner = "fricative"
+voice = "yes"
+length = "short"
+sources = ["ipa-handbook-1999"]
+
+[[sound]]
+id = "m"
+ipa = "m"
+class = "consonant"
+place = "labial"
+manner = "nasal"
+voice = "yes"
+length = "short"
+sources = ["ipa-handbook-1999"]
+
+[[sound]]
+id = "n"
+ipa = "n"
+class = "consonant"
+place = "alveolar"
+manner = "nasal"
+voice = "yes"
+length = "short"
+sources = ["ipa-handbook-1999"]
+
+[[sound]]
+id = "ŋ"
+ipa = "ŋ"
+class = "consonant"
+place = "velar"
+manner = "nasal"
+voice = "yes"
+length = "short"
+note = "n before a velar, made by a phonology rule"
+sources = ["ipa-handbook-1999"]
+
+[[sound]]
+id = "l"
+ipa = "l"
+class = "consonant"
+place = "alveolar"
+manner = "lateral"
+voice = "yes"
+length = "short"
+sources = ["ipa-handbook-1999"]
+
+[[sound]]
+id = "r"
+ipa = "r"
+class = "consonant"
+place = "alveolar"
+manner = "rhotic"
+voice = "yes"
+length = "short"
+sources = ["ipa-handbook-1999"]
+
+[[sound]]
+id = "j"
+ipa = "j"
+class = "consonant"
+place = "palatal"
+manner = "approximant"
+voice = "yes"
+length = "short"
+sources = ["ipa-handbook-1999"]
+
+[[sound]]
+id = "w"
+ipa = "w"
+class = "consonant"
+place = "labiovelar"
+manner = "approximant"
+voice = "yes"
+length = "short"
+sources = ["ipa-handbook-1999"]
