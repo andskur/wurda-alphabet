@@ -68,3 +68,29 @@ authors = ["International Phonetic Association"]
 year = 1999
 publisher = "Cambridge University Press"
 reference = "International Phonetic Association, Handbook of the International Phonetic Association, Cambridge University Press, 1999"
+
+[[source]]
+id = "wiktionary-gem-pro"
+title = "Appendix:Proto-Germanic"
+publisher = "Wiktionary"
+url = "https://en.wiktionary.org/wiki/Category:Proto-Germanic_language"
+reference = "Wiktionary, Appendix:Proto-Germanic, https://en.wiktionary.org/wiki/Category:Proto-Germanic_language (accessed 2026-10-01)"
+note = "Accessed 2026-10-01 (matching pinned gem-pro extract)"
+
+[[source]]
+id = "ringe-2017"
+title = "From Proto-Indo-European to Proto-Germanic"
+authors = ["Don Ringe"]
+year = 2017
+publisher = "Oxford University Press"
+reference = "Don Ringe, From Proto-Indo-European to Proto-Germanic, 2nd ed., Oxford University Press, 2017"
+note = "A Linguistic History of English, Volume 1"
+
+[[source]]
+id = "kroonen-2013"
+title = "Etymological Dictionary of Proto-Germanic"
+authors = ["Guus Kroonen"]
+year = 2013
+publisher = "Brill"
+reference = "Guus Kroonen, Etymological Dictionary of Proto-Germanic, Brill, 2013"
+note = "Leiden Indo-European Etymological Dictionary Series, Volume 11"

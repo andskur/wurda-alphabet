@@ -653,6 +653,25 @@ pub(crate) fn validate_indexed_payload(
                     &format!("normalise.substitutions[{sub_idx}].only_if_absent"),
                 )?;
             }
+            if sub.proposed && sub.sources.is_empty() {
+                return Err((
+                    file.to_owned(),
+                    format!("normalise.substitutions[{sub_idx}].sources"),
+                    format!(
+                        "proposed substitution '{}' -> '{}' must cite at least one source",
+                        sub.from, sub.to
+                    ),
+                ));
+            }
+            for (s_idx, src) in sub.sources.iter().enumerate() {
+                if !sources.contains(src.as_str()) {
+                    return Err((
+                        file.to_owned(),
+                        format!("normalise.substitutions[{sub_idx}].sources[{s_idx}]"),
+                        format!("unknown source '{src}'"),
+                    ));
+                }
+            }
         }
         if phon.segment.is_empty() {
             return Err((
@@ -661,10 +680,48 @@ pub(crate) fn validate_indexed_payload(
                 "phonology profile must define at least one segment mapping".to_owned(),
             ));
         }
+        let mut seen_notations = BTreeSet::new();
         for (seg_idx, seg) in phon.segment.iter().enumerate() {
             require_non_empty(&seg.notation, file, &format!("segment[{seg_idx}].notation"))?;
             require_nfc(&seg.notation, file, &format!("segment[{seg_idx}].notation"))?;
-            if !is_boundary_str(&seg.sound) && !sounds.contains(seg.sound.as_str()) {
+            if !seen_notations.insert(seg.notation.as_str()) {
+                return Err((
+                    file.to_owned(),
+                    format!("segment[{seg_idx}].notation"),
+                    format!("duplicate segment notation '{}'", seg.notation),
+                ));
+            }
+            if seg.proposed && seg.sources.is_empty() {
+                return Err((
+                    file.to_owned(),
+                    format!("segment[{seg_idx}].sources"),
+                    format!(
+                        "proposed segment mapping '{}' must cite at least one source",
+                        seg.notation
+                    ),
+                ));
+            }
+            for (s_idx, src) in seg.sources.iter().enumerate() {
+                if !sources.contains(src.as_str()) {
+                    return Err((
+                        file.to_owned(),
+                        format!("segment[{seg_idx}].sources[{s_idx}]"),
+                        format!("unknown source '{src}'"),
+                    ));
+                }
+            }
+            if is_boundary_str(&seg.sound) {
+                if seg.features.is_some() {
+                    return Err((
+                        file.to_owned(),
+                        format!("segment[{seg_idx}].features"),
+                        format!(
+                            "boundary segment '{}' ('{}') cannot specify features",
+                            seg.notation, seg.sound
+                        ),
+                    ));
+                }
+            } else if !sounds.contains(seg.sound.as_str()) {
                 return Err((
                     file.to_owned(),
                     format!("segment[{seg_idx}].sound"),

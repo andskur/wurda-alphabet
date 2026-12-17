@@ -355,6 +355,9 @@ pub struct SubstitutionRule {
     /// Whether this substitution is marked *proposed* in the spec.
     #[serde(default)]
     pub proposed: bool,
+    /// Optional cited source keys backing this substitution.
+    #[serde(default)]
+    pub sources: Vec<String>,
     /// Optional explanatory note.
     pub note: Option<String>,
 }
@@ -389,6 +392,12 @@ pub struct SegmentMapping {
     pub sound: String,
     /// Features attached to the segmented sound.
     pub features: Option<FeatureSet>,
+    /// Whether this segment mapping is marked *proposed* pending expert sign-off.
+    #[serde(default)]
+    pub proposed: bool,
+    /// Optional cited source keys backing this segment mapping.
+    #[serde(default)]
+    pub sources: Vec<String>,
 }
 
 /// Stage in which a rule executes.
