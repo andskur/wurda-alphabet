@@ -1,0 +1,415 @@
+# Golden test vectors from real Elder Futhark inscriptions and docs/spec.md spelling rules.
+# Every vector names its historical edition, corpus signum, and sources in data/sources.toml.
+
+format_version = 1
+
+[[inscription]]
+id = "vimose-comb"
+name = "Vimose comb"
+corpus_id = "DR 207"
+edition = "Krause and Jankuhn 1966, KJ 26; Rundata DR 207"
+date = "about 160"
+sources = ["kj", "rundata", "antonsen-1975"]
+runes = "ᚺᚨᚱᛃᚨ"
+expected_transliteration = "harja"
+separator = "none"
+note = "One-word inscription matching Proto-Germanic *harja in both writing and reading."
+
+[[inscription.words]]
+runes = "ᚺᚨᚱᛃᚨ"
+transliteration = "harja"
+pgmc_spelling = "*harja"
+expected_read = "harja"
+mode = "bidirectional"
+note = "Reads to harja with or without a known lexicon and writes back identically to ᚺᚨᚱᛃᚨ."
+
+[[inscription]]
+id = "gallehus-horn"
+name = "Gallehus horn B"
+corpus_id = "DR 12"
+edition = "Krause and Jankuhn 1966, KJ 43; Rundata DR 12; Antonsen 1975"
+date = "early 5th century"
+sources = ["kj", "rundata", "antonsen-1975"]
+runes = "ᛖᚲ ᚺᛚᛖᚹᚨᚷᚨᛊᛏᛁᛉ ᚺᛟᛚᛏᛁᛃᚨᛉ ᚺᛟᚱᚾᚨ ᛏᚨᚹᛁᛞᛟ"
+expected_transliteration = "ek hlewagastiz holtijaz horna tawido"
+separator = "space"
+expected_divider_runes = "ᛖᚲ᛬ᚺᛚᛖᚹᚨᚷᚨᛊᛏᛁᛉ᛬ᚺᛟᛚᛏᛁᛃᚨᛉ᛬ᚺᛟᚱᚾᚨ᛬ᛏᚨᚹᛁᛞᛟ"
+expected_divider_transliteration = "ek:hlewagastiz:holtijaz:horna:tawido"
+note = "Five-word early Northwest Germanic inscription; ek, *hlewa-gastiz, and *tawidō round-trip identically while holtijaz and horna document Northwest Germanic a-mutation lowering (*u > o) deferred to a Proto-Norse phonology profile per docs/spec.md."
+
+[[inscription.words]]
+runes = "ᛖᚲ"
+transliteration = "ek"
+pgmc_spelling = "ek"
+expected_read = "ek"
+mode = "bidirectional"
+note = "1st person singular nominative pronoun; bidirectional match."
+
+[[inscription.words]]
+runes = "ᚺᛚᛖᚹᚨᚷᚨᛊᛏᛁᛉ"
+transliteration = "hlewagastiz"
+pgmc_spelling = "*hlewa-gastiz"
+expected_read = "hlewagastiz"
+mode = "bidirectional"
+note = "Compound personal name showing eld.z and hyphen element boundary normalisation."
+
+[[inscription.words]]
+runes = "ᚺᛟᛚᛏᛁᛃᚨᛉ"
+transliteration = "holtijaz"
+pgmc_spelling = "*hultijaz"
+expected_write_runes = "ᚺᚢᛚᛏᛁᛃᚨᛉ"
+mode = "documented_deviation"
+note = "Northwest Germanic *u > o lowering produces holtijaz on the horn; gem-pro.wiktionary has no short o and keeps *hultijaz -> ᚺᚢᛚᛏᛁᛃᚨᛉ while reading ᚺᛟᛚᛏᛁᛃᚨᛉ as long/overlong o inverses (such as hōltijaz) that write back cleanly."
+
+[[inscription.words]]
+runes = "ᚺᛟᚱᚾᚨ"
+transliteration = "horna"
+pgmc_spelling = "*hurną"
+expected_write_runes = "ᚺᚢᚱᚾᚨ"
+mode = "documented_deviation"
+note = "Basis example in docs/spec.md: Proto-Germanic *hurną lowers to horna in Northwest Germanic; the Proto-Germanic engine writes *hurną -> ᚺᚢᚱᚾᚨ and reads ᚺᛟᚱᚾᚨ as ō/ô candidates (such as hōrna) that write back cleanly."
+
+[[inscription.words]]
+runes = "ᛏᚨᚹᛁᛞᛟ"
+transliteration = "tawido"
+pgmc_spelling = "*tawidō"
+expected_read = "tawidō"
+mode = "bidirectional"
+note = "Illustrates eld.length shortening final -ō to ᛟ; bidirectional match."
+
+[[inscription]]
+id = "kylver-stone"
+name = "Kylver stone futhark row"
+corpus_id = "G 88"
+edition = "Krause and Jankuhn 1966, KJ 1; Rundata G 88; Barnes 2012"
+date = "about 400"
+sources = ["kj", "rundata", "barnes-2012", "wikipedia-elder-futhark"]
+runes = "ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛈᛇᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ"
+expected_transliteration = "fuþarkgwhnijpïzstbemlŋdo"
+separator = "none"
+expected_spaced_runes = "ᚠ ᚢ ᚦ ᚨ ᚱ ᚲ ᚷ ᚹ ᚺ ᚾ ᛁ ᛃ ᛈ ᛇ ᛉ ᛊ ᛏ ᛒ ᛖ ᛗ ᛚ ᛜ ᛞ ᛟ"
+expected_spaced_transliteration = "f u þ a r k g w h n i j p ï z s t b e m l ŋ d o"
+row_order = "kylver"
+expected_disputed_letters = ["elder.eihwaz"]
+expected_unattested_letters = ["elder.pertho", "elder.eihwaz", "elder.ingwaz"]
+note = "24-rune Elder Futhark row from Gotland with ᛈ (13) before ᛇ (14) and ᛞ (23) before ᛟ (24), matching data/scripts/elder-futhark.toml row_orders.kylver and triggering DisputedSoundValue (elder.eihwaz) and UnattestedInPeriod warnings (pertho, eihwaz, ingwaz first attested ~400)."
+
+[[inscription]]
+id = "tune-stone-witadahalaiban"
+name = "Tune stone (witadahalaiban and worahto)"
+corpus_id = "N KJ72"
+edition = "Krause and Jankuhn 1966, KJ 72; Rundata N KJ72; JHSL 2015"
+date = "about 200 to 450"
+sources = ["kj", "rundata", "jhsl-2015-0004"]
+runes = "ᚹᛁᛏᚨᛞᚨᚺᛚᚨᛁᛒᚨᚾ"
+expected_transliteration = "witadahlaiban"
+separator = "none"
+note = "Tune stone compound illustrating omitted nasal before stop (eld.nasal-stop) and ai diphthong (eld.diphthong); separate words check the inscribed anaptyctic vowel forms witadahalaiban and worahto."
+
+[[inscription.words]]
+runes = "ᚹᛁᛏᚨᛞᚨᚺᛚᚨᛁᛒᚨᚾ"
+transliteration = "witadahlaiban"
+pgmc_spelling = "*witandahlaiban"
+expected_read = "witandahlaiban"
+mode = "bidirectional"
+note = "Normalised form without anaptyxis: *witandahlaiban writes ᚹᛁᛏᚨᛞᚨᚺᛚᚨᛁᛒᚨᚾ (and alternative ᚹᛁᛏᚨᚾᛞᚨᚺᛚᚨᛁᛒᚨᚾ) and reads back to witandahlaiban."
+
+[[inscription.words]]
+runes = "ᚹᛁᛏᚨᛞᚨᚺᚨᛚᚨᛁᛒᚨᚾ"
+transliteration = "witadahalaiban"
+pgmc_spelling = "*witandahlaiban"
+expected_write_runes = "ᚹᛁᛏᚨᛞᚨᚺᛚᚨᛁᛒᚨᚾ"
+mode = "documented_deviation"
+note = "Actual Tune stone spelling contains an inserted anaptyctic -a- between h and l (-halaiban); docs/spec.md records inserted vowels as a planned corpus feature outside v0.1."
+
+[[inscription.words]]
+runes = "ᚹᛟᚱᚨᚺᛏᛟ"
+transliteration = "worahto"
+pgmc_spelling = "*wurhtō"
+expected_write_runes = "ᚹᚢᚱᚺᛏᛟ"
+mode = "documented_deviation"
+note = "Tune stone worahto shows NWGmc *u > o lowering and anaptyctic -a- before h; deferred outside v0.1 per docs/spec.md."
+
+[[inscription]]
+id = "tune-stone-hlaiban"
+name = "Tune stone (-hlaiban)"
+corpus_id = "N KJ72"
+edition = "Krause and Jankuhn 1966, KJ 72; Rundata N KJ72"
+date = "about 200 to 450"
+sources = ["kj", "rundata"]
+runes = "ᚺᛚᚨᛁᛒᚨᚾ"
+expected_transliteration = "hlaiban"
+separator = "none"
+note = "Dative singular compound element cited directly in docs/spec.md for eld.diphthong."
+
+[[inscription.words]]
+runes = "ᚺᛚᚨᛁᛒᚨᚾ"
+transliteration = "hlaiban"
+pgmc_spelling = "*hlaiban"
+expected_read = "hlaiban"
+mode = "bidirectional"
+note = "Illustrates eld.diphthong (ai -> ᚨᛁ) in both writing and reading."
+
+# Every spelling rule row from docs/spec.md ("Spelling rules: Proto-Germanic in Elder Futhark").
+
+[[rule_example]]
+rule_id = "eld.length"
+sources = ["jhsl-2015-0004", "kj", "rundata"]
+edition = "JHSL 2015 (lina for līna); Gallehus horn DR 12 (tawido)"
+input = "*tawidō"
+expected_main_runes = "ᛏᚨᚹᛁᛞᛟ"
+expected_main_transliteration = "tawido"
+expected_read_target = "tawidō"
+expected_trace_rules = ["eld.length", "eld.letters"]
+
+[[rule_example]]
+rule_id = "eld.length"
+sources = ["jhsl-2015-0004"]
+edition = "JHSL 2015 (lina for līna)"
+input = "*līną"
+expected_main_runes = "ᛚᛁᚾᚨ"
+expected_main_transliteration = "lina"
+expected_read_target = "līną"
+expected_trace_rules = ["eld.length", "eld.nasal-vowel", "eld.letters"]
+
+[[rule_example]]
+rule_id = "eld.nasal-vowel"
+sources = ["kj", "rundata"]
+edition = "docs/spec.md eld.nasal-vowel; Gallehus horn final -ą as a"
+input = "*swerdą"
+expected_main_runes = "ᛊᚹᛖᚱᛞᚨ"
+expected_main_transliteration = "swerda"
+expected_read_target = "swerdą"
+expected_trace_rules = ["eld.nasal-vowel", "eld.letters"]
+
+[[rule_example]]
+rule_id = "eld.geminate"
+sources = ["jhsl-2015-0004"]
+edition = "JHSL 2015 (fino for Finno)"
+input = "*mannaz"
+expected_main_runes = "ᛗᚨᚾᚨᛉ"
+expected_main_transliteration = "manaz"
+expected_read_target = "mannaz"
+expected_trace_rules = ["gem.gemination", "eld.geminate", "eld.z", "eld.letters"]
+
+[[rule_example]]
+rule_id = "eld.geminate"
+sources = ["jhsl-2015-0004"]
+edition = "JHSL 2015 (fino for Finno)"
+input = "*finnō"
+expected_main_runes = "ᚠᛁᚾᛟ"
+expected_main_transliteration = "fino"
+expected_read_target = "finnō"
+expected_trace_rules = ["gem.gemination", "eld.geminate", "eld.length", "eld.letters"]
+
+[[rule_example]]
+rule_id = "eld.ng"
+sources = ["wikipedia-elder-futhark", "kj", "ringe-2017"]
+edition = "docs/spec.md eld.ng and eld.ng-split; Kylver row ~400"
+input = "*ingwaz"
+expected_main_runes = "ᛁᛜᚹᚨᛉ"
+expected_main_transliteration = "iŋwaz"
+expected_read_target = "ingwaz"
+expected_trace_rules = ["gem.velar-nasal", "eld.labiovelar.gw", "eld.ng", "eld.z", "eld.letters"]
+
+[[rule_example.alternatives]]
+runes = "ᛁᚾᚷᚹᚨᛉ"
+transliteration = "ingwaz"
+toggled_rule = "eld.ng-split"
+
+[[rule_example]]
+rule_id = "eld.ng"
+sources = ["wikipedia-elder-futhark", "kj", "ringe-2017"]
+edition = "docs/spec.md gem.velar-nasal and eld.ng"
+input = "*bankiz"
+expected_main_runes = "ᛒᚨᛜᚲᛁᛉ"
+expected_main_transliteration = "baŋkiz"
+expected_read_target = "bankiz"
+expected_trace_rules = ["gem.velar-nasal", "eld.z", "eld.letters"]
+
+[[rule_example.alternatives]]
+runes = "ᛒᚨᚾᚲᛁᛉ"
+transliteration = "bankiz"
+toggled_rule = "eld.ng-split"
+
+[[rule_example]]
+rule_id = "eld.nasal-stop"
+sources = ["jhsl-2015-0004", "rundata", "wikipedia-elder-futhark"]
+edition = "JHSL 2015 (hudaz for hundaz); docs/spec.md eld.nasal-stop and eld.nasal-stop-written"
+input = "*hundaz"
+expected_main_runes = "ᚺᚢᛞᚨᛉ"
+expected_main_transliteration = "hudaz"
+expected_read_target = "hundaz"
+expected_trace_rules = ["eld.nasal-stop", "eld.z", "eld.letters"]
+
+[[rule_example.alternatives]]
+runes = "ᚺᚢᚾᛞᚨᛉ"
+transliteration = "hundaz"
+toggled_rule = "eld.nasal-stop-written"
+
+[[rule_example]]
+rule_id = "eld.labiovelar.hw"
+sources = ["wikipedia-elder-futhark"]
+edition = "docs/spec.md eld.labiovelar (*hwat)"
+input = "*hwat"
+expected_main_runes = "ᚺᚹᚨᛏ"
+expected_main_transliteration = "hwat"
+expected_read_target = "hwat"
+expected_trace_rules = ["eld.labiovelar.hw", "eld.letters"]
+
+[[rule_example]]
+rule_id = "eld.labiovelar.kw"
+sources = ["wikipedia-elder-futhark"]
+edition = "docs/spec.md eld.labiovelar (*kwemaną)"
+input = "*kwemaną"
+expected_main_runes = "ᚲᚹᛖᛗᚨᚾᚨ"
+expected_main_transliteration = "kwemana"
+expected_read_target = "kwemaną"
+expected_trace_rules = ["eld.labiovelar.kw", "eld.nasal-vowel", "eld.letters"]
+
+[[rule_example]]
+rule_id = "eld.labiovelar.gw"
+sources = ["wikipedia-elder-futhark", "kj"]
+edition = "docs/spec.md eld.labiovelar (*singwaną)"
+input = "*singwaną"
+expected_main_runes = "ᛊᛁᛜᚹᚨᚾᚨ"
+expected_main_transliteration = "siŋwana"
+expected_read_target = "singwaną"
+expected_trace_rules = ["gem.velar-nasal", "eld.labiovelar.gw", "eld.ng", "eld.nasal-vowel", "eld.letters"]
+
+[[rule_example.alternatives]]
+runes = "ᛊᛁᚾᚷᚹᚨᚾᚨ"
+transliteration = "singwana"
+toggled_rule = "eld.ng-split"
+
+[[rule_example]]
+rule_id = "eld.diphthong"
+sources = ["rundata"]
+edition = "docs/spec.md eld.diphthong (*hlaibaz)"
+input = "*hlaibaz"
+expected_main_runes = "ᚺᛚᚨᛁᛒᚨᛉ"
+expected_main_transliteration = "hlaibaz"
+expected_read_target = "hlaibaz"
+expected_trace_rules = ["eld.diphthong", "eld.z", "eld.letters"]
+
+[[rule_example]]
+rule_id = "eld.e1"
+sources = ["wikipedia-elder-futhark"]
+edition = "docs/spec.md eld.e1 (*mēkijaz)"
+input = "*mēkijaz"
+expected_main_runes = "ᛗᛖᚲᛁᛃᚨᛉ"
+expected_main_transliteration = "mekijaz"
+expected_read_target = "mēkijaz"
+expected_trace_rules = ["eld.e1", "eld.z", "eld.letters"]
+
+[[rule_example]]
+rule_id = "eld.e2"
+sources = ["wikipedia-eihwaz"]
+edition = "docs/spec.md eld.e2 and eld.e2-eihwaz (*hē₂r)"
+input = "*hē₂r"
+expected_main_runes = "ᚺᛖᚱ"
+expected_main_transliteration = "her"
+expected_read_target = "hē₂r"
+expected_trace_rules = ["eld.e2", "eld.letters"]
+
+[[rule_example.alternatives]]
+runes = "ᚺᛇᚱ"
+transliteration = "hïr"
+toggled_rule = "eld.e2-eihwaz"
+
+[[rule_example]]
+rule_id = "eld.z"
+sources = ["kj", "rundata"]
+edition = "docs/spec.md eld.z (*hildiz)"
+input = "*hildiz"
+expected_main_runes = "ᚺᛁᛚᛞᛁᛉ"
+expected_main_transliteration = "hildiz"
+expected_read_target = "hildiz"
+expected_trace_rules = ["eld.z", "eld.letters"]
+
+[[rule_example]]
+rule_id = "eld.letters"
+sources = ["wikipedia-elder-futhark"]
+edition = "docs/spec.md eld.letters (*þurisaz)"
+input = "*þurisaz"
+expected_main_runes = "ᚦᚢᚱᛁᛊᚨᛉ"
+expected_main_transliteration = "þurisaz"
+expected_read_target = "þurisaz"
+expected_trace_rules = ["eld.z", "eld.letters"]
+
+[[rule_example]]
+rule_id = "eld.separator"
+sources = ["kj", "rundata"]
+edition = "docs/spec.md eld.separator (ek hlewagastiz, Gallehus DR 12)"
+input = "ek hlewagastiz"
+separator = "none"
+expected_main_runes = "ᛖᚲᚺᛚᛖᚹᚨᚷᚨᛊᛏᛁᛉ"
+expected_main_transliteration = "ekhlewagastiz"
+expected_read_target = "ekhlewagastiz"
+expected_trace_rules = ["eld.separator", "eld.z", "eld.letters"]
+
+[[rule_example]]
+rule_id = "eld.separator"
+sources = ["kj", "rundata"]
+edition = "docs/spec.md eld.separator (space separator, Gallehus DR 12)"
+input = "ek hlewagastiz"
+separator = "space"
+expected_main_runes = "ᛖᚲ ᚺᛚᛖᚹᚨᚷᚨᛊᛏᛁᛉ"
+expected_main_transliteration = "ek hlewagastiz"
+expected_read_target = "ek hlewagastiz"
+expected_trace_rules = ["eld.z", "eld.letters"]
+
+[[rule_example]]
+rule_id = "eld.separator"
+sources = ["kj", "rundata"]
+edition = "docs/spec.md eld.separator (single-dot separator)"
+input = "ek hlewagastiz"
+separator = "single-dot"
+expected_main_runes = "ᛖᚲ᛫ᚺᛚᛖᚹᚨᚷᚨᛊᛏᛁᛉ"
+expected_main_transliteration = "ek·hlewagastiz"
+expected_read_target = "ek hlewagastiz"
+expected_trace_rules = ["eld.z", "eld.letters"]
+
+[[rule_example]]
+rule_id = "eld.separator"
+sources = ["kj", "rundata"]
+edition = "docs/spec.md eld.separator (double-dot separator)"
+input = "ek hlewagastiz"
+separator = "double-dot"
+expected_main_runes = "ᛖᚲ᛬ᚺᛚᛖᚹᚨᚷᚨᛊᛏᛁᛉ"
+expected_main_transliteration = "ek:hlewagastiz"
+expected_read_target = "ek hlewagastiz"
+expected_trace_rules = ["eld.z", "eld.letters"]
+
+[[rule_example]]
+rule_id = "eld.separator"
+sources = ["kj", "rundata"]
+edition = "docs/spec.md eld.separator (cross separator)"
+input = "ek hlewagastiz"
+separator = "cross"
+expected_main_runes = "ᛖᚲ᛭ᚺᛚᛖᚹᚨᚷᚨᛊᛏᛁᛉ"
+expected_main_transliteration = "ek+hlewagastiz"
+expected_read_target = "ek hlewagastiz"
+expected_trace_rules = ["eld.z", "eld.letters"]
+
+[[rule_example]]
+rule_id = "eld.direction"
+sources = ["wikipedia-elder-futhark", "kj"]
+edition = "docs/spec.md eld.direction (rtl logical order hint)"
+input = "*hildiz"
+direction = "rtl"
+expected_main_runes = "ᚺᛁᛚᛞᛁᛉ"
+expected_main_transliteration = "hildiz"
+expected_read_target = "hildiz"
+expected_trace_rules = ["eld.z", "eld.letters"]
+
+[[rule_example]]
+rule_id = "eld.direction"
+sources = ["wikipedia-elder-futhark", "kj"]
+edition = "docs/spec.md eld.direction (boustrophedon logical order hint)"
+input = "*hildiz"
+direction = "boustrophedon"
+expected_main_runes = "ᚺᛁᛚᛞᛁᛉ"
+expected_main_transliteration = "hildiz"
+expected_read_target = "hildiz"
+expected_trace_rules = ["eld.z", "eld.letters"]

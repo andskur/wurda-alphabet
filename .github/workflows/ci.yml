@@ -12,3 +12,5 @@ permissions:
 jobs:
   ci:
     uses: andskur/wurda-ci/.github/workflows/rust-ci.yml@main
+    with:
+      conformance-command: "cargo test --test golden_inscriptions --all-features"
