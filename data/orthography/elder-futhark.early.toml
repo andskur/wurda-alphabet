@@ -1,5 +1,6 @@
-# Starter Elder Futhark early orthography profile for SF-361.
-# Full spelling rule table arrives in SF-366.
+# Elder Futhark early orthography profile (2nd to 5th century, proposed period).
+# Rules implement the draft table in docs/spec.md pending expert review in SF-349;
+# every rule (including [direction]) keeps check = "pending".
 
 format_version = 1
 id = "elder-futhark.early"
@@ -7,6 +8,138 @@ version = "1.0.0"
 script = "elder-futhark"
 period = { from = 150, to = 500, proposed = true }
 sources = ["jhsl-2015-0004", "rundata"]
+
+[direction]
+id = "eld.direction"
+default = "ltr"
+supported = ["ltr", "rtl", "boustrophedon"]
+mode = "default"
+status = "attested"
+status_note = "both directions and boustrophedon occur; cited source key is a schema placeholder pending SF-349"
+check = "pending"
+note = "Left to right by default; right to left and boustrophedon on request."
+sources = ["wikipedia-elder-futhark"]
+
+# 1. Feature rules (length, nasality, gemination)
+
+[[rule]]
+id = "eld.length"
+stage = "feature"
+note = "Long and overlong vowels are written like short ones."
+match = [{ sound = ["a", "ɛ", "i", "o", "u"], length = ["long", "overlong"] }]
+action = { set = { length = "short" } }
+mode = "always"
+status = "attested"
+check = "pending"
+sources = ["jhsl-2015-0004"]
+examples = ["*tawidō as ᛏᚨᚹᛁᛞᛟ (tawido on Gallehus horn)"]
+
+[[rule]]
+id = "eld.nasal-vowel"
+stage = "feature"
+note = "Nasal vowels are written like oral ones."
+match = [{ class = "vowel", nasal = "yes" }]
+action = { set = { nasal = "no" } }
+mode = "always"
+status = "attested"
+check = "pending"
+sources = ["kj", "rundata"]
+examples = ["*swerdą as ᛊᚹᛖᚱᛞᚨ", "gallehus:horna"]
+
+[[rule]]
+id = "eld.geminate"
+stage = "feature"
+note = "A long (double) consonant is written once, sometimes even across a word boundary."
+match = [{ class = "consonant", length = "long" }]
+action = { set = { length = "short" } }
+mode = "always"
+status = "attested"
+check = "pending"
+sources = ["jhsl-2015-0004"]
+examples = ["*mannaz as ᛗᚨᚾᚨᛉ", "jhsl-2015:fino"]
+
+# 2. Cluster rules (labiovelars, velar nasal, nasals before stops, diphthongs)
+
+[[rule]]
+id = "eld.labiovelar.kw"
+stage = "cluster"
+note = "Labiovelar kʷ is written with two runes: ᚲᚹ (k + w)."
+match = [{ sound = "kʷ" }]
+action = { replace = { sounds = ["k", "w"] } }
+mode = "always"
+status = "convention"
+status_note = "no single rune exists; inscriptions to confirm (cited source key is a schema placeholder pending SF-349)"
+check = "pending"
+sources = ["wikipedia-elder-futhark"]
+examples = ["*kwemaną as ᚲᚹᛖᛗᚨᚾᚨ"]
+
+[[rule]]
+id = "eld.labiovelar.gw"
+stage = "cluster"
+note = "Labiovelar gʷ is written with two runes: ᚷᚹ (g + w)."
+match = [{ sound = "gʷ" }]
+action = { replace = { sounds = ["g", "w"] } }
+mode = "always"
+status = "convention"
+status_note = "no single rune exists; inscriptions to confirm (cited source key is a schema placeholder pending SF-349)"
+check = "pending"
+sources = ["wikipedia-elder-futhark"]
+examples = ["*singwaną as ᛊᛁᛜᚹᚨᚾᚨ"]
+
+[[rule]]
+id = "eld.labiovelar.hw"
+stage = "cluster"
+note = "Labiovelar xʷ is written with two runes: ᚺᚹ (h + w)."
+match = [{ sound = "xʷ" }]
+action = { replace = { sounds = ["x", "w"] } }
+mode = "always"
+status = "convention"
+status_note = "no single rune exists; inscriptions to confirm (cited source key is a schema placeholder pending SF-349)"
+check = "pending"
+sources = ["wikipedia-elder-futhark"]
+examples = ["*hwat as ᚺᚹᚨᛏ"]
+
+[[rule]]
+id = "eld.ng-split"
+stage = "cluster"
+note = "ŋ written ᚾ and following g written ᚷ."
+match = [{ sound = "ŋ" }]
+action = { replace = { letters = ["elder.naudiz"] } }
+mode = "variant"
+replaces = "eld.ng"
+status = "to_confirm"
+status_note = "ᛜ is not attested before about 400, so earlier inscriptions wrote ŋ another way; source to find (cited source key is a schema placeholder pending SF-349)"
+check = "pending"
+sources = ["wikipedia-elder-futhark"]
+examples = ["*ingwaz as ᛁᚾᚷᚹᚨᛉ"]
+
+[[rule]]
+id = "eld.ng"
+stage = "cluster"
+note = "ŋ, with or without a following g, is written ᛜ."
+match = [{ sound = "ŋ" }, { sound = "g" }]
+action = { replace = { letters = ["elder.ingwaz"] } }
+mode = "default"
+status = "attested"
+status_note = "attested from about 400"
+check = "pending"
+sources = ["wikipedia-elder-futhark", "kj"]
+examples = ["*ingwaz as ᛁᛜᚹᚨᛉ"]
+
+[[rule]]
+id = "eld.nasal-stop-written"
+stage = "cluster"
+note = "A nasal directly before a stop is written."
+match = [{ manner = "nasal", place = ["labial", "dental", "alveolar"] }]
+right = [{ manner = "stop" }]
+action = { replace = { from_letter_table = true } }
+mode = "variant"
+replaces = "eld.nasal-stop"
+status = "to_confirm"
+status_note = "inscriptions to choose; cited source key is a schema placeholder pending SF-349"
+check = "pending"
+sources = ["wikipedia-elder-futhark"]
+examples = ["*hundaz as ᚺᚢᚾᛞᚨᛉ"]
 
 [[rule]]
 id = "eld.nasal-stop"
@@ -19,4 +152,96 @@ mode = "default"
 status = "attested"
 check = "pending"
 sources = ["jhsl-2015-0004", "rundata"]
-examples = ["tune:witadahalaiban"]
+examples = ["*hundaz as ᚺᚢᛞᚨᛉ", "tune:witadahalaiban"]
+
+[[rule]]
+id = "eld.diphthong"
+stage = "cluster"
+note = "Diphthongs ai, au, eu, and iu (matched as [a, e, i] + [i, u]; PGmc has no ei or ii diphthongs) are written with two runes."
+match = [{ sound = ["a", "e", "i"] }, { sound = ["i", "u"] }]
+action = { replace = { from_letter_table = true } }
+mode = "always"
+status = "attested"
+check = "pending"
+sources = ["rundata"]
+examples = ["*hlaibaz as ᚺᛚᚨᛁᛒᚨᛉ", "tune:hlaiban"]
+
+# 3. Letter rules (e1, e2, z, and general letter table)
+
+[[rule]]
+id = "eld.e1"
+stage = "letter"
+note = "Long ē (ē₁) is written ᛖ; Northwest Germanic had ā here."
+match = [{ sound = "ɛ" }]
+action = { replace = { letters = ["elder.ehwaz"] } }
+mode = "always"
+status = "convention"
+status_note = "Proto-Germanic form written as reconstructed; to confirm (cited source key is a schema placeholder pending SF-349)"
+check = "pending"
+sources = ["wikipedia-elder-futhark"]
+examples = ["*mēkijaz as ᛗᛖᚲᛁᛃᚨᛉ"]
+
+[[rule]]
+id = "eld.e2-eihwaz"
+stage = "letter"
+note = "Long ē₂ is written ᛇ."
+match = [{ sound = "e", length = "long" }]
+action = { replace = { letters = ["elder.eihwaz"] } }
+mode = "variant"
+replaces = "eld.e2"
+status = "convention"
+status_note = "rune name *ē₂haz in one reconstruction; cited source key is a schema placeholder pending SF-349"
+check = "pending"
+sources = ["wikipedia-eihwaz"]
+examples = ["*hē₂r as ᚺᛇᚱ"]
+
+[[rule]]
+id = "eld.e2"
+stage = "letter"
+note = "Long ē₂ is written ᛖ."
+match = [{ sound = "e", length = "long" }]
+action = { replace = { letters = ["elder.ehwaz"] } }
+mode = "default"
+status = "convention"
+status_note = "value of ᛇ disputed; cited source key is a schema placeholder pending SF-349"
+check = "pending"
+sources = ["wikipedia-eihwaz"]
+examples = ["*hē₂r as ᚺᛖᚱ"]
+
+[[rule]]
+id = "eld.z"
+stage = "letter"
+note = "z is written ᛉ; it never starts a word."
+match = [{ sound = "z" }]
+action = { replace = { letters = ["elder.algiz"] } }
+mode = "always"
+status = "attested"
+check = "pending"
+sources = ["kj", "rundata"]
+examples = ["*hildiz as ᚺᛁᛚᛞᛁᛉ", "gallehus:hlewagastiz"]
+
+[[rule]]
+id = "eld.letters"
+stage = "letter"
+note = "Every remaining sound maps to its rune by the script letter table."
+match = [{ class = ["vowel", "consonant"] }]
+action = { replace = { from_letter_table = true } }
+mode = "always"
+status = "attested"
+check = "pending"
+sources = ["wikipedia-elder-futhark"]
+examples = ["*þurisaz as ᚦᚢᚱᛁᛊᚨᛉ"]
+
+# 4. Separator rules
+
+[[rule]]
+id = "eld.separator"
+stage = "separator"
+note = "Words run together by default; dividers or space are applied on request."
+match = ["#"]
+action = { replace = { separator = "none" } }
+mode = "default"
+status = "attested"
+check = "pending"
+sources = ["kj", "rundata"]
+examples = ["ek hlewagastiz as ᛖᚲᚺᛚᛖᚹᚨᚷᚨᛊᛏᛁᛉ"]

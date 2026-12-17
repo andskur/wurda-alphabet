@@ -10,6 +10,7 @@ mod phonology;
 pub mod rulepack;
 mod rules;
 mod translit;
+mod writer;
 
 #[cfg(feature = "authoring")]
 pub mod authoring;
@@ -19,17 +20,21 @@ pub use error::{AlphabetError, Span};
 pub use model::{
     Basis, BasisDef, BasisKind, Boundary, DATA_FORMAT_VERSION, Direction, FeatureSet,
     FlatSegmentPattern, FlatSegmentPatternSpec, LetterDef, LetterNameDef, LetterVariantDef, Manner,
-    NormaliseConfig, OrthographyProfile, PackMetadataFile, PairingDef, PairingDefaults,
-    PairingInfo, PeriodRange, PhonologyProfile, Place, ProfileRef, ReadExpansion, RuleAction,
-    RuleCheck, RuleDef, RuleMode, RulePackPayload, RuleStage, RuleStatus, ScriptFile, ScriptInfo,
-    ScriptSeparatorDef, SegmentLength, SegmentMapping, SegmentPattern, SegmentPatternSpec,
-    SegmentReplacement, Separator, SoundClass, SoundDef, SourceDef, SubstitutionRule,
-    TranslitMapping, TranslitProfile, TranslitSeparator, UnicodeNorm, VowelBackness, VowelHeight,
-    YesNo,
+    NormaliseConfig, OrthographyDirection, OrthographyProfile, PackMetadataFile, PairingDef,
+    PairingDefaults, PairingInfo, PeriodRange, PhonologyProfile, Place, ProfileRef, ReadExpansion,
+    RuleAction, RuleCheck, RuleDef, RuleMode, RulePackPayload, RuleStage, RuleStatus, ScriptFile,
+    ScriptInfo, ScriptSeparatorDef, SegmentLength, SegmentMapping, SegmentPattern,
+    SegmentPatternSpec, SegmentReplacement, Separator, SoundClass, SoundDef, SourceDef,
+    SubstitutionRule, TranslitMapping, TranslitProfile, TranslitSeparator, UnicodeNorm,
+    VowelBackness, VowelHeight, YesNo,
 };
 pub use rulepack::{
     DecodedRulePack, MAX_ALTERNATIVES_LIMIT, MAX_ANY_OF_LEN, MAX_CONTENT_VERSION_LEN,
     MAX_RULE_PACK_PAYLOAD_BYTES, RULE_PACK_FORMAT_MAJOR, RULE_PACK_FORMAT_MINOR, RULE_PACK_MAGIC,
+};
+pub use rules::{Stage, TraceStep};
+pub use writer::{
+    Alternative, Glyph, PairingRef, Rendering, RuleToggle, Warning, WarningKind, WriteRequest,
 };
 
 /// Returns the crate version string.

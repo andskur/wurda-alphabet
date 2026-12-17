@@ -48,7 +48,7 @@ fn builtin_pack_loads_under_5ms_and_exposes_starter_metadata() {
 
     let alpha = Alphabet::builtin();
     assert_eq!(&decoded, alpha);
-    assert_eq!(alpha.rule_pack_version(), "2026.12.5");
+    assert_eq!(alpha.rule_pack_version(), "2026.12.6");
     assert_eq!(alpha.format_version(), (RULE_PACK_FORMAT_MAJOR, 0));
 
     let scripts = alpha.scripts();
@@ -114,6 +114,13 @@ fn error_codes_match_specification() {
                 span: Span::new(0, 1),
             },
             "unknown_character",
+        ),
+        (
+            AlphabetError::UnsupportedDirection {
+                direction: wurda_alphabet::Direction::Rtl,
+                profile: "elder-futhark.early".into(),
+            },
+            "unsupported_direction",
         ),
         (
             AlphabetError::RulePack {
@@ -459,7 +466,7 @@ mod authoring_tests {
     fn all_starter_data_files_validate_and_parse() {
         assert_eq!(
             parse_pack("pack.toml", VALID_PACK).unwrap().content_version,
-            "2026.12.5"
+            "2026.12.6"
         );
         assert_eq!(
             parse_sources("sources.toml", VALID_SOURCES)

@@ -11,9 +11,11 @@ use crate::model::{
 
 /// Processing stage recorded in a rule trace entry.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) enum Stage {
+pub enum Stage {
     /// Input normalisation and substitution stage.
     Normalise,
+    /// Input segmentation into shared sound inventory units.
+    Segment,
     /// Phonological assimilation and gemination stage.
     Phonology,
     /// Orthographic feature adjustment stage.
@@ -64,12 +66,18 @@ pub(crate) struct Segment {
 
 /// Single step in the deterministic rewrite trace.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct TraceStep {
+pub struct TraceStep {
+    /// Pipeline stage in which the transformation occurred.
     pub stage: Stage,
+    /// Identifier of the rule or normalisation step that fired.
     pub rule: String,
+    /// Plain-English explanation of the rule or step.
     pub note: String,
+    /// Formatted segment or input text before the transformation.
     pub before: String,
+    /// Formatted segment or replacement text after the transformation.
     pub after: String,
+    /// Byte span in the caller's original input text.
     pub span: Span,
 }
 
@@ -89,7 +97,6 @@ impl<'a> RuleLookup<'a> {
     }
 
     /// Builds lookup tables for orthography rules targeting `script`.
-    #[allow(dead_code)]
     pub(crate) fn with_script(sounds: &'a [SoundDef], script: &'a ScriptFile) -> Self {
         let mut sound_to_letter: BTreeMap<&'a str, &'a str> = BTreeMap::new();
         // Prefer non-disputed letters in file order; keep disputed fallback only if needed.
@@ -155,7 +162,6 @@ pub(crate) fn union_segment_spans(slice: &[Segment]) -> Span {
 }
 
 /// Formats a segment slice deterministically for human-readable trace entries.
-#[cfg_attr(not(test), allow(dead_code))]
 pub(crate) fn format_segments(segments: &[Segment], lookup: &RuleLookup<'_>) -> String {
     segments
         .iter()
@@ -371,7 +377,6 @@ pub(crate) fn apply_rules(
 }
 
 /// Ensures no unmapped `Sound` segments remain after all orthography rules complete.
-#[allow(dead_code)]
 pub(crate) fn ensure_all_mapped(
     profile_id: &str,
     segments: &[Segment],
@@ -780,6 +785,7 @@ mod tests {
             right: Vec::new(),
             action,
             mode,
+            replaces: None,
             status: RuleStatus::Convention,
             status_note: None,
             check: RuleCheck::Pending,
@@ -850,13 +856,15 @@ mod tests {
                 ("z", Some(SegmentLength::Short), Span::new(6, 7)),
             ]
         );
-        assert_eq!(mannaz.trace.len(), 2);
+        assert_eq!(mannaz.trace.len(), 3);
         assert_eq!(mannaz.trace[0].stage, Stage::Normalise);
-        assert_eq!(mannaz.trace[1].stage, Stage::Phonology);
-        assert_eq!(mannaz.trace[1].rule, "gem.gemination");
-        assert_eq!(mannaz.trace[1].before, "n n");
-        assert_eq!(mannaz.trace[1].after, "n:long");
-        assert_eq!(mannaz.trace[1].span, Span::new(3, 5));
+        assert_eq!(mannaz.trace[1].stage, Stage::Segment);
+        assert_eq!(mannaz.trace[1].after, "m a n n a z");
+        assert_eq!(mannaz.trace[2].stage, Stage::Phonology);
+        assert_eq!(mannaz.trace[2].rule, "gem.gemination");
+        assert_eq!(mannaz.trace[2].before, "n n");
+        assert_eq!(mannaz.trace[2].after, "n:long");
+        assert_eq!(mannaz.trace[2].span, Span::new(3, 5));
 
         // 2. gem.velar-nasal on *ingwaz -> i ŋ gʷ a z
         let ingwaz = alpha
@@ -864,10 +872,12 @@ mod tests {
             .unwrap();
         assert_eq!(format_segments(&ingwaz.segments, &lookup), "i ŋ gʷ a z");
         assert_eq!(ingwaz.segments[1].span, Span::new(2, 3));
-        assert_eq!(ingwaz.trace[1].rule, "gem.velar-nasal");
-        assert_eq!(ingwaz.trace[1].before, "n");
-        assert_eq!(ingwaz.trace[1].after, "ŋ");
-        assert_eq!(ingwaz.trace[1].span, Span::new(2, 3));
+        assert_eq!(ingwaz.trace[1].stage, Stage::Segment);
+        assert_eq!(ingwaz.trace[1].after, "i n gʷ a z");
+        assert_eq!(ingwaz.trace[2].rule, "gem.velar-nasal");
+        assert_eq!(ingwaz.trace[2].before, "n");
+        assert_eq!(ingwaz.trace[2].after, "ŋ");
+        assert_eq!(ingwaz.trace[2].span, Span::new(2, 3));
 
         // 3. gem.velar-nasal on *bankiz -> b a ŋ k i z
         let bankiz = alpha
@@ -875,8 +885,8 @@ mod tests {
             .unwrap();
         assert_eq!(format_segments(&bankiz.segments, &lookup), "b a ŋ k i z");
         assert_eq!(bankiz.segments[2].span, Span::new(3, 4));
-        assert_eq!(bankiz.trace[1].rule, "gem.velar-nasal");
-        assert_eq!(bankiz.trace[1].span, Span::new(3, 4));
+        assert_eq!(bankiz.trace[2].rule, "gem.velar-nasal");
+        assert_eq!(bankiz.trace[2].span, Span::new(3, 4));
 
         // 4. Geminate n before velar (*brannkaz) keeps length = Long after velar assimilation.
         let brannkaz = alpha
@@ -887,11 +897,11 @@ mod tests {
             "b r a ŋ:long k a z"
         );
         assert_eq!(brannkaz.segments[3].span, Span::new(4, 6));
-        assert_eq!(brannkaz.trace[1].rule, "gem.gemination");
-        assert_eq!(brannkaz.trace[1].after, "n:long");
-        assert_eq!(brannkaz.trace[2].rule, "gem.velar-nasal");
-        assert_eq!(brannkaz.trace[2].before, "n:long");
-        assert_eq!(brannkaz.trace[2].after, "ŋ:long");
+        assert_eq!(brannkaz.trace[2].rule, "gem.gemination");
+        assert_eq!(brannkaz.trace[2].after, "n:long");
+        assert_eq!(brannkaz.trace[3].rule, "gem.velar-nasal");
+        assert_eq!(brannkaz.trace[3].before, "n:long");
+        assert_eq!(brannkaz.trace[3].after, "ŋ:long");
 
         // 5. NFD + uppercase preservation through phonology rules:
         // "*" (0..1) + "K" (1..2) + "A" (2..3) + "T" (3..4) + "T" (4..5) + "U\u{0304}" (5..8) + "Z" (8..9)

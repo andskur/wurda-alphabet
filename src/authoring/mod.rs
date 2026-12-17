@@ -13,10 +13,11 @@ use serde::Deserialize;
 use crate::error::AlphabetError;
 use crate::model::{
     BasisFile, Boundary, FlatSegmentPattern, FlatSegmentPatternSpec, Manner, NormaliseConfig,
-    OrthographyProfile, PackMetadataFile, PairingsFile, PeriodRange, PhonologyProfile, Place,
-    ReadExpansion, RuleAction, RuleCheck, RuleDef, RuleMode, RulePackPayload, RuleStage,
-    RuleStatus, ScriptFile, SegmentLength, SegmentMapping, SegmentPattern, SegmentPatternSpec,
-    SoundClass, SoundsFile, SourcesFile, TranslitProfile, VowelBackness, VowelHeight, YesNo,
+    OrthographyDirection, OrthographyProfile, PackMetadataFile, PairingsFile, PeriodRange,
+    PhonologyProfile, Place, ReadExpansion, RuleAction, RuleCheck, RuleDef, RuleMode,
+    RulePackPayload, RuleStage, RuleStatus, ScriptFile, SegmentLength, SegmentMapping,
+    SegmentPattern, SegmentPatternSpec, SoundClass, SoundsFile, SourcesFile, TranslitProfile,
+    VowelBackness, VowelHeight, YesNo,
 };
 use crate::rulepack::{IndexedItem, IndexedPayload, validate_indexed_payload};
 
@@ -309,6 +310,7 @@ pub fn parse_orthography(
         script: raw.script,
         period: raw.period,
         sources: raw.sources,
+        direction: raw.direction,
         rule: raw
             .rule
             .into_iter()
@@ -727,6 +729,8 @@ struct TomlRuleDef {
     right: Vec<TomlSegmentPattern>,
     action: RuleAction,
     mode: RuleMode,
+    #[serde(default)]
+    replaces: Option<String>,
     status: RuleStatus,
     status_note: Option<String>,
     check: RuleCheck,
@@ -761,6 +765,7 @@ impl TomlRuleDef {
                 .collect(),
             action: self.action,
             mode: self.mode,
+            replaces: self.replaces,
             status: self.status,
             status_note: self.status_note,
             check: self.check,
@@ -796,5 +801,7 @@ struct TomlOrthographyFile {
     period: PeriodRange,
     #[serde(default)]
     sources: Vec<String>,
+    #[serde(default)]
+    direction: Option<OrthographyDirection>,
     rule: Vec<TomlRuleDef>,
 }

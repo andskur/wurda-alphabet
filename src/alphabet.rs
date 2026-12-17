@@ -10,8 +10,11 @@ use crate::model::{
 };
 use crate::phonology::{PhonologyNormaliser, SegmentedInput};
 use crate::rulepack::decode_rule_pack;
-use crate::rules::{RuleLookup, Segment, Stage, TraceStep, apply_rules};
+use crate::rules::{
+    RuleLookup, Segment, Stage, TraceStep, apply_rules, format_segments, union_segment_spans,
+};
 use crate::translit::ScriptTransliterator;
+use crate::writer::{Rendering, WriteRequest, write as execute_write};
 
 /// Embedded compiled `WURDARP\0` rule pack bytes included at build time.
 pub const BUILTIN_RULE_PACK: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/builtin.wurda-rp"));
@@ -19,7 +22,6 @@ pub const BUILTIN_RULE_PACK: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/b
 static BUILTIN_ALPHABET: OnceLock<Alphabet> = OnceLock::new();
 
 /// Output of running input normalisation, segmentation, and phonology rules.
-#[cfg_attr(not(test), allow(dead_code))]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct PhonologyRun {
     pub normalised_text: String,
@@ -242,6 +244,12 @@ impl Alphabet {
         &self.payload
     }
 
+    /// Renders language notation into script runes, transliteration, glyphs, alternatives,
+    /// trace steps, warnings, and basis metadata according to `req`.
+    pub fn write(&self, req: &WriteRequest<'_>) -> Result<Rendering, AlphabetError> {
+        execute_write(self, req)
+    }
+
     /// Transliterates Unicode runes of `script` to standard Latin transliteration.
     ///
     /// Variant rune forms (such as double-bar `ᚻ`) map to the base letter's
@@ -297,7 +305,6 @@ impl Alphabet {
     }
 
     /// Normalises caller text and segments it into sound/boundary units using `phonology_id`.
-    #[cfg_attr(not(test), allow(dead_code))]
     pub(crate) fn normalise_and_segment(
         &self,
         phonology_id: &str,
@@ -313,7 +320,6 @@ impl Alphabet {
     }
 
     /// Runs normalisation, segmentation, and ordered phonology rules for `phonology_id`.
-    #[cfg_attr(not(test), allow(dead_code))]
     pub(crate) fn run_phonology(
         &self,
         phonology_id: &str,
@@ -330,6 +336,14 @@ impl Alphabet {
             })?;
         let segmented = self.normalise_and_segment(phonology_id, text)?;
         let lookup = RuleLookup::phonology_only(&self.payload.sounds);
+        let segment_trace = record_trace.then(|| TraceStep {
+            stage: Stage::Segment,
+            rule: "segment".to_owned(),
+            note: format!("sounds from {}", segmented.normalised_text),
+            before: segmented.normalised_text.clone(),
+            after: format_segments(&segmented.segments, &lookup),
+            span: union_segment_spans(&segmented.segments),
+        });
         let (segments, rule_trace) = apply_rules(
             &profile.rule,
             segmented.segments,
@@ -349,6 +363,9 @@ impl Alphabet {
                     after: step.after,
                     span: step.span,
                 });
+            }
+            if let Some(step) = segment_trace {
+                trace.push(step);
             }
             trace.extend(rule_trace);
         }
