@@ -231,6 +231,34 @@ impl PhonologyNormaliser {
 
         Ok(out)
     }
+
+    /// Segments canonical lowercase NFC phonology text directly without normalisation or spans.
+    pub(crate) fn segment_canonical_only(&self, text: &str) -> Result<Vec<Segment>, AlphabetError> {
+        let mut out = Vec::with_capacity(text.len());
+        let mut rest = text;
+
+        while !rest.is_empty() {
+            if let Some(matched) = self
+                .segments
+                .iter()
+                .find(|seg| rest.starts_with(seg.notation.as_str()))
+            {
+                out.push(Segment {
+                    kind: matched.kind.clone(),
+                    span: Span::new(0, 0),
+                });
+                rest = &rest[matched.notation.len()..];
+            } else {
+                let bad = rest.chars().next().unwrap_or('?');
+                return Err(AlphabetError::UnmappedInput {
+                    character: bad,
+                    span: Span::new(0, 0),
+                });
+            }
+        }
+
+        Ok(out)
+    }
 }
 
 fn compile_substitution(rule: &SubstitutionRule) -> CompiledSubstitution {

@@ -7,15 +7,14 @@ use unicode_normalization::UnicodeNormalization;
 use crate::Alphabet;
 use crate::error::{AlphabetError, Span};
 use crate::model::{
-    LetterDef, Manner, OrthographyProfile, PhonologyProfile, Place, RuleAction, RuleDef, RuleMode,
-    RuleStage, ScriptFile, SegmentLength, SegmentPattern, SegmentReplacement, Separator,
-    SoundClass, SoundDef, YesNo,
+    Boundary, LetterDef, Manner, OrthographyProfile, PhonologyProfile, Place, RuleAction, RuleDef,
+    RuleMode, RuleStage, ScriptFile, SegmentLength, SegmentPattern, SegmentReplacement, SoundClass,
+    SoundDef, YesNo,
 };
-use crate::rulepack::MAX_ALTERNATIVES_LIMIT;
-use crate::rules::{matches_pattern, segment_from_sound_def};
+use crate::rules::{RuleLookup, SegmentKind, apply_rules, matches_pattern, segment_from_sound_def};
 use crate::runekey::RuneKey;
 use crate::translit::{ScriptCharTarget, ScriptTransliterator};
-use crate::writer::{PairingRef, Warning, WarningKind, WriteRequest};
+use crate::writer::{PairingRef, Warning, WarningKind};
 
 /// Maximum number of space/separator-delimited runic words accepted by [`Alphabet::read`].
 pub(crate) const MAX_READ_WORDS: usize = 16;
@@ -29,11 +28,20 @@ pub(crate) const MAX_READ_INPUT_CHARS: usize = MAX_READ_WORDS * (MAX_RUNES_PER_W
 /// Maximum number of candidates returned per word by [`Alphabet::read`].
 pub(crate) const MAX_CANDIDATES_LIMIT: u8 = 50;
 
-/// Maximum number of distinct candidate spellings expanded per word before truncation.
-pub(crate) const MAX_EXPANSION_CANDIDATES: usize = 500;
+/// Maximum number of distinct candidate spellings expanded per word when a lexicon is provided.
+pub(crate) const MAX_EXPANSION_CANDIDATES: usize = 1_000;
 
-/// Safety bound on DFS search steps per budget iteration to prevent combinatorial blowup.
-const MAX_SEARCH_NODES_PER_BUDGET: usize = 50_000;
+/// Total safety bound on DFS search nodes per word across budgets and modes.
+const MAX_TOTAL_SEARCH_NODES_PER_WORD: usize = 50_000;
+
+/// Maximum number of forward write-back checks permitted per word when a lexicon is provided.
+const MAX_WRITE_BACK_CHECKS_PER_WORD: usize = 1_800;
+
+/// Maximum number of forward write-back checks permitted per word when no lexicon is provided.
+const MAX_WRITE_BACK_CHECKS_NO_LEXICON: usize = 250;
+
+/// Maximum number of unexpanded `Lexicon::known` hits verified per word.
+const MAX_EXTRA_LEXICON_HITS: usize = 64;
 
 const SCORE_BASE_INSCRIPTION: u32 = 4_000_000;
 const SCORE_BASE_LEMMA: u32 = 3_000_000;
@@ -239,20 +247,31 @@ pub(crate) fn read(
     let (full_tr, parsed_words) = parse_runic_words(req.runes, script, transliterator)?;
     let warnings = collect_read_warnings(&parsed_words, Some(ortho));
     let major = ortho.version.split('.').next().unwrap_or("1");
-    let inverter = Inverter::new(alphabet, pairing_id, alphabet.sounds(), phon, ortho);
+    let inverter = Inverter::new(alphabet, script, alphabet.sounds(), phon, ortho);
+
+    let (expansion_cap, write_cap) = if lexicon.is_some() {
+        (MAX_EXPANSION_CANDIDATES, MAX_WRITE_BACK_CHECKS_PER_WORD)
+    } else {
+        (
+            usize::from(req.max_candidates).saturating_mul(2).max(80),
+            MAX_WRITE_BACK_CHECKS_NO_LEXICON,
+        )
+    };
 
     let mut words = Vec::with_capacity(parsed_words.len());
     for parsed in parsed_words {
         let rune_key = RuneKey::from_parts(&ortho.id, major, &parsed.transliteration);
         let letter_refs: Vec<&LetterDef> = parsed.letters.iter().map(|(def, _)| *def).collect();
 
-        let (expanded, expansion_truncated) =
-            inverter.expand_word(&letter_refs, &parsed.canonical_runes);
+        let (expanded, expansion_truncated) = inverter.expand_word(
+            &letter_refs,
+            &parsed.canonical_runes,
+            expansion_cap,
+            write_cap,
+        );
         let (candidates, cap_truncated) = rank_word_candidates(
-            alphabet,
-            pairing_id,
-            &phon.id,
-            &phon.language,
+            &inverter,
+            &letter_refs,
             &rune_key,
             &parsed.canonical_runes,
             &expanded,
@@ -461,11 +480,35 @@ struct ExpandedCandidate {
     assumptions: Vec<String>,
 }
 #[derive(Debug, Clone)]
-struct PositionChoice {
+struct PositionChoice<'a> {
     consume_letters: usize,
     notation: String,
     cost: usize,
     assumptions: Vec<String>,
+    first_consonant_sound: Option<&'a str>,
+    last_consonant_sound: Option<&'a str>,
+    starts_with_omitted_nasal: bool,
+    starts_with_velar_stop: bool,
+}
+
+#[derive(Debug, Clone)]
+struct SlotOption<'a> {
+    notation: String,
+    cost: usize,
+    assumptions: Vec<String>,
+    first_cons: Option<&'a str>,
+    last_cons: Option<&'a str>,
+    omitted_nasal: bool,
+}
+
+#[derive(Debug, Clone)]
+struct ChoiceMeta<'a> {
+    cost: usize,
+    assumptions: Vec<String>,
+    first_cons: Option<&'a str>,
+    last_cons: Option<&'a str>,
+    starts_with_omitted_nasal: bool,
+    starts_with_velar_stop: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -478,11 +521,13 @@ struct InvSound {
 
 struct Inverter<'a> {
     alphabet: &'a Alphabet,
-    pairing_id: &'a str,
     sounds_by_id: BTreeMap<&'a str, &'a SoundDef>,
     all_sounds: &'a [SoundDef],
     ortho: &'a OrthographyProfile,
     phon: &'a PhonologyProfile,
+    lookup: RuleLookup<'a>,
+    letter_chars: BTreeMap<&'a str, &'a str>,
+    empty_toggles: BTreeSet<&'a str>,
     notations: BTreeMap<(&'a str, SegmentLength, YesNo), &'a str>,
     base_notations: BTreeMap<&'a str, &'a str>,
     proposed_notations: BTreeSet<&'a str>,
@@ -491,13 +536,19 @@ struct Inverter<'a> {
 impl<'a> Inverter<'a> {
     fn new(
         alphabet: &'a Alphabet,
-        pairing_id: &'a str,
+        script: &'a ScriptFile,
         all_sounds: &'a [SoundDef],
         phon: &'a PhonologyProfile,
         ortho: &'a OrthographyProfile,
     ) -> Self {
         let sounds_by_id: BTreeMap<&str, &SoundDef> =
             all_sounds.iter().map(|s| (s.id.as_str(), s)).collect();
+        let lookup = RuleLookup::with_script(all_sounds, script);
+        let letter_chars: BTreeMap<&str, &str> = script
+            .letter
+            .iter()
+            .filter_map(|l| l.char.as_deref().map(|ch| (l.id.as_str(), ch)))
+            .collect();
         let mut notations: BTreeMap<(&str, SegmentLength, YesNo), &str> = BTreeMap::new();
         let mut base_notations: BTreeMap<&str, &str> = BTreeMap::new();
         let mut proposed_notations: BTreeSet<&str> = BTreeSet::new();
@@ -539,30 +590,208 @@ impl<'a> Inverter<'a> {
 
         Self {
             alphabet,
-            pairing_id,
             sounds_by_id,
             all_sounds,
             ortho,
             phon,
+            lookup,
+            letter_chars,
+            empty_toggles: BTreeSet::new(),
             notations,
             base_notations,
             proposed_notations,
         }
     }
 
+    fn toggled_ids_from_disabled(&self, disabled_rules: &BTreeSet<&'a str>) -> BTreeSet<&'a str> {
+        let mut toggled = BTreeSet::new();
+        for rule in &self.ortho.rule {
+            match rule.mode {
+                RuleMode::Default if disabled_rules.contains(rule.id.as_str()) => {
+                    toggled.insert(rule.id.as_str());
+                }
+                RuleMode::Variant if !disabled_rules.contains(rule.id.as_str()) => {
+                    toggled.insert(rule.id.as_str());
+                }
+                _ => {}
+            }
+        }
+        toggled
+    }
+
+    fn writes_back_fast_for_toggles(
+        &self,
+        candidate_text: &str,
+        toggled_ids: &BTreeSet<&str>,
+        canonical_runes: &str,
+    ) -> bool {
+        let Ok(segments) = self
+            .alphabet
+            .segment_canonical_only(&self.phon.id, candidate_text)
+        else {
+            return false;
+        };
+        let Ok((phon_segs, _)) = apply_rules(
+            &self.phon.rule,
+            segments,
+            &self.lookup,
+            &self.empty_toggles,
+            false,
+        ) else {
+            return false;
+        };
+        let Ok((ortho_segs, _)) = apply_rules(
+            &self.ortho.rule,
+            phon_segs,
+            &self.lookup,
+            toggled_ids,
+            false,
+        ) else {
+            return false;
+        };
+        let mut out = String::with_capacity(canonical_runes.len());
+        for seg in &ortho_segs {
+            match &seg.kind {
+                SegmentKind::Letter { id } => {
+                    let Some(ch) = self.letter_chars.get(id.as_str()) else {
+                        return false;
+                    };
+                    out.push_str(ch);
+                }
+                SegmentKind::Boundary(Boundary::Element) => {}
+                SegmentKind::Boundary(Boundary::Word)
+                | SegmentKind::Separator(_)
+                | SegmentKind::Sound { .. } => return false,
+            }
+        }
+        out == canonical_runes
+    }
+
+    fn verify_and_score_unexpanded(
+        &self,
+        candidate_text: &str,
+        letters: &[&'a LetterDef],
+        canonical_runes: &str,
+    ) -> Option<(usize, Vec<String>)> {
+        let segmented = self
+            .alphabet
+            .normalise_and_segment(&self.phon.id, candidate_text)
+            .ok()?;
+        let (phon_segs, phon_trace) = apply_rules(
+            &self.phon.rule,
+            segmented.segments,
+            &self.lookup,
+            &self.empty_toggles,
+            true,
+        )
+        .ok()?;
+
+        let mut toggle_candidates = vec![BTreeSet::new()];
+        for disabled in self.consistent_disabled_rule_sets(letters) {
+            let t = self.toggled_ids_from_disabled(&disabled);
+            if !toggle_candidates.contains(&t) {
+                toggle_candidates.push(t);
+            }
+        }
+
+        for toggled_ids in &toggle_candidates {
+            let Ok((ortho_segs, ortho_trace)) = apply_rules(
+                &self.ortho.rule,
+                phon_segs.clone(),
+                &self.lookup,
+                toggled_ids,
+                true,
+            ) else {
+                continue;
+            };
+            let mut out = String::with_capacity(canonical_runes.len());
+            let mut ok = true;
+            for seg in &ortho_segs {
+                match &seg.kind {
+                    SegmentKind::Letter { id } => {
+                        if let Some(ch) = self.letter_chars.get(id.as_str()) {
+                            out.push_str(ch);
+                        } else {
+                            ok = false;
+                            break;
+                        }
+                    }
+                    SegmentKind::Boundary(Boundary::Element) => {}
+                    SegmentKind::Boundary(Boundary::Word)
+                    | SegmentKind::Separator(_)
+                    | SegmentKind::Sound { .. } => {
+                        ok = false;
+                        break;
+                    }
+                }
+            }
+            if ok && out == canonical_runes {
+                let mut assumps = Vec::new();
+                let mut prior = 0usize;
+                let mut saw_gem = false;
+                for step in phon_trace.iter().chain(ortho_trace.iter()) {
+                    if step.rule == "eld.letters"
+                        || step.rule == "eld.diphthong"
+                        || step.rule == "eld.separator"
+                        || step.rule.starts_with("eld.labiovelar.")
+                    {
+                        continue;
+                    }
+                    if !assumps.contains(&step.rule) {
+                        assumps.push(step.rule.clone());
+                    }
+                    if step.rule == "eld.geminate" || step.rule == "gem.gemination" {
+                        if !saw_gem {
+                            prior += 1;
+                            saw_gem = true;
+                        }
+                    } else {
+                        prior += 1;
+                    }
+                }
+                for step in &segmented.trace {
+                    if step.proposed {
+                        prior += 3;
+                    }
+                }
+                for ch in segmented.normalised_text.chars() {
+                    let mut buf = [0u8; 4];
+                    let s = ch.encode_utf8(&mut buf);
+                    if self.proposed_notations.contains(s) {
+                        prior += 3;
+                    }
+                }
+                return Some((prior.max(1), assumps));
+            }
+        }
+        None
+    }
+
     fn expand_word(
         &self,
         letters: &[&'a LetterDef],
         canonical_runes: &str,
+        expansion_cap: usize,
+        write_cap: usize,
     ) -> (Vec<ExpandedCandidate>, bool) {
         let disabled_sets = self.consistent_disabled_rule_sets(letters);
         let mut best_by_text: BTreeMap<String, ExpandedCandidate> = BTreeMap::new();
-        let mut write_cache: BTreeMap<String, bool> = BTreeMap::new();
         let mut truncated = false;
+        let mode_count = disabled_sets.len().max(1);
+        let per_mode_nodes = (MAX_TOTAL_SEARCH_NODES_PER_WORD / mode_count).max(5_000);
+        let per_mode_writes = (write_cap / mode_count).max(200);
 
         for disabled in &disabled_sets {
-            let (mode_cands, mode_trunc) =
-                self.expand_word_for_mode(letters, canonical_runes, disabled, &mut write_cache);
+            let toggled_ids = self.toggled_ids_from_disabled(disabled);
+            let (mode_cands, mode_trunc) = self.expand_word_for_mode(
+                letters,
+                canonical_runes,
+                disabled,
+                &toggled_ids,
+                expansion_cap,
+                per_mode_nodes,
+                per_mode_writes,
+            );
             if mode_trunc {
                 truncated = true;
             }
@@ -582,22 +811,26 @@ impl<'a> Inverter<'a> {
                 .cmp(&b.prior_cost)
                 .then_with(|| a.text.cmp(&b.text))
         });
-        if ordered.len() > MAX_EXPANSION_CANDIDATES {
-            ordered.truncate(MAX_EXPANSION_CANDIDATES);
+        if ordered.len() > expansion_cap {
+            ordered.truncate(expansion_cap);
             truncated = true;
         }
         (ordered, truncated)
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn expand_word_for_mode(
         &self,
         letters: &[&'a LetterDef],
         canonical_runes: &str,
         disabled_rules: &BTreeSet<&str>,
-        write_cache: &mut BTreeMap<String, bool>,
+        toggled_ids: &BTreeSet<&str>,
+        expansion_cap: usize,
+        node_budget: usize,
+        write_budget: usize,
     ) -> (Vec<ExpandedCandidate>, bool) {
         let n = letters.len();
-        let mut choices_by_pos: Vec<Vec<PositionChoice>> = Vec::with_capacity(n);
+        let mut choices_by_pos: Vec<Vec<PositionChoice<'a>>> = Vec::with_capacity(n);
         for pos in 0..n {
             choices_by_pos.push(self.choices_at(letters, pos, disabled_rules));
         }
@@ -626,30 +859,39 @@ impl<'a> Inverter<'a> {
 
         let max_budget = min_total.saturating_add(16);
         let mut seen: BTreeSet<String> = BTreeSet::new();
+        let mut mode_write_cache: BTreeMap<String, bool> = BTreeMap::new();
         let mut ordered: Vec<ExpandedCandidate> = Vec::new();
         let mut truncated = false;
+        let mut nodes_left = node_budget;
+        let mut write_checks_left = write_budget;
+        let eld_ng_active = !toggled_ids.contains("eld.ng");
 
         let mut cur_text = String::new();
         let mut cur_assumptions: Vec<String> = Vec::new();
 
         for budget in min_total..=max_budget {
-            let mut nodes_left = MAX_SEARCH_NODES_PER_BUDGET;
             self.dfs_expand(
                 0,
                 budget,
                 budget,
+                None,
+                letters,
                 canonical_runes,
+                toggled_ids,
+                eld_ng_active,
+                expansion_cap,
                 &choices_by_pos,
                 &min_cost_suffix,
                 &mut cur_text,
                 &mut cur_assumptions,
                 &mut seen,
+                &mut mode_write_cache,
                 &mut ordered,
                 &mut nodes_left,
+                &mut write_checks_left,
                 &mut truncated,
-                write_cache,
             );
-            if ordered.len() >= MAX_EXPANSION_CANDIDATES || truncated {
+            if ordered.len() >= expansion_cap || truncated {
                 break;
             }
         }
@@ -791,22 +1033,24 @@ impl<'a> Inverter<'a> {
         pos: usize,
         total_budget: usize,
         rem_budget: usize,
+        prev_last_cons: Option<&str>,
+        letters: &[&'a LetterDef],
         canonical_runes: &str,
-        choices_by_pos: &[Vec<PositionChoice>],
+        toggled_ids: &BTreeSet<&str>,
+        eld_ng_active: bool,
+        expansion_cap: usize,
+        choices_by_pos: &[Vec<PositionChoice<'a>>],
         min_cost_suffix: &[usize],
         cur_text: &mut String,
         cur_assumptions: &mut Vec<String>,
         seen: &mut BTreeSet<String>,
+        write_cache: &mut BTreeMap<String, bool>,
         ordered: &mut Vec<ExpandedCandidate>,
         nodes_left: &mut usize,
+        write_checks_left: &mut usize,
         truncated: &mut bool,
-        write_cache: &mut BTreeMap<String, bool>,
     ) {
-        if ordered.len() >= MAX_EXPANSION_CANDIDATES {
-            *truncated = true;
-            return;
-        }
-        if *nodes_left == 0 {
+        if ordered.len() >= expansion_cap || *nodes_left == 0 || *write_checks_left == 0 {
             *truncated = true;
             return;
         }
@@ -821,8 +1065,13 @@ impl<'a> Inverter<'a> {
                 let writes_back = if let Some(&cached) = write_cache.get(cur_text.as_str()) {
                     cached
                 } else {
+                    if *write_checks_left == 0 {
+                        *truncated = true;
+                        return;
+                    }
+                    *write_checks_left -= 1;
                     let ok =
-                        writes_back_to(self.alphabet, self.pairing_id, cur_text, canonical_runes);
+                        self.writes_back_fast_for_toggles(cur_text, toggled_ids, canonical_runes);
                     write_cache.insert(cur_text.clone(), ok);
                     ok
                 };
@@ -840,13 +1089,15 @@ impl<'a> Inverter<'a> {
                         prior_cost: total_budget,
                         assumptions: deduped,
                     });
-                    if ordered.len() >= MAX_EXPANSION_CANDIDATES {
+                    if ordered.len() >= expansion_cap {
                         *truncated = true;
                     }
                 }
             }
             return;
         }
+
+        let prev_char = cur_text.chars().next_back();
 
         for choice in &choices_by_pos[pos] {
             if choice.cost > rem_budget {
@@ -860,6 +1111,22 @@ impl<'a> Inverter<'a> {
             if next_rem < min_cost_suffix[next_pos] {
                 continue;
             }
+            // O(1) prefix pruning for transitions that phonology or orthography always collapses.
+            if prev_last_cons.is_some() && prev_last_cons == choice.first_consonant_sound {
+                continue;
+            }
+            if choice.starts_with_omitted_nasal && matches!(prev_char, Some('n' | 'm' | 'ŋ')) {
+                continue;
+            }
+            if eld_ng_active
+                && pos > 0
+                && letters[pos - 1].id == "elder.naudiz"
+                && prev_char == Some('n')
+                && choice.starts_with_velar_stop
+            {
+                continue;
+            }
+
             let text_len = cur_text.len();
             let assump_len = cur_assumptions.len();
             cur_text.push_str(&choice.notation);
@@ -869,22 +1136,28 @@ impl<'a> Inverter<'a> {
                 next_pos,
                 total_budget,
                 next_rem,
+                choice.last_consonant_sound,
+                letters,
                 canonical_runes,
+                toggled_ids,
+                eld_ng_active,
+                expansion_cap,
                 choices_by_pos,
                 min_cost_suffix,
                 cur_text,
                 cur_assumptions,
                 seen,
+                write_cache,
                 ordered,
                 nodes_left,
+                write_checks_left,
                 truncated,
-                write_cache,
             );
 
             cur_text.truncate(text_len);
             cur_assumptions.truncate(assump_len);
 
-            if ordered.len() >= MAX_EXPANSION_CANDIDATES || *truncated {
+            if ordered.len() >= expansion_cap || *truncated {
                 return;
             }
         }
@@ -895,8 +1168,8 @@ impl<'a> Inverter<'a> {
         letters: &[&'a LetterDef],
         pos: usize,
         disabled_rules: &BTreeSet<&str>,
-    ) -> Vec<PositionChoice> {
-        let mut by_key: BTreeMap<(usize, String), (usize, Vec<String>)> = BTreeMap::new();
+    ) -> Vec<PositionChoice<'a>> {
+        let mut by_key: BTreeMap<(usize, String), ChoiceMeta<'a>> = BTreeMap::new();
         let next_sounds: Vec<&str> = letters
             .get(pos + 1)
             .map(|next| self.direct_sound_ids(next))
@@ -951,6 +1224,21 @@ impl<'a> Inverter<'a> {
                         raw_sequences.push((rep.len(), seq));
                     }
                 }
+            } else if let RuleAction::Replace(SegmentReplacement::Sounds(rep_sounds)) = &rule.action
+                && !rep_sounds.is_empty()
+                && pos + rep_sounds.len() <= letters.len()
+                && rep_sounds
+                    .iter()
+                    .enumerate()
+                    .all(|(k, sid)| letters[pos + k].sounds.iter().any(|s| s == sid))
+                && let Some(mut seq) = self.invert_match_to_sounds(rule)
+            {
+                if rule.mode == RuleMode::Always {
+                    for s in &mut seq {
+                        s.assumptions.clear();
+                    }
+                }
+                raw_sequences.push((rep_sounds.len(), seq));
             }
         }
 
@@ -960,12 +1248,10 @@ impl<'a> Inverter<'a> {
                 .get(pos + 1)
                 .is_some_and(|n| n.id == letters[pos].id);
         let part_of_labiovelar = self.forms_labiovelar_with_neighbour(letters, pos);
-        let next_is_vowel_or_end = letters
-            .get(pos + 1)
-            .is_none_or(|next| self.is_vowel_letter(next));
-        let allow_direct_double =
-            prev_is_vowel && !same_as_adjacent && !part_of_labiovelar && next_is_vowel_or_end;
-        let allow_nasal_before = prev_is_vowel;
+        let allow_direct_double = pos > 0 && !same_as_adjacent && !part_of_labiovelar;
+        let post_cons_double_penalty = if prev_is_vowel { 0 } else { 2 };
+        let allow_nasal_before = pos > 0;
+        let post_cons_nasal_penalty = if prev_is_vowel { 0 } else { 2 };
         let final_syllable = !letters[pos + 1..].iter().any(|l| self.is_vowel_letter(l));
         let in_diphthong = self.is_diphthong_member(letters, pos);
 
@@ -986,27 +1272,43 @@ impl<'a> Inverter<'a> {
                 })
                 .collect();
 
-            let mut expanded_seqs: Vec<(String, usize, Vec<String>)> =
-                vec![(String::new(), 0, Vec::new())];
+            let first_is_velar_stop = seq.first().is_some_and(|s| {
+                self.sounds_by_id.get(s.id.as_str()).is_some_and(|sdef| {
+                    sdef.manner == Some(Manner::Stop)
+                        && matches!(sdef.place, Some(Place::Velar | Place::Labiovelar))
+                })
+            });
+
+            let mut expanded_seqs: Vec<SlotOption<'a>> = vec![SlotOption {
+                notation: String::new(),
+                cost: 0,
+                assumptions: Vec::new(),
+                first_cons: None,
+                last_cons: None,
+                omitted_nasal: false,
+            }];
             for (slot_idx, base_seg) in seq.iter().enumerate() {
                 let slot_opts = self.expand_sound_slot(
                     base_seg,
                     &slot_right[slot_idx],
                     allow_direct_double && slot_idx == 0,
+                    post_cons_double_penalty,
                     allow_nasal_before && slot_idx == 0,
+                    prev_is_vowel && slot_idx == 0,
+                    post_cons_nasal_penalty,
                     final_syllable,
                     in_diphthong,
                     disabled_rules,
                 );
                 let mut next_expanded =
                     Vec::with_capacity(expanded_seqs.len().saturating_mul(slot_opts.len()));
-                for (prefix_str, prefix_cost, prefix_assumps) in &expanded_seqs {
-                    for (opt_str, opt_cost, opt_assumps) in &slot_opts {
+                for prefix in &expanded_seqs {
+                    for opt in &slot_opts {
                         let mut combined_str =
-                            String::with_capacity(prefix_str.len() + opt_str.len());
-                        combined_str.push_str(prefix_str);
-                        combined_str.push_str(opt_str);
-                        let mut combined_assumps = prefix_assumps.clone();
+                            String::with_capacity(prefix.notation.len() + opt.notation.len());
+                        combined_str.push_str(&prefix.notation);
+                        combined_str.push_str(&opt.notation);
+                        let mut combined_assumps = prefix.assumptions.clone();
                         let mut base_cost = 0usize;
                         for a in &base_seg.assumptions {
                             if !combined_assumps.contains(a) {
@@ -1014,44 +1316,66 @@ impl<'a> Inverter<'a> {
                                 base_cost += 1;
                             }
                         }
-                        for a in opt_assumps {
+                        for a in &opt.assumptions {
                             if !combined_assumps.contains(a) {
                                 combined_assumps.push(a.clone());
                             }
                         }
-                        next_expanded.push((
-                            combined_str,
-                            prefix_cost
+                        let (first_cons, omitted_nasal) = if slot_idx == 0 {
+                            (opt.first_cons, opt.omitted_nasal)
+                        } else {
+                            (prefix.first_cons, prefix.omitted_nasal)
+                        };
+                        next_expanded.push(SlotOption {
+                            notation: combined_str,
+                            cost: prefix
+                                .cost
                                 .saturating_add(base_cost)
-                                .saturating_add(*opt_cost),
-                            combined_assumps,
-                        ));
+                                .saturating_add(opt.cost),
+                            assumptions: combined_assumps,
+                            first_cons,
+                            last_cons: opt.last_cons,
+                            omitted_nasal,
+                        });
                     }
                 }
                 expanded_seqs = next_expanded;
             }
 
-            for (notation, cost, assumps) in expanded_seqs {
-                let key = (consume_len, notation);
+            for item in expanded_seqs {
+                let starts_with_velar_stop = first_is_velar_stop && !item.omitted_nasal;
+                let key = (consume_len, item.notation);
                 match by_key.get(&key) {
-                    Some((prev_cost, _)) if *prev_cost <= cost => {}
+                    Some(prev) if prev.cost <= item.cost => {}
                     _ => {
-                        by_key.insert(key, (cost, assumps));
+                        by_key.insert(
+                            key,
+                            ChoiceMeta {
+                                cost: item.cost,
+                                assumptions: item.assumptions,
+                                first_cons: item.first_cons,
+                                last_cons: item.last_cons,
+                                starts_with_omitted_nasal: item.omitted_nasal,
+                                starts_with_velar_stop,
+                            },
+                        );
                     }
                 }
             }
         }
 
-        let mut out: Vec<PositionChoice> = by_key
+        let mut out: Vec<PositionChoice<'a>> = by_key
             .into_iter()
-            .map(
-                |((consume_letters, notation), (cost, assumptions))| PositionChoice {
-                    consume_letters,
-                    notation,
-                    cost,
-                    assumptions,
-                },
-            )
+            .map(|((consume_letters, notation), meta)| PositionChoice {
+                consume_letters,
+                notation,
+                cost: meta.cost,
+                assumptions: meta.assumptions,
+                first_consonant_sound: meta.first_cons,
+                last_consonant_sound: meta.last_cons,
+                starts_with_omitted_nasal: meta.starts_with_omitted_nasal,
+                starts_with_velar_stop: meta.starts_with_velar_stop,
+            })
             .collect();
         out.sort_by(|a, b| {
             a.cost
@@ -1068,18 +1392,34 @@ impl<'a> Inverter<'a> {
         base: &InvSound,
         right_sound_ids: &[&str],
         allow_direct_double: bool,
+        post_cons_double_penalty: usize,
         allow_nasal_before: bool,
+        allow_phon_source_double: bool,
+        post_cons_nasal_penalty: usize,
         final_syllable: bool,
         in_diphthong: bool,
         disabled_rules: &BTreeSet<&str>,
-    ) -> Vec<(String, usize, Vec<String>)> {
-        let mut results: BTreeMap<String, (usize, Vec<String>)> = BTreeMap::new();
-        let mut record = |notation: String, step_cost: usize, assumps: Vec<String>| match results
-            .get(&notation)
-        {
-            Some((prev_cost, _)) if *prev_cost <= step_cost => {}
+    ) -> Vec<SlotOption<'a>> {
+        let mut results: BTreeMap<String, SlotOption<'a>> = BTreeMap::new();
+        let mut record = |notation: String,
+                          step_cost: usize,
+                          assumps: Vec<String>,
+                          first_cons: Option<&'a str>,
+                          last_cons: Option<&'a str>,
+                          omitted: bool| match results.get(&notation) {
+            Some(prev) if prev.cost <= step_cost => {}
             _ => {
-                results.insert(notation, (step_cost, assumps));
+                results.insert(
+                    notation.clone(),
+                    SlotOption {
+                        notation,
+                        cost: step_cost,
+                        assumptions: assumps,
+                        first_cons,
+                        last_cons,
+                        omitted_nasal: omitted,
+                    },
+                );
             }
         };
 
@@ -1128,48 +1468,69 @@ impl<'a> Inverter<'a> {
                     } else {
                         0
                     };
-                record(notation.to_owned(), step_cost, assumps);
+                record(notation.to_owned(), step_cost, assumps, None, None, false);
             }
         } else {
             let gem_ortho = self.consonant_geminate_rule();
             let gem_phon = self.phonology_gemination_rule();
             let has_gem_rules = gem_ortho.is_some() && gem_phon.is_some();
 
-            let mut stem_variants: Vec<(String, usize, Vec<String>)> = Vec::new();
-            let mut push_stem =
-                |not_str: &str, base_cost: usize, base_assumps: Vec<String>, allow_dbl: bool| {
-                    let prop_cost = if self.proposed_notations.contains(not_str) {
-                        3
-                    } else {
-                        0
-                    };
-                    stem_variants.push((
-                        not_str.to_owned(),
-                        prop_cost + base_cost,
-                        base_assumps.clone(),
-                    ));
-                    if allow_dbl && has_gem_rules {
-                        let mut doubled = String::with_capacity(not_str.len() * 2);
-                        doubled.push_str(not_str);
-                        doubled.push_str(not_str);
-                        let mut a = Vec::with_capacity(base_assumps.len() + 2);
-                        if let Some(id) = gem_ortho {
-                            a.push(id.to_owned());
-                        }
-                        if let Some(id) = gem_phon {
-                            a.push(id.to_owned());
-                        }
-                        a.extend(base_assumps);
-                        stem_variants.push((doubled, prop_cost + base_cost + 1, a));
-                    }
+            let mut stem_variants: Vec<(String, usize, Vec<String>, &'a str)> = Vec::new();
+            let mut push_stem = |not_str: &str,
+                                 base_cost: usize,
+                                 base_assumps: Vec<String>,
+                                 allow_dbl: bool,
+                                 sound_id: &'a str| {
+                let prop_cost = if self.proposed_notations.contains(not_str) {
+                    3
+                } else {
+                    0
                 };
+                stem_variants.push((
+                    not_str.to_owned(),
+                    prop_cost + base_cost,
+                    base_assumps.clone(),
+                    sound_id,
+                ));
+                if allow_dbl && has_gem_rules {
+                    let mut doubled = String::with_capacity(not_str.len() * 2);
+                    doubled.push_str(not_str);
+                    doubled.push_str(not_str);
+                    let mut a = Vec::with_capacity(base_assumps.len() + 2);
+                    if let Some(id) = gem_ortho {
+                        a.push(id.to_owned());
+                    }
+                    if let Some(id) = gem_phon {
+                        a.push(id.to_owned());
+                    }
+                    a.extend(base_assumps);
+                    stem_variants.push((
+                        doubled,
+                        prop_cost + base_cost + 1 + post_cons_double_penalty,
+                        a,
+                        sound_id,
+                    ));
+                }
+            };
 
             if let Some(base_not) = self.base_notations.get(base.id.as_str()).copied() {
-                push_stem(base_not, 0, Vec::new(), allow_direct_double);
+                push_stem(
+                    base_not,
+                    0,
+                    Vec::new(),
+                    allow_direct_double,
+                    sdef.id.as_str(),
+                );
             }
             for (src_sid, rule_id) in self.phon_replace_sources(&base.id, right_sound_ids) {
                 if let Some(src_not) = self.base_notations.get(src_sid).copied() {
-                    push_stem(src_not, 1, vec![rule_id.to_owned()], allow_nasal_before);
+                    push_stem(
+                        src_not,
+                        1,
+                        vec![rule_id.to_owned()],
+                        allow_phon_source_double,
+                        src_sid,
+                    );
                 }
             }
 
@@ -1179,9 +1540,16 @@ impl<'a> Inverter<'a> {
                 Vec::new()
             };
 
-            for (stem, stem_cost, stem_assumps) in stem_variants {
-                record(stem.clone(), stem_cost, stem_assumps.clone());
-                for (nasal_sid, del_rule_id) in &omitted_nasals {
+            for (stem, stem_cost, stem_assumps, stem_sid) in stem_variants {
+                record(
+                    stem.clone(),
+                    stem_cost,
+                    stem_assumps.clone(),
+                    Some(stem_sid),
+                    Some(stem_sid),
+                    false,
+                );
+                for (nasal_sid, del_rule_id, place_penalty) in &omitted_nasals {
                     if let Some(nasal_not) = self.base_notations.get(nasal_sid).copied() {
                         let mut prefixed = String::with_capacity(nasal_not.len() + stem.len());
                         prefixed.push_str(nasal_not);
@@ -1195,16 +1563,20 @@ impl<'a> Inverter<'a> {
                         } else {
                             0
                         };
-                        record(prefixed, stem_cost + 1 + prop_cost, a);
+                        record(
+                            prefixed,
+                            stem_cost + 1 + place_penalty + post_cons_nasal_penalty + prop_cost,
+                            a,
+                            Some(*nasal_sid),
+                            Some(stem_sid),
+                            true,
+                        );
                     }
                 }
             }
         }
 
-        results
-            .into_iter()
-            .map(|(notation, (cost, assumps))| (notation, cost, assumps))
-            .collect()
+        results.into_values().collect()
     }
 
     fn is_vowel_letter(&self, letter: &LetterDef) -> bool {
@@ -1477,10 +1849,11 @@ impl<'a> Inverter<'a> {
         &self,
         right_sdef: &SoundDef,
         disabled_rules: &BTreeSet<&str>,
-    ) -> Vec<(&'a str, &'a str)> {
-        // `eld.nasal-stop` only drops nasals that survive phonology as `m`/`n` before non-velar
-        // stops (`p`/`b` for labial `m`, `t`/`d` for dental/alveolar `n`); velar stops assimilate
-        // `n -> ŋ` via `gem.velar-nasal` instead.
+    ) -> Vec<(&'a str, &'a str, usize)> {
+        // `eld.nasal-stop` drops `m` and `n` before any non-velar stop; homorganic pairs
+        // (`m`+`p`/`b`, `n`+`t`/`d`) have penalty 0 while heterorganic pairs (`m`+`t`/`d`,
+        // `n`+`p`/`b`) have penalty 1 so homorganic restorations rank ahead. Velar stops
+        // assimilate `n -> ŋ` via `gem.velar-nasal` instead.
         if right_sdef.manner != Some(Manner::Stop)
             || matches!(right_sdef.place, Some(Place::Velar | Place::Labiovelar))
         {
@@ -1498,11 +1871,17 @@ impl<'a> Inverter<'a> {
                 && matches_pattern(right_pat, &right_seg, &[])
             {
                 for s in self.all_sounds {
+                    if matches!(s.place, Some(Place::Velar | Place::Labiovelar)) {
+                        continue;
+                    }
                     let s_seg = segment_from_sound_def(s);
-                    if matches_pattern(&rule.r#match[0], &s_seg, &[])
-                        && nasal_place_agrees(s.place, right_sdef.place)
-                    {
-                        out.push((s.id.as_str(), rule.id.as_str()));
+                    if matches_pattern(&rule.r#match[0], &s_seg, &[]) {
+                        let place_penalty = if nasal_place_agrees(s.place, right_sdef.place) {
+                            0
+                        } else {
+                            1
+                        };
+                        out.push((s.id.as_str(), rule.id.as_str(), place_penalty));
                     }
                 }
             }
@@ -1520,40 +1899,6 @@ fn nasal_place_agrees(nasal_place: Option<Place>, stop_place: Option<Place>) -> 
                 Some(Place::Dental | Place::Alveolar)
             )
     )
-}
-
-fn writes_back_to(
-    alphabet: &Alphabet,
-    pairing_id: &str,
-    candidate_text: &str,
-    canonical_runes: &str,
-) -> bool {
-    let Ok(r0) = alphabet.write(&WriteRequest {
-        text: candidate_text,
-        pairing: pairing_id,
-        separator: Some(Separator::None),
-        direction: None,
-        max_alternatives: 0,
-        trace: false,
-    }) else {
-        return false;
-    };
-    if r0.text == canonical_runes {
-        return true;
-    }
-    let Ok(r16) = alphabet.write(&WriteRequest {
-        text: candidate_text,
-        pairing: pairing_id,
-        separator: Some(Separator::None),
-        direction: None,
-        max_alternatives: MAX_ALTERNATIVES_LIMIT,
-        trace: false,
-    }) else {
-        return false;
-    };
-    r16.alternatives
-        .iter()
-        .any(|alt| alt.text == canonical_runes)
 }
 
 fn normalize_candidate_text(text: &str) -> String {
@@ -1583,18 +1928,19 @@ fn pattern_matches_sound_id(pat: &SegmentPattern, sound_id: &str, class: SoundCl
     }
 }
 
-#[allow(clippy::too_many_arguments)]
 fn rank_word_candidates(
-    alphabet: &Alphabet,
-    pairing_id: &str,
-    phon_id: &str,
-    language: &str,
+    inverter: &Inverter<'_>,
+    letters: &[&LetterDef],
     rune_key: &RuneKey,
     canonical_runes: &str,
     expanded: &[ExpandedCandidate],
     lexicon: Option<&dyn Lexicon>,
     max_candidates: usize,
 ) -> (Vec<Candidate>, bool) {
+    let alphabet = inverter.alphabet;
+    let phon_id = inverter.phon.id.as_str();
+    let language = inverter.phon.language.as_str();
+
     let mut expanded_info: BTreeMap<String, (usize, &Vec<String>)> = BTreeMap::new();
     for item in expanded {
         let key = fold_lookup_key(alphabet, phon_id, &item.text);
@@ -1649,6 +1995,7 @@ fn rank_word_candidates(
         if !query_refs.is_empty() {
             let known_hits = lex.known(language, &query_refs);
             let mut seen_known: BTreeSet<(String, Option<String>)> = BTreeSet::new();
+            let mut extra_verified = 0usize;
             for hit in known_hits {
                 let norm_text = normalize_candidate_text(&hit.candidate);
                 let folded = fold_lookup_key(alphabet, phon_id, &hit.candidate);
@@ -1659,8 +2006,11 @@ fn rank_word_candidates(
                     .get(&folded)
                     .map(|(p, a)| (*p, (*a).clone()))
                     .or_else(|| {
-                        writes_back_to(alphabet, pairing_id, &norm_text, canonical_runes)
-                            .then_some((0, Vec::new()))
+                        if extra_verified >= MAX_EXTRA_LEXICON_HITS {
+                            return None;
+                        }
+                        extra_verified += 1;
+                        inverter.verify_and_score_unexpanded(&norm_text, letters, canonical_runes)
                     });
                 if let Some((prior, assumps)) = matched
                     && seen_known.insert((norm_text.clone(), Some(hit.entry_id.clone())))

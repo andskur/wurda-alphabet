@@ -6,7 +6,7 @@ use proptest::prelude::*;
 use unicode_normalization::UnicodeNormalization;
 use wurda_alphabet::{
     Alphabet, AlphabetError, CandidateSource, HitKind, Lexicon, LexiconHit, ReadRequest, RuneKey,
-    Separator, Span, WarningKind, WriteRequest,
+    Separator, Span, Stage, WarningKind, WriteRequest,
 };
 
 #[derive(Default)]
@@ -308,6 +308,13 @@ fn every_inverted_orthography_and_phonology_rule_recovers_source_word_and_sounds
         ("ᚺᛇᚱ", "hē₂r"),
         ("ᚦᚢᚱᛁᛊᚨᛉ", "þurisaz"),
         ("ᚺᚨᚱᛃᚨ", "harja"),
+        ("ᛚᛁᚲᚱᚨᛉ", "likkraz"),
+        ("ᚠᚢᛚᚾᚨᚾᚨ", "fullnaną"),
+        ("ᚲᚱᚨᛒᛚᛟᚾᚨ", "krabblōną"),
+        ("ᛊᚨᛞᚨᛉ", "samdaz"),
+        ("ᚲᛚᚢᚲᚲᚹᛟᚾ", "klukkwōn"),
+        ("ᚦᛁᚲᚲᚹᛟᚾ", "þikkwōn"),
+        ("ᚹᛏᛏᛖᛏ", "wtntet"),
         // Variant double-bar hagalaz maps through base letter to canonical rune key and source.
         ("ᚻᛁᛚᛞᛁᛉ", "hildiz"),
     ];
@@ -407,6 +414,38 @@ fn every_inverted_orthography_and_phonology_rule_recovers_source_word_and_sounds
             .any(|w| w.kind == WarningKind::UnattestedInPeriod
                 && w.subject.as_deref() == Some("elder.eihwaz"))
     );
+
+    lex.insert_known(
+        "gem-pro",
+        "gudawabjją",
+        LexiconHit {
+            candidate: "*gudawabjją".to_owned(),
+            entry_id: "gudawabjja".to_owned(),
+            detail: None,
+            kind: HitKind::Lemma,
+            weight: 100,
+        },
+    );
+    let guda_known = read_default("ᚷᚢᛞᚨᚹᚨᛒᛃᚨ", Some(&lex));
+    assert_eq!(guda_known.words[0].candidates[0].text, "gudawabjją");
+    assert_eq!(
+        guda_known.words[0].candidates[0].source,
+        CandidateSource::Known
+    );
+
+    // Homorganic nasal restoration (`sandaz`) outranks heterorganic (`samdaz`) at equal weight.
+    let sadaz = read_default("ᛊᚨᛞᚨᛉ", None);
+    let sandaz_pos = sadaz.words[0]
+        .candidates
+        .iter()
+        .position(|c| c.text == "sandaz")
+        .expect("sandaz present");
+    let samdaz_pos = sadaz.words[0]
+        .candidates
+        .iter()
+        .position(|c| c.text == "samdaz")
+        .expect("samdaz present");
+    assert!(sandaz_pos < samdaz_pos);
 
     // Multi-word input separated by script dividers splits cleanly.
     let phrase = read_default("ᛖᚲ᛬ᚺᛚᛖᚹᚨᚷᚨᛊᛏᛁᛉ", None);
@@ -568,6 +607,199 @@ fn transliteration_only_mode_caps_and_errors_behave_per_spec() {
         AlphabetError::UnknownPairing {
             id: "missing.pairing".to_owned(),
         }
+    );
+}
+
+#[test]
+fn unexpanded_known_hits_are_capped_and_scored_without_prior_zero_advantage() {
+    struct ExtraHitLexicon;
+    impl Lexicon for ExtraHitLexicon {
+        fn by_rune_key(&self, _key: &RuneKey) -> Vec<LexiconHit> {
+            Vec::new()
+        }
+
+        fn known(&self, _language: &str, _candidates: &[&str]) -> Vec<LexiconHit> {
+            // Return one valid expanded prior-0 form (`witandahlaibana`), one valid unexpanded
+            // multi-rule form (`wīttāndahlaibannā`), plus 80 extra unexpanded variants to exercise
+            // the 64-hit cap and computed non-zero prior.
+            let mut hits = vec![
+                LexiconHit {
+                    candidate: "*witandahlaibana".to_owned(),
+                    entry_id: "exp-0".to_owned(),
+                    detail: None,
+                    kind: HitKind::Lemma,
+                    weight: 100,
+                },
+                LexiconHit {
+                    candidate: "*wīttāndahlaibannā".to_owned(),
+                    entry_id: "unexp-high-prior".to_owned(),
+                    detail: None,
+                    kind: HitKind::Lemma,
+                    weight: 100,
+                },
+            ];
+            let vowels_a = ["a", "ā"];
+            for i in 0..80 {
+                let v = vowels_a[i % 2];
+                let d = if i / 2 % 2 == 0 { "tt" } else { "t" };
+                let l = if i / 4 % 2 == 0 { "ll" } else { "l" };
+                let b = if i / 8 % 2 == 0 { "bb" } else { "b" };
+                let n = if i / 16 % 2 == 0 { "nn" } else { "n" };
+                let end = if i / 32 == 0 { "a" } else { "ā" };
+                let form = format!("wīt{v}n{d}ah{l}ai{b}a{n}{end}");
+                hits.push(LexiconHit {
+                    candidate: form,
+                    entry_id: format!("extra-{i}"),
+                    detail: None,
+                    kind: HitKind::Form,
+                    weight: 90,
+                });
+            }
+            hits
+        }
+    }
+
+    let reading = read_default("ᚹᛁᛏᚨᚾᛞᚨᚺᛚᚨᛁᛒᚨᚾᚨ", Some(&ExtraHitLexicon));
+    let cands = &reading.words[0].candidates;
+    assert_eq!(cands[0].text, "witandahlaibana");
+    let unexp = cands
+        .iter()
+        .find(|c| c.text == "wīttāndahlaibannā")
+        .expect("unexpanded hit recovered");
+    assert!(unexp.score < cands[0].score);
+    assert!(!unexp.assumptions.is_empty());
+}
+
+#[test]
+fn maximal_input_bounds_work_and_marks_truncated() {
+    let alpha = Alphabet::builtin();
+    let t_8 = std::time::Instant::now();
+    let _ = read_default("ᚺᚨᚾᛞᚢᛒᚨᚾᛟ", None);
+    let elapsed_8 = t_8.elapsed();
+
+    let t_al = std::time::Instant::now();
+    let _ = read_default("ᚨᛚᚨᛗᚨᚾᛁᛉ", None);
+    let elapsed_al = t_al.elapsed();
+
+    let max_word = "ᚺᚨᚾᛞᚢᛒᚨᚾ".repeat(8); // 64 runes
+    let t_64 = std::time::Instant::now();
+    let single = alpha
+        .read(
+            &ReadRequest::new(&max_word, Some("gem-pro.elder-futhark")),
+            None,
+        )
+        .unwrap();
+    let elapsed_64 = t_64.elapsed();
+    assert_eq!(single.words.len(), 1);
+    assert!(single.words[0].truncated);
+
+    let max_input = vec![max_word.as_str(); 16].join(" ");
+    let t_max = std::time::Instant::now();
+    let reading = alpha
+        .read(
+            &ReadRequest::new(&max_input, Some("gem-pro.elder-futhark")),
+            None,
+        )
+        .unwrap();
+    let elapsed_max = t_max.elapsed();
+    eprintln!(
+        "reader timings: handubano={elapsed_8:?} alamaniz={elapsed_al:?} 64r={elapsed_64:?} 16x64r={elapsed_max:?}"
+    );
+    assert_eq!(reading.words.len(), 16);
+    assert!(
+        reading
+            .words
+            .iter()
+            .all(|w| w.truncated && !w.candidates.is_empty())
+    );
+}
+
+#[test]
+#[ignore = "requires local WURDA_EXTRACT_PATH jsonl extract"]
+fn real_extract_lemmas_round_trip_through_reader() {
+    let path = std::env::var("WURDA_EXTRACT_PATH")
+        .expect("set WURDA_EXTRACT_PATH to run extract completeness test");
+    let content = std::fs::read_to_string(&path).expect("read extract file");
+    let alpha = Alphabet::builtin();
+
+    let mut total_tested = 0usize;
+    let mut skipped_non_word = 0usize;
+    let mut missed = Vec::new();
+
+    for line in content.lines() {
+        let rest = if let Some(pos) = line.find("\"word\": \"") {
+            &line[pos + 9..]
+        } else if let Some(pos) = line.find("\"word\":\"") {
+            &line[pos + 8..]
+        } else {
+            continue;
+        };
+        let Some(end) = rest.find('"') else {
+            continue;
+        };
+        let raw_word = &rest[..end];
+        if raw_word.is_empty()
+            || raw_word.contains(' ')
+            || raw_word.contains('(')
+            || raw_word.contains(')')
+        {
+            skipped_non_word += 1;
+            continue;
+        }
+        let Ok(rendered) = alpha.write(&WriteRequest {
+            text: raw_word,
+            pairing: "gem-pro.elder-futhark",
+            separator: Some(Separator::None),
+            direction: None,
+            max_alternatives: 4,
+            trace: true,
+        }) else {
+            skipped_non_word += 1;
+            continue;
+        };
+        let expected_norm = rendered
+            .trace
+            .iter()
+            .find(|s| s.stage == Stage::Segment)
+            .map(|s| s.before.clone())
+            .unwrap_or_else(|| raw_word.nfc().collect::<String>());
+        let mut lex = MockLexicon::default();
+        lex.insert_known(
+            "gem-pro",
+            &expected_norm,
+            LexiconHit {
+                candidate: raw_word.to_owned(),
+                entry_id: "extract".to_owned(),
+                detail: None,
+                kind: HitKind::Lemma,
+                weight: 100,
+            },
+        );
+        total_tested += 1;
+        let reading = read_default(&rendered.text, Some(&lex));
+        if reading.words.len() != 1
+            || !reading.words[0]
+                .candidates
+                .iter()
+                .any(|c| c.source == CandidateSource::Known)
+        {
+            missed.push((raw_word.to_owned(), rendered.text));
+        }
+    }
+
+    eprintln!(
+        "extract completeness: tested={total_tested} skipped={skipped_non_word} missed={}",
+        missed.len()
+    );
+    assert!(
+        total_tested > 4_000,
+        "unexpectedly small extract: {total_tested}"
+    );
+    assert!(
+        missed.is_empty(),
+        "missed {}/{total_tested} lemmas (skipped {skipped_non_word}): {:?}",
+        missed.len(),
+        &missed[..missed.len().min(10)]
     );
 }
 
