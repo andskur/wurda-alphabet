@@ -215,10 +215,22 @@ fn decode_with_table(table: &[(String, char)], latin: &str) -> Result<String, Al
             cluster_idx = next_cluster;
         } else {
             let bad = &clusters[cluster_idx];
-            return Err(AlphabetError::UnknownCharacter {
-                character: bad.first_char,
-                span: Span::new(bad.orig_start, bad.orig_end),
-            });
+            // Fall back to raw caller chars in the unmapped cluster so combining marks
+            // are reported identically across NFC and NFD inputs with caller spans.
+            let raw = &latin[bad.orig_start..bad.orig_end];
+            let err = match decode_nfc_slice(table, raw) {
+                Err(AlphabetError::UnknownCharacter { character, span }) => {
+                    AlphabetError::UnknownCharacter {
+                        character,
+                        span: Span::new(bad.orig_start + span.start, bad.orig_start + span.end),
+                    }
+                }
+                _ => AlphabetError::UnknownCharacter {
+                    character: bad.first_char,
+                    span: Span::new(bad.orig_start, bad.orig_end),
+                },
+            };
+            return Err(err);
         }
     }
 

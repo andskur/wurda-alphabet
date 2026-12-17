@@ -919,16 +919,24 @@ pub(crate) fn validate_indexed_payload(
                 }
             }
         }
-        let all_strict_tokens: Vec<&str> = strict_outputs.iter().map(|(tok, _)| *tok).collect();
         for (idx, (tok, field)) in strict_outputs.iter().enumerate() {
-            if can_segment_from_others(tok, &all_strict_tokens, idx) {
+            if tok.starts_with(' ') || " ".starts_with(tok) {
                 return Err((
                     file.to_owned(),
                     field.clone(),
-                    format!(
-                        "strict transliteration output '{tok}' equals a concatenation of other outputs"
-                    ),
+                    format!("strict transliteration output '{tok}' conflicts with ASCII space"),
                 ));
+            }
+            for (other_idx, (other_tok, _)) in strict_outputs.iter().enumerate() {
+                if idx != other_idx && tok.starts_with(other_tok) {
+                    return Err((
+                        file.to_owned(),
+                        field.clone(),
+                        format!(
+                            "strict transliteration output '{tok}' is not prefix-free (starts with '{other_tok}')"
+                        ),
+                    ));
+                }
             }
         }
     }
@@ -1426,25 +1434,4 @@ fn is_valid_content_version(value: &str) -> bool {
 
 fn is_boundary_str(s: &str) -> bool {
     s == "#" || s == "+"
-}
-
-fn can_segment_from_others(target: &str, all_tokens: &[&str], self_idx: usize) -> bool {
-    let n = target.len();
-    let mut dp = vec![false; n + 1];
-    dp[0] = true;
-    for pos in 0..n {
-        if !dp[pos] {
-            continue;
-        }
-        let rest = &target[pos..];
-        for (idx, tok) in all_tokens.iter().enumerate() {
-            if idx == self_idx {
-                continue;
-            }
-            if rest.starts_with(tok) {
-                dp[pos + tok.len()] = true;
-            }
-        }
-    }
-    dp[n]
 }

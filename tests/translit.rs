@@ -187,8 +187,9 @@ fn strict_inverse_vs_lenient_aliases_variant_runes_typed_separators_and_nfd() {
         "harja:harja·harja"
     );
 
-    // NFD decomposed `i\u{0308}` composes to NFC `ï` -> `ᛇ`, while preserving caller byte spans
-    // and caller characters on errors.
+    // NFD decomposed `i\u{0308}` composes to NFC `ï` -> `ᛇ`, while unmapped combining
+    // sequences report the first undecodable combining mark with its exact caller byte
+    // span consistently across both NFC and NFD inputs.
     assert_eq!(
         alpha
             .from_transliteration("elder-futhark", "i\u{0308}")
@@ -213,13 +214,23 @@ fn strict_inverse_vs_lenient_aliases_variant_runes_typed_separators_and_nfd() {
             span: Span::new(3, 4),
         }
     );
+    // NFC "a\u{0331}" and NFD "a\u{0308}" both match 'a' and report the combining mark at 1..3.
+    assert_eq!(
+        alpha
+            .from_transliteration("elder-futhark", "a\u{0331}")
+            .unwrap_err(),
+        AlphabetError::UnknownCharacter {
+            character: '\u{0331}',
+            span: Span::new(1, 3),
+        }
+    );
     assert_eq!(
         alpha
             .from_transliteration("elder-futhark", "a\u{0308}")
             .unwrap_err(),
         AlphabetError::UnknownCharacter {
-            character: 'a',
-            span: Span::new(0, 3),
+            character: '\u{0308}',
+            span: Span::new(1, 3),
         }
     );
     assert_eq!(
@@ -227,8 +238,37 @@ fn strict_inverse_vs_lenient_aliases_variant_runes_typed_separators_and_nfd() {
             .from_transliteration_lenient("elder-futhark", "a\u{0308}")
             .unwrap_err(),
         AlphabetError::UnknownCharacter {
-            character: 'a',
-            span: Span::new(0, 3),
+            character: '\u{0308}',
+            span: Span::new(1, 3),
+        }
+    );
+    // NFD + extra mark "ka\u{0308}\u{0331}" reports U+0308 at 2..4.
+    assert_eq!(
+        alpha
+            .from_transliteration("elder-futhark", "ka\u{0308}\u{0331}")
+            .unwrap_err(),
+        AlphabetError::UnknownCharacter {
+            character: '\u{0308}',
+            span: Span::new(2, 4),
+        }
+    );
+    // Unmapped base with combining mark "q\u{0308}" reports 'q' at 0..1; precomposed "ä" reports 'ä' at 0..2.
+    assert_eq!(
+        alpha
+            .from_transliteration("elder-futhark", "q\u{0308}")
+            .unwrap_err(),
+        AlphabetError::UnknownCharacter {
+            character: 'q',
+            span: Span::new(0, 1),
+        }
+    );
+    assert_eq!(
+        alpha
+            .from_transliteration("elder-futhark", "ä")
+            .unwrap_err(),
+        AlphabetError::UnknownCharacter {
+            character: 'ä',
+            span: Span::new(0, 2),
         }
     );
 }
@@ -565,8 +605,8 @@ accepted = ["H"]
     assert_eq!(err.file, "translit/elder-futhark.alt.toml");
     assert_eq!(err.field, "script");
 
-    // 9. Duplicate output and accepted colliding with output, plus concatenated strict outputs.
-    let three_letter_script = r#"
+    // 9. Duplicate output, accepted colliding with output, and non-prefix-free strict outputs (`a`, `ab`, `ba`).
+    let non_prefix_free_script = r#"
 format_version = 1
 id = "elder-futhark"
 name = "Elder Futhark"
@@ -580,24 +620,24 @@ sources = ["wikipedia-elder-futhark"]
 [[letter]]
 id = "elder.hagalaz"
 char = "ᚺ"
-translit = "h"
+translit = "ab"
 sounds = ["x"]
 names = [{ name = "*hagalaz", language = "gem-pro", source = "wikipedia-elder-futhark" }]
 sources = ["wikipedia-elder-futhark"]
 [[letter]]
-id = "elder.dup"
+id = "elder.dagaz"
 char = "ᛞ"
-translit = "ah"
+translit = "ba"
 sounds = ["d"]
 names = [{ name = "*dagaz", language = "gem-pro", source = "wikipedia-elder-futhark" }]
 sources = ["wikipedia-elder-futhark"]
 "#;
-    let concat_inputs = AuthoringInputs {
+    let non_prefix_free_inputs = AuthoringInputs {
         sources: ("sources.toml", valid_sources),
         basis: ("basis.toml", valid_basis),
         sounds: ("sounds.toml", valid_sounds),
         pairings: ("pairings.toml", valid_pairings),
-        scripts: &[("scripts/elder-futhark.toml", three_letter_script)],
+        scripts: &[("scripts/elder-futhark.toml", non_prefix_free_script)],
         phonology: &[("phonology/gem-pro.wiktionary.toml", valid_phonology)],
         orthography: &[("orthography/elder-futhark.early.toml", two_letter_ortho)],
         transliteration: &[(
@@ -612,16 +652,16 @@ letter = "elder.ansuz"
 output = "a"
 [[mapping]]
 letter = "elder.hagalaz"
-output = "h"
+output = "ab"
 [[mapping]]
-letter = "elder.dup"
-output = "ah"
+letter = "elder.dagaz"
+output = "ba"
 "#,
         )],
     };
-    let err = compile_rule_pack_from_inputs("2026.12.3", &concat_inputs).unwrap_err();
+    let err = compile_rule_pack_from_inputs("2026.12.3", &non_prefix_free_inputs).unwrap_err();
     assert_eq!(err.kind, AuthoringErrorKind::Integrity);
-    assert_eq!(err.field, "mapping[2].output");
+    assert_eq!(err.field, "mapping[1].output");
 
     let dup_output_script = r#"
 format_version = 1
