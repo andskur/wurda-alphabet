@@ -1,0 +1,41 @@
+# Starter Elder Futhark script file for SF-361.
+# Full 24-letter inventory arrives in SF-362.
+
+format_version = 1
+id = "elder-futhark"
+name = "Elder Futhark"
+
+[row_orders]
+standard = ["elder.ansuz", "elder.hagalaz"]
+
+[[separator]]
+id = "single-dot"
+char = "᛫"
+name = "Runic single punctuation"
+
+[[separator]]
+id = "double-dot"
+char = "᛬"
+name = "Runic multiple punctuation"
+
+[[separator]]
+id = "cross"
+char = "᛭"
+name = "Runic cross punctuation"
+
+[[letter]]
+id = "elder.ansuz"
+char = "ᚨ"
+translit = "a"
+sounds = ["a"]
+aett = 1
+names = [{ name = "*ansuz", language = "gem-pro", source = "wikipedia-elder-futhark" }]
+
+[[letter]]
+id = "elder.hagalaz"
+char = "ᚺ"
+translit = "h"
+sounds = ["x"]
+aett = 2
+names = [{ name = "*hagalaz", language = "gem-pro", source = "wikipedia-elder-futhark" }]
+variants = [{ id = "elder.hagalaz.double-bar", char = "ᚻ", note = "Continental inscriptions" }]

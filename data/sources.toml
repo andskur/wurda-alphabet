@@ -1,0 +1,28 @@
+# Starter bibliographic and corpus sources for SF-361.
+# Full source list is expanded in SF-362..SF-366.
+
+format_version = 1
+
+[[source]]
+id = "jhsl-2015-0004"
+title = "Runology and historical sociolinguistics: On runic writing and its social history in the first millennium"
+year = 2015
+publisher = "De Gruyter Mouton"
+doi = "10.1515/jhsl-2015-0004"
+reference = "Journal of Historical Sociolinguistics, De Gruyter Mouton, 2015, doi:10.1515/jhsl-2015-0004"
+
+[[source]]
+id = "rundata"
+title = "Scandinavian Runic-text Database (Rundata)"
+publisher = "Uppsala University"
+reference = "Rundata, the Scandinavian Runic-text Database, Uppsala University"
+
+[[source]]
+id = "wikipedia-elder-futhark"
+title = "Elder Futhark"
+reference = "Wikipedia, Elder Futhark (starter reference pending handbook check)"
+
+[[source]]
+id = "unicode-runic"
+title = "The Unicode Standard, Runic block U+16A0 to U+16FF"
+reference = "The Unicode Standard, Runic block U+16A0 to U+16FF"

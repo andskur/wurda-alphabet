@@ -1,0 +1,27 @@
+# Starter Elder Futhark standard transliteration profile for SF-361.
+# Full letter mapping arrives in SF-363.
+
+format_version = 1
+id = "elder-futhark.standard"
+version = "1.0.0"
+script = "elder-futhark"
+
+[[mapping]]
+letter = "elder.ansuz"
+output = "a"
+
+[[mapping]]
+letter = "elder.hagalaz"
+output = "h"
+
+[[separator]]
+char = "᛫"
+output = "·"
+
+[[separator]]
+char = "᛬"
+output = ":"
+
+[[separator]]
+char = "᛭"
+output = "+"

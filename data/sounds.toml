@@ -1,0 +1,23 @@
+# Starter sound inventory for SF-361.
+# Full Proto-Germanic sound inventory arrives in SF-362.
+
+format_version = 1
+
+[[sound]]
+id = "a"
+ipa = "a"
+class = "vowel"
+height = "low"
+backness = "central"
+round = "no"
+length = "short"
+nasal = "no"
+
+[[sound]]
+id = "x"
+ipa = "x"
+class = "consonant"
+place = "velar"
+manner = "fricative"
+voice = "no"
+note = "h in the notation"

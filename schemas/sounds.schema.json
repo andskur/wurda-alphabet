@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wurda.org/schemas/alphabet/sounds.schema.json",
+  "title": "Wurda Alphabet Sound Inventory",
+  "description": "Shared phonological sound inventory with class and articulatory features.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format_version", "sound"],
+  "properties": {
+    "format_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "sound": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "ipa", "class"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[^\\s#+]+$"
+          },
+          "ipa": {
+            "type": "string",
+            "minLength": 1
+          },
+          "class": {
+            "type": "string",
+            "enum": ["vowel", "consonant"]
+          },
+          "height": {
+            "type": "string",
+            "enum": ["high", "mid", "low"]
+          },
+          "backness": {
+            "type": "string",
+            "enum": ["front", "central", "back"]
+          },
+          "round": {
+            "type": "string",
+            "enum": ["yes", "no"]
+          },
+          "length": {
+            "type": "string",
+            "enum": ["short", "long", "overlong"]
+          },
+          "nasal": {
+            "type": "string",
+            "enum": ["yes", "no"]
+          },
+          "place": {
+            "type": "string",
+            "enum": ["labial", "dental", "alveolar", "palatal", "velar", "labiovelar"]
+          },
+          "manner": {
+            "type": "string",
+            "enum": ["stop", "fricative", "nasal", "lateral", "rhotic", "approximant"]
+          },
+          "voice": {
+            "type": "string",
+            "enum": ["yes", "no"]
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": { "class": { "const": "vowel" } },
+              "required": ["class"]
+            },
+            "then": {
+              "required": ["height", "backness", "round"],
+              "not": {
+                "anyOf": [
+                  { "required": ["place"] },
+                  { "required": ["manner"] },
+                  { "required": ["voice"] }
+                ]
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": { "class": { "const": "consonant" } },
+              "required": ["class"]
+            },
+            "then": {
+              "required": ["place", "manner", "voice"],
+              "properties": {
+                "length": {
+                  "type": "string",
+                  "enum": ["short", "long"]
+                }
+              },
+              "not": {
+                "anyOf": [
+                  { "required": ["height"] },
+                  { "required": ["backness"] },
+                  { "required": ["round"] },
+                  { "required": ["nasal"] }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}
