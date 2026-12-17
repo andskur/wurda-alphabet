@@ -5,7 +5,7 @@
 
 ---
 
-Wurda Alphabet engine. Specification, draft, 17 December 2026. Epic [SF-357](https://linear.app/felag/issue/SF-357), spec task [SF-343](https://linear.app/felag/issue/SF-343), spelling rules task [SF-349](https://linear.app/felag/issue/SF-349). Parent: <mention url="https://app.notion.com/p/439a0a73ae618167bab3c21f86bd39cc">Wurda: high-level architecture, 17 December 2026</mention>.
+Wurda Alphabet engine. Specification, draft, 17 December 2026. Epic [SF-357](https://linear.app/felag/issue/SF-357), spec task [SF-343](https://linear.app/felag/issue/SF-343), spelling rules task [SF-349](https://linear.app/felag/issue/SF-349). Parent: [Wurda: high-level architecture, 17 December 2026](https://github.com/andskur/wurda/blob/main/docs/architecture.md).
 
 # Summary
 
