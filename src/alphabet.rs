@@ -6,9 +6,10 @@ use std::sync::OnceLock;
 use crate::error::AlphabetError;
 use crate::model::{
     Basis, BasisDef, OrthographyProfile, PairingInfo, PhonologyProfile, ProfileRef,
-    RulePackPayload, ScriptInfo, SoundDef, SourceDef, TranslitProfile,
+    RulePackPayload, ScriptFile, ScriptInfo, SoundDef, SourceDef, TranslitProfile,
 };
 use crate::rulepack::decode_rule_pack;
+use crate::translit::ScriptTransliterator;
 
 /// Embedded compiled `WURDARP\0` rule pack bytes included at build time.
 pub const BUILTIN_RULE_PACK: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/builtin.wurda-rp"));
@@ -24,6 +25,7 @@ pub struct Alphabet {
     payload: RulePackPayload,
     scripts: Vec<ScriptInfo>,
     pairings: Vec<PairingInfo>,
+    transliterators: BTreeMap<String, ScriptTransliterator>,
 }
 
 impl Alphabet {
@@ -132,6 +134,42 @@ impl Alphabet {
             });
         }
 
+        let scripts_by_id: BTreeMap<&str, &ScriptFile> =
+            payload.scripts.iter().map(|s| (s.id.as_str(), s)).collect();
+
+        let mut translit_profiles_by_script: BTreeMap<&str, Vec<&TranslitProfile>> =
+            BTreeMap::new();
+        for tr in &payload.transliteration {
+            translit_profiles_by_script
+                .entry(tr.script.as_str())
+                .or_default()
+                .push(tr);
+        }
+
+        let mut transliterators = BTreeMap::new();
+        for (script_id, mut profiles) in translit_profiles_by_script {
+            profiles.sort_by(|a, b| a.id.cmp(&b.id));
+            let preferred_id = format!("{script_id}.standard");
+            let selected = profiles
+                .iter()
+                .copied()
+                .find(|p| p.id == preferred_id)
+                .unwrap_or(profiles[0]);
+            let script_file =
+                scripts_by_id
+                    .get(script_id)
+                    .ok_or_else(|| AlphabetError::RulePack {
+                        detail: format!(
+                            "transliteration '{}': unknown script '{}'",
+                            selected.id, script_id
+                        ),
+                    })?;
+            transliterators.insert(
+                script_id.to_owned(),
+                ScriptTransliterator::from_profile(script_file, selected)?,
+            );
+        }
+
         Ok(Self {
             format_major: decoded.format_major,
             format_minor: decoded.format_minor,
@@ -139,6 +177,7 @@ impl Alphabet {
             payload,
             scripts,
             pairings,
+            transliterators,
         })
     }
 
@@ -195,5 +234,32 @@ impl Alphabet {
     /// Returns the full decoded payload.
     pub const fn payload(&self) -> &RulePackPayload {
         &self.payload
+    }
+
+    /// Transliterates Unicode runes of `script` to standard Latin transliteration.
+    ///
+    /// Variant rune forms (such as double-bar `ᚻ`) map to the base letter's
+    /// transliteration, and typed separator aliases (`:` and `·`) are preserved.
+    pub fn transliterate(&self, script: &str, runes: &str) -> Result<String, AlphabetError> {
+        let transliterator =
+            self.transliterators
+                .get(script)
+                .ok_or_else(|| AlphabetError::UnknownScript {
+                    id: script.to_owned(),
+                })?;
+        transliterator.transliterate(runes)
+    }
+
+    /// Converts standard Latin transliteration (and accepted input variants such as `R` and `ng`)
+    /// back into Unicode runes for `script`.
+    #[allow(clippy::wrong_self_convention)]
+    pub fn from_transliteration(&self, script: &str, latin: &str) -> Result<String, AlphabetError> {
+        let transliterator =
+            self.transliterators
+                .get(script)
+                .ok_or_else(|| AlphabetError::UnknownScript {
+                    id: script.to_owned(),
+                })?;
+        transliterator.decode_latin(latin)
     }
 }

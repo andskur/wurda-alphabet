@@ -48,7 +48,7 @@ fn builtin_pack_loads_under_5ms_and_exposes_starter_metadata() {
 
     let alpha = Alphabet::builtin();
     assert_eq!(&decoded, alpha);
-    assert_eq!(alpha.rule_pack_version(), "2026.12.2");
+    assert_eq!(alpha.rule_pack_version(), "2026.12.3");
     assert_eq!(alpha.format_version(), (RULE_PACK_FORMAT_MAJOR, 0));
 
     let scripts = alpha.scripts();
@@ -427,7 +427,7 @@ mod authoring_tests {
     fn all_starter_data_files_validate_and_parse() {
         assert_eq!(
             parse_pack("pack.toml", VALID_PACK).unwrap().content_version,
-            "2026.12.2"
+            "2026.12.3"
         );
         assert_eq!(
             parse_sources("sources.toml", VALID_SOURCES)
@@ -993,7 +993,7 @@ sources = ["rundata"]
     #[test]
     fn dir_compiler_matches_embedded_builtin_pack() {
         let data_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("data");
-        let pack_bytes = compile_rule_pack_from_dir(&data_dir, "2026.12.2").unwrap();
+        let pack_bytes = compile_rule_pack_from_dir(&data_dir, "2026.12.3").unwrap();
         let compiled = Alphabet::from_rule_pack(&pack_bytes).unwrap();
         let builtin = Alphabet::builtin();
         assert_eq!(compiled.payload(), builtin.payload());

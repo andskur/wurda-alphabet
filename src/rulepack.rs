@@ -756,6 +756,9 @@ pub(crate) fn validate_indexed_payload(
                 "transliteration profile must define at least one mapping".to_owned(),
             ));
         }
+        let mut mapped_letters = BTreeSet::new();
+        let mut seen_outputs = BTreeSet::new();
+        let mut seen_inputs = BTreeSet::new();
         for (m_idx, m) in tr.mapping.iter().enumerate() {
             if !syms.letters.contains(m.letter.as_str()) {
                 return Err((
@@ -764,13 +767,47 @@ pub(crate) fn validate_indexed_payload(
                     format!("unknown letter '{}' in script '{}'", m.letter, tr.script),
                 ));
             }
+            if !mapped_letters.insert(m.letter.as_str()) {
+                return Err((
+                    file.to_owned(),
+                    format!("mapping[{m_idx}].letter"),
+                    format!("duplicate mapping for letter '{}'", m.letter),
+                ));
+            }
             require_non_empty(&m.output, file, &format!("mapping[{m_idx}].output"))?;
             require_nfc(&m.output, file, &format!("mapping[{m_idx}].output"))?;
+            if !seen_outputs.insert(m.output.as_str()) {
+                return Err((
+                    file.to_owned(),
+                    format!("mapping[{m_idx}].output"),
+                    format!("duplicate transliteration output '{}'", m.output),
+                ));
+            }
+            if !seen_inputs.insert(m.output.as_str()) {
+                return Err((
+                    file.to_owned(),
+                    format!("mapping[{m_idx}].output"),
+                    format!(
+                        "transliteration token '{}' collides with accepted input",
+                        m.output
+                    ),
+                ));
+            }
             for (a_idx, acc) in m.accepted.iter().enumerate() {
                 require_non_empty(acc, file, &format!("mapping[{m_idx}].accepted[{a_idx}]"))?;
                 require_nfc(acc, file, &format!("mapping[{m_idx}].accepted[{a_idx}]"))?;
+                if !seen_inputs.insert(acc.as_str()) {
+                    return Err((
+                        file.to_owned(),
+                        format!("mapping[{m_idx}].accepted[{a_idx}]"),
+                        format!(
+                            "accepted transliteration token '{acc}' collides with another token"
+                        ),
+                    ));
+                }
             }
         }
+        let mut seen_seps = BTreeSet::new();
         for (s_idx, sep) in tr.separator.iter().enumerate() {
             require_single_scalar(&sep.char, file, &format!("separator[{s_idx}].char"))?;
             require_nfc(&sep.char, file, &format!("separator[{s_idx}].char"))?;
@@ -784,11 +821,42 @@ pub(crate) fn validate_indexed_payload(
                     ),
                 ));
             }
+            if !seen_seps.insert(sep.char.as_str()) {
+                return Err((
+                    file.to_owned(),
+                    format!("separator[{s_idx}].char"),
+                    format!("duplicate separator mapping '{}'", sep.char),
+                ));
+            }
             require_non_empty(&sep.output, file, &format!("separator[{s_idx}].output"))?;
             require_nfc(&sep.output, file, &format!("separator[{s_idx}].output"))?;
+            if !seen_outputs.insert(sep.output.as_str()) {
+                return Err((
+                    file.to_owned(),
+                    format!("separator[{s_idx}].output"),
+                    format!("duplicate transliteration output '{}'", sep.output),
+                ));
+            }
+            if !seen_inputs.insert(sep.output.as_str()) {
+                return Err((
+                    file.to_owned(),
+                    format!("separator[{s_idx}].output"),
+                    format!(
+                        "separator output '{}' collides with another input token",
+                        sep.output
+                    ),
+                ));
+            }
             for (a_idx, acc) in sep.accepted.iter().enumerate() {
                 require_non_empty(acc, file, &format!("separator[{s_idx}].accepted[{a_idx}]"))?;
                 require_nfc(acc, file, &format!("separator[{s_idx}].accepted[{a_idx}]"))?;
+                if !seen_inputs.insert(acc.as_str()) {
+                    return Err((
+                        file.to_owned(),
+                        format!("separator[{s_idx}].accepted[{a_idx}]"),
+                        format!("accepted separator token '{acc}' collides with another token"),
+                    ));
+                }
             }
         }
     }

@@ -28,3 +28,16 @@ This log records engineering and linguistic choices made while building `wurda-a
 - **Reason:** Ensures every name and value in the script file cites a valid source while strictly avoiding invented dates or forms.
 - **Spec section:** Scripts, Sources, SF-362, SF-426
 - **PR:** https://github.com/andskur/wurda-alphabet/pull/6
+
+## 2026-12-17: Typed separator aliases, case-sensitive longest-match, and empty input in transliteration
+
+- **Question:** How should `Alphabet::transliterate` and `Alphabet::from_transliteration` handle typed separator aliases (`:` and `·`), accepted multi-character/cased inputs (`ng`, `R`), and empty strings?
+- **Options:** Reject `:` / `·` in `transliterate` vs preserve them as typed separator inputs per the Scripts section; fold case on Latin input vs match case-sensitively longest-match-first; return `EmptyInput` on `""` vs act as identity on `""`.
+- **Choice:**
+  1. `transliterate` accepts script separator characters (`᛫`, `᛬`, `᛭`), ASCII space `' '`, variant rune code points (such as `ᚻ` -> `h`), and typed separator aliases (`·`, `:`) when defined as separator outputs on the profile.
+  2. `from_transliteration` normalizes non-NFC input to NFC, then scans longest-match-first and case-sensitively so `ng` maps to `ᛜ` (`elder.ingwaz`) rather than `ᚾᚷ`, and `R` maps to `ᛉ` (`elder.algiz`) while `r` maps to `ᚱ` (`elder.raido`). Because `ng` is accepted for `elder.ingwaz`, an adjacent `ᚾᚷ` rune pair (as in `eld.ng-split`) transliterates to `"ng"` and maps back to `ᛜ` rather than `ᚾᚷ`; every individual letter and separator, and every rune sequence without adjacent `ᚾᚷ`, round-trips identically (flagging `SF-426` if `ng` should instead be gated behind a lenient mode).
+  3. Both `transliterate` and `from_transliteration` validate `script` first (returning `UnknownScript` if missing) and return `Ok("")` on `""` so string round-trip holds for all lengths; `EmptyInput` remains reserved for `write` and `read` per the Errors table.
+- **Reason:** Keeps transliteration lossless and 1-to-1 for every letter and separator while supporting typed separator inputs and scholarly conventions (`ng`, `R`) directly from profile data.
+- **Spec section:** Scripts (Separators), Transliteration profiles, Rust API, Errors, Testing and acceptance, SF-363, SF-426
+- **PR:** https://github.com/andskur/wurda-alphabet/pull/7
+
