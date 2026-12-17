@@ -643,8 +643,13 @@ fn expand_replacement(
             let carried = if matched.len() == 1 && sound_ids.len() == 1 {
                 match &matched[0].kind {
                     SegmentKind::Sound {
-                        class, features, ..
-                    } => Some((*class, features)),
+                        id,
+                        class,
+                        features,
+                    } => {
+                        let matched_def = lookup.sounds.get(id.as_str()).copied();
+                        Some((*class, features, matched_def))
+                    }
                     _ => None,
                 }
             } else {
@@ -653,44 +658,50 @@ fn expand_replacement(
 
             let mut out = Vec::with_capacity(sound_ids.len());
             for id in sound_ids {
-                let kind =
-                    match id.as_str() {
-                        "#" => SegmentKind::Boundary(Boundary::Word),
-                        "+" => SegmentKind::Boundary(Boundary::Element),
-                        snd_id => {
-                            let def = lookup.sounds.get(snd_id).ok_or_else(|| {
-                                AlphabetError::RulePack {
+                let kind = match id.as_str() {
+                    "#" => SegmentKind::Boundary(Boundary::Word),
+                    "+" => SegmentKind::Boundary(Boundary::Element),
+                    snd_id => {
+                        let def =
+                            lookup
+                                .sounds
+                                .get(snd_id)
+                                .ok_or_else(|| AlphabetError::RulePack {
                                     detail: format!("rule '{rule_id}': unknown sound '{snd_id}'"),
-                                }
-                            })?;
-                            let mut features = FeatureSet {
-                                height: def.height,
-                                backness: def.backness,
-                                round: def.round,
-                                length: def.length,
-                                nasal: def.nasal,
-                                place: def.place,
-                                manner: def.manner,
-                                voice: def.voice,
-                            };
-                            if let Some((matched_class, matched_feats)) = carried {
-                                if matched_feats.length.is_some() {
-                                    features.length = matched_feats.length;
-                                }
-                                if matched_class == SoundClass::Vowel
-                                    && def.class == SoundClass::Vowel
-                                    && matched_feats.nasal.is_some()
-                                {
-                                    features.nasal = matched_feats.nasal;
-                                }
+                                })?;
+                        let mut features = FeatureSet {
+                            height: def.height,
+                            backness: def.backness,
+                            round: def.round,
+                            length: def.length,
+                            nasal: def.nasal,
+                            place: def.place,
+                            manner: def.manner,
+                            voice: def.voice,
+                        };
+                        if let Some((matched_class, matched_feats, matched_def)) = carried
+                            && matched_class == def.class
+                        {
+                            let default_len = matched_def.and_then(|d| d.length);
+                            if matched_feats.length.is_some() && matched_feats.length != default_len
+                            {
+                                features.length = matched_feats.length;
                             }
-                            SegmentKind::Sound {
-                                id: def.id.clone(),
-                                class: def.class,
-                                features,
+                            let default_nasal = matched_def.and_then(|d| d.nasal);
+                            if matched_class == SoundClass::Vowel
+                                && matched_feats.nasal.is_some()
+                                && matched_feats.nasal != default_nasal
+                            {
+                                features.nasal = matched_feats.nasal;
                             }
                         }
-                    };
+                        SegmentKind::Sound {
+                            id: def.id.clone(),
+                            class: def.class,
+                            features,
+                        }
+                    }
+                };
                 out.push(Segment {
                     kind,
                     span: touched_span,
@@ -904,19 +915,29 @@ mod tests {
 
         for profile in alpha.phonology_profiles() {
             for rule in &profile.rule {
+                assert!(
+                    !rule.examples.is_empty(),
+                    "rule '{}' in '{}' must define at least one example",
+                    rule.id,
+                    profile.id
+                );
                 for example in &rule.examples {
-                    if let Some((lhs, rhs)) = example.split_once("->") {
-                        let input = lhs.trim();
-                        let expected = rhs.trim();
-                        let res = alpha.run_phonology(&profile.id, input, false).unwrap();
-                        let actual = format_segments(&res.segments, &lookup);
-                        assert_eq!(
-                            actual, expected,
-                            "example '{example}' in rule '{}' failed",
+                    let (lhs, rhs) = example.split_once("->").unwrap_or_else(|| {
+                        panic!(
+                            "malformed example '{example}' in rule '{}': expected 'input -> output'",
                             rule.id
-                        );
-                        checked += 1;
-                    }
+                        )
+                    });
+                    let input = lhs.trim();
+                    let expected = rhs.trim();
+                    let res = alpha.run_phonology(&profile.id, input, false).unwrap();
+                    let actual = format_segments(&res.segments, &lookup);
+                    assert_eq!(
+                        actual, expected,
+                        "example '{example}' in rule '{}' failed",
+                        rule.id
+                    );
+                    checked += 1;
                 }
             }
         }
@@ -1169,6 +1190,65 @@ mod tests {
         assert_eq!(format_segments(&out, &lookup), "a kʷ");
         assert_eq!(out[1].span, Span::new(1, 6));
         assert_eq!(trace[0].span, Span::new(1, 6));
+    }
+
+    #[test]
+    fn single_sound_replace_feature_carry_guards_class_and_default() {
+        let alpha = Alphabet::builtin();
+        let lookup = RuleLookup::phonology_only(alpha.sounds());
+
+        // 1. Cross-class replace (long vowel -> consonant) must NOT copy Long onto consonant.
+        let v_to_c = test_rule(
+            "test.v-to-c",
+            RuleStage::Phonology,
+            vec![sound_pat("i")],
+            RuleAction::Replace(SegmentReplacement::Sounds(vec!["j".to_owned()])),
+            RuleMode::Always,
+        );
+        let long_i = vec![Segment {
+            kind: SegmentKind::Sound {
+                id: "i".to_owned(),
+                class: SoundClass::Vowel,
+                features: FeatureSet {
+                    height: Some(crate::VowelHeight::High),
+                    backness: Some(crate::VowelBackness::Front),
+                    round: Some(YesNo::No),
+                    length: Some(SegmentLength::Long),
+                    nasal: Some(YesNo::No),
+                    ..Default::default()
+                },
+            },
+            span: Span::new(0, 2),
+        }];
+        let (out_c, _) = apply_rules(&[v_to_c], long_i, &lookup, &BTreeSet::new(), false).unwrap();
+        assert_eq!(format_segments(&out_c, &lookup), "j");
+        assert!(matches!(
+            &out_c[0].kind,
+            SegmentKind::Sound { features, .. } if features.length == Some(SegmentLength::Short)
+        ));
+
+        // 2. Short sound matching its inventory default replaced by a sound whose inventory
+        //    default is Long keeps the replacement sound's Long default.
+        let mut custom_sounds = alpha.sounds().to_vec();
+        let o_def = custom_sounds.iter_mut().find(|s| s.id == "o").unwrap();
+        o_def.length = Some(SegmentLength::Long);
+        let custom_lookup = RuleLookup::phonology_only(&custom_sounds);
+
+        let a_to_o = test_rule(
+            "test.a-to-long-default-o",
+            RuleStage::Phonology,
+            vec![sound_pat("a")],
+            RuleAction::Replace(SegmentReplacement::Sounds(vec!["o".to_owned()])),
+            RuleMode::Always,
+        );
+        let short_a = vec![make_sound_seg(alpha, "a", 0, 1)];
+        let (out_o, _) =
+            apply_rules(&[a_to_o], short_a, &custom_lookup, &BTreeSet::new(), false).unwrap();
+        assert!(matches!(
+            &out_o[0].kind,
+            SegmentKind::Sound { id, features, .. }
+                if id == "o" && features.length == Some(SegmentLength::Long)
+        ));
     }
 
     proptest! {
