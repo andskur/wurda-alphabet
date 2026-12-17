@@ -278,8 +278,8 @@ pub struct LetterVariantDef {
     pub region: Option<String>,
     /// Optional period description.
     pub period: Option<String>,
-    /// Optional cited source key.
-    pub source: Option<String>,
+    /// Cited source key.
+    pub source: String,
 }
 
 /// Letter entry inside a `scripts/*.toml` file.

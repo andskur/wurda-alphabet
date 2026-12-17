@@ -11,7 +11,7 @@ pub mod rulepack;
 #[cfg(feature = "authoring")]
 pub mod authoring;
 
-pub use alphabet::Alphabet;
+pub use alphabet::{Alphabet, BUILTIN_RULE_PACK};
 pub use error::{AlphabetError, Span};
 pub use model::{
     Basis, BasisDef, BasisKind, Boundary, DATA_FORMAT_VERSION, Direction, FeatureSet,
@@ -25,8 +25,8 @@ pub use model::{
     YesNo,
 };
 pub use rulepack::{
-    DecodedRulePack, MAX_ALTERNATIVES_LIMIT, MAX_CONTENT_VERSION_LEN, MAX_RULE_PACK_PAYLOAD_BYTES,
-    RULE_PACK_FORMAT_MAJOR, RULE_PACK_FORMAT_MINOR, RULE_PACK_MAGIC,
+    DecodedRulePack, MAX_ALTERNATIVES_LIMIT, MAX_ANY_OF_LEN, MAX_CONTENT_VERSION_LEN,
+    MAX_RULE_PACK_PAYLOAD_BYTES, RULE_PACK_FORMAT_MAJOR, RULE_PACK_FORMAT_MINOR, RULE_PACK_MAGIC,
 };
 
 /// Returns the crate version string.

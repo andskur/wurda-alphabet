@@ -38,8 +38,11 @@ pub const RULE_PACK_FORMAT_MINOR: u16 = 0;
 /// Maximum allowed byte length of `content_version`.
 pub const MAX_CONTENT_VERSION_LEN: usize = 64;
 
-/// Maximum permitted decoded payload size (8 MiB) to guard against DoS packs.
-pub const MAX_RULE_PACK_PAYLOAD_BYTES: usize = 8 * 1024 * 1024;
+/// Maximum permitted decoded payload size (1 MiB) to guard against DoS packs.
+pub const MAX_RULE_PACK_PAYLOAD_BYTES: usize = 1024 * 1024;
+
+/// Maximum number of alternative patterns allowed inside `any_of`.
+pub const MAX_ANY_OF_LEN: usize = 16;
 
 /// Maximum number of alternative renderings allowed by the specification.
 pub const MAX_ALTERNATIVES_LIMIT: u8 = 16;
@@ -547,13 +550,11 @@ pub(crate) fn validate_indexed_payload(
                     )?;
                     require_nfc(ch, file, &format!("letter[{l_idx}].variants[{v_idx}].char"))?;
                 }
-                if let Some(src) = &var.source
-                    && !sources.contains(src.as_str())
-                {
+                if !sources.contains(var.source.as_str()) {
                     return Err((
                         file.to_owned(),
                         format!("letter[{l_idx}].variants[{v_idx}].source"),
-                        format!("unknown source '{src}'"),
+                        format!("unknown source '{}'", var.source),
                     ));
                 }
             }
@@ -1019,6 +1020,16 @@ fn validate_pattern(
                 sounds,
                 letters,
             )?;
+            if spec.any_of.len() > MAX_ANY_OF_LEN {
+                return Err((
+                    file.to_owned(),
+                    format!("{path}.any_of"),
+                    format!(
+                        "any_of length {} exceeds limit {MAX_ANY_OF_LEN}",
+                        spec.any_of.len()
+                    ),
+                ));
+            }
             for (idx, sub) in spec.any_of.iter().enumerate() {
                 match sub {
                     FlatSegmentPattern::Boundary(Boundary::Word | Boundary::Element) => {}

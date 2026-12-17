@@ -10,7 +10,8 @@ use crate::model::{
 };
 use crate::rulepack::decode_rule_pack;
 
-const BUILTIN_RULE_PACK: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/builtin.wurda-rp"));
+/// Embedded compiled `WURDARP\0` rule pack bytes included at build time.
+pub const BUILTIN_RULE_PACK: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/builtin.wurda-rp"));
 
 static BUILTIN_ALPHABET: OnceLock<Alphabet> = OnceLock::new();
 

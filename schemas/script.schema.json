@@ -133,7 +133,7 @@
             "items": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["id"],
+              "required": ["id", "source"],
               "properties": {
                 "id": {
                   "type": "string",

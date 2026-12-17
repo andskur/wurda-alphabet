@@ -4,9 +4,10 @@ use std::time::Instant;
 
 use sha2::{Digest, Sha256};
 use wurda_alphabet::{
-    Alphabet, AlphabetError, BasisKind, Direction, MAX_RULE_PACK_PAYLOAD_BYTES,
-    RULE_PACK_FORMAT_MAJOR, RULE_PACK_MAGIC, RuleAction, RuleCheck, RulePackPayload, RuleStatus,
-    SegmentPattern, SegmentReplacement, Separator, Span,
+    Alphabet, AlphabetError, BUILTIN_RULE_PACK, BasisKind, Boundary, Direction, FlatSegmentPattern,
+    MAX_ANY_OF_LEN, MAX_RULE_PACK_PAYLOAD_BYTES, RULE_PACK_FORMAT_MAJOR, RULE_PACK_MAGIC,
+    RuleAction, RuleCheck, RulePackPayload, RuleStatus, SegmentPattern, SegmentPatternSpec,
+    SegmentReplacement, Separator, Span,
 };
 
 fn build_test_pack_bytes(content_version: &str, payload: &RulePackPayload) -> Vec<u8> {
@@ -26,14 +27,17 @@ fn build_test_pack_bytes(content_version: &str, payload: &RulePackPayload) -> Ve
 
 #[test]
 fn builtin_pack_loads_under_5ms_and_exposes_starter_metadata() {
+    // Measure actual rule pack decoding without touching the shared OnceLock cache.
     let start = Instant::now();
-    let alpha = Alphabet::builtin();
+    let decoded = Alphabet::from_rule_pack(BUILTIN_RULE_PACK).unwrap();
     let elapsed = start.elapsed();
     assert!(
         elapsed.as_millis() < 5,
-        "built-in rule pack took {elapsed:?}, expected under 5 ms"
+        "built-in rule pack decode took {elapsed:?}, expected under 5 ms"
     );
 
+    let alpha = Alphabet::builtin();
+    assert_eq!(&decoded, alpha);
     assert_eq!(alpha.rule_pack_version(), "2026.12.1");
     assert_eq!(alpha.format_version(), (RULE_PACK_FORMAT_MAJOR, 0));
 
@@ -157,7 +161,8 @@ fn invalid_rule_pack_headers_are_rejected_with_field_detail() {
     assert_eq!(date_err.code(), "rule_pack");
     assert!(date_err.to_string().contains("content_version"));
 
-    // Oversized payload_len is rejected before reading or decoding payload bytes.
+    // Oversized payload_len (> 1 MiB) is rejected before reading or decoding payload bytes.
+    assert_eq!(MAX_RULE_PACK_PAYLOAD_BYTES, 1_048_576);
     let ver = b"2026.12.1";
     let mut oversized = Vec::new();
     oversized.extend_from_slice(RULE_PACK_MAGIC);
@@ -278,21 +283,67 @@ fn runtime_from_rule_pack_rejects_broken_payloads_with_valid_sha256() {
     assert!(err.to_string().contains("separator[3].char"), "{err}");
 
     // 13. Status to_confirm requires check = pending.
-    let mut bad_check = base;
+    let mut bad_check = base.clone();
     bad_check.orthography[0].rule[0].status = RuleStatus::ToConfirm;
     bad_check.orthography[0].rule[0].check = RuleCheck::Confirmed;
     let err =
         Alphabet::from_rule_pack(&build_test_pack_bytes("2026.12.1", &bad_check)).unwrap_err();
     assert!(err.to_string().contains("rule[0].check"), "{err}");
+
+    // 14. Oversized any_of list (> MAX_ANY_OF_LEN = 16).
+    let mut bad_any_of = base.clone();
+    bad_any_of.orthography[0].rule[0].r#match[0] =
+        SegmentPattern::Spec(Box::new(SegmentPatternSpec {
+            any_of: vec![FlatSegmentPattern::Boundary(Boundary::Word); MAX_ANY_OF_LEN + 1],
+            ..Default::default()
+        }));
+    let err =
+        Alphabet::from_rule_pack(&build_test_pack_bytes("2026.12.1", &bad_any_of)).unwrap_err();
+    assert!(err.to_string().contains("any_of"), "{err}");
+
+    // 15. Script variant citing unknown source.
+    let mut bad_variant_src = base;
+    bad_variant_src.scripts[0].letter[1].variants[0].source = "missing-source".into();
+    let err = Alphabet::from_rule_pack(&build_test_pack_bytes("2026.12.1", &bad_variant_src))
+        .unwrap_err();
+    assert!(err.to_string().contains("variants[0].source"), "{err}");
 }
 
 #[test]
 fn deep_nesting_crafted_pack_fails_cleanly_without_stack_overflow() {
-    // Craft a ~77 KB payload resembling 5,000 nested pattern layers inside a valid
-    // WURDARP\0 envelope with matching SHA-256. Because SegmentPattern is statically
-    // bounded (any_of holds FlatSegmentPattern only), postcard decoding fails cleanly
-    // instead of overflowing the stack.
-    let crafted_payload = vec![0x01u8; 77 * 1024];
+    // Build a real RulePackPayload prefix and suffix around orthography[0].rule[0].match[0]
+    // by locating the exact boundary byte difference between Word and Element patterns.
+    let mut p_word = Alphabet::builtin().payload().clone();
+    p_word.orthography[0].rule[0].r#match = vec![SegmentPattern::Boundary(Boundary::Word)];
+    let mut p_elem = p_word.clone();
+    p_elem.orthography[0].rule[0].r#match = vec![SegmentPattern::Boundary(Boundary::Element)];
+
+    let bytes_word = postcard::to_stdvec(&p_word).unwrap();
+    let bytes_elem = postcard::to_stdvec(&p_elem).unwrap();
+    let diff_idx = bytes_word
+        .iter()
+        .zip(bytes_elem.iter())
+        .position(|(a, b)| a != b)
+        .expect("payloads must differ at match[0] boundary variant");
+    assert_eq!(bytes_word[diff_idx - 1], 0x00); // SegmentPattern::Boundary tag
+
+    let prefix = &bytes_word[..diff_idx - 1];
+    let suffix = &bytes_word[diff_idx + 1..];
+
+    // Construct 5,000 nested SegmentPattern::Spec { ..., any_of: [ ... ] } layers
+    // in the old recursive postcard encoding:
+    //   0x01 (SegmentPattern::Spec) + 13 zeros (12 empty Vecs + None same_as) + 0x01 (any_of len 1)
+    let mut crafted_payload = Vec::with_capacity(prefix.len() + 5_000 * 15 + 2 + suffix.len());
+    crafted_payload.extend_from_slice(prefix);
+    let layer = [
+        0x01u8, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01,
+    ];
+    for _ in 0..5_000 {
+        crafted_payload.extend_from_slice(&layer);
+    }
+    crafted_payload.extend_from_slice(&[0x00, 0x00]); // Leaf Boundary::Word
+    crafted_payload.extend_from_slice(suffix);
+
     let hash = Sha256::digest(&crafted_payload);
     let ver = b"2026.12.1";
     let mut pack = Vec::new();
@@ -594,6 +645,48 @@ status = "attested"
 check = "pending"
 sources = ["rundata"]
 "#,
+                "match",
+            ),
+            (
+                "script variant missing source",
+                FileKind::Script,
+                r#"
+format_version = 1
+id = "elder-futhark"
+name = "Elder Futhark"
+[[letter]]
+id = "elder.hagalaz"
+char = "ᚺ"
+translit = "h"
+sounds = ["x"]
+names = [{ name = "*hagalaz", language = "gem-pro", source = "wikipedia-elder-futhark" }]
+variants = [{ id = "elder.hagalaz.double-bar", char = "ᚻ", note = "Continental inscriptions" }]
+"#,
+                "source",
+            ),
+            (
+                "orthography any_of over 16 items rejected",
+                FileKind::Orthography,
+                r##"
+format_version = 1
+id = "elder-futhark.early"
+version = "1.0.0"
+script = "elder-futhark"
+period = { from = 150, to = 500 }
+[[rule]]
+id = "eld.test"
+stage = "cluster"
+note = "Note"
+match = [{ any_of = [
+  "#", "+", "#", "+", "#", "+", "#", "+",
+  "#", "+", "#", "+", "#", "+", "#", "+", "#"
+] }]
+action = "delete"
+mode = "default"
+status = "attested"
+check = "pending"
+sources = ["rundata"]
+"##,
                 "match",
             ),
             (
