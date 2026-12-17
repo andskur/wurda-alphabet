@@ -347,21 +347,6 @@ impl Alphabet {
         normaliser.normalise_and_segment(text)
     }
 
-    /// Segments canonical lowercase NFC text directly using `phonology_id` without normalisation.
-    pub(crate) fn segment_canonical_only(
-        &self,
-        phonology_id: &str,
-        text: &str,
-    ) -> Result<Vec<Segment>, AlphabetError> {
-        let normaliser = self
-            .phonology_normalisers
-            .get(phonology_id)
-            .ok_or_else(|| AlphabetError::RulePack {
-                detail: format!("unknown phonology profile '{phonology_id}'"),
-            })?;
-        normaliser.segment_canonical_only(text)
-    }
-
     /// Runs normalisation, segmentation, and ordered phonology rules for `phonology_id`.
     pub(crate) fn run_phonology(
         &self,

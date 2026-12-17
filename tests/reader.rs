@@ -12,7 +12,7 @@ use wurda_alphabet::{
 #[derive(Default)]
 struct MockLexicon {
     by_key: BTreeMap<String, Vec<LexiconHit>>,
-    known_entries: BTreeMap<(String, String), Vec<LexiconHit>>,
+    known_entries: BTreeMap<String, BTreeMap<String, Vec<LexiconHit>>>,
 }
 
 impl MockLexicon {
@@ -25,7 +25,9 @@ impl MockLexicon {
 
     fn insert_known(&mut self, language: &str, bare_text: &str, hit: LexiconHit) {
         self.known_entries
-            .entry((language.to_owned(), bare_text.nfc().collect()))
+            .entry(language.to_owned())
+            .or_default()
+            .entry(bare_text.nfc().collect())
             .or_default()
             .push(hit);
     }
@@ -37,11 +39,21 @@ impl Lexicon for MockLexicon {
     }
 
     fn known(&self, language: &str, candidates: &[&str]) -> Vec<LexiconHit> {
+        let Some(lang_map) = self.known_entries.get(language) else {
+            return Vec::new();
+        };
         let mut out = Vec::new();
         for cand in candidates {
-            let bare: String = cand.trim_start_matches('*').nfc().collect();
-            if let Some(hits) = self.known_entries.get(&(language.to_owned(), bare)) {
-                out.extend(hits.iter().cloned());
+            let trimmed = cand.trim_start_matches('*');
+            if trimmed.is_ascii() || unicode_normalization::is_nfc(trimmed) {
+                if let Some(hits) = lang_map.get(trimmed) {
+                    out.extend(hits.iter().cloned());
+                }
+            } else {
+                let bare: String = trimmed.nfc().collect();
+                if let Some(hits) = lang_map.get(&bare) {
+                    out.extend(hits.iter().cloned());
+                }
             }
         }
         out
@@ -315,6 +327,10 @@ fn every_inverted_orthography_and_phonology_rule_recovers_source_word_and_sounds
         ("ᚲᛚᚢᚲᚲᚹᛟᚾ", "klukkwōn"),
         ("ᚦᛁᚲᚲᚹᛟᚾ", "þikkwōn"),
         ("ᚹᛏᛏᛖᛏ", "wtntet"),
+        ("ᚨᛚᛚᚨ", "al+la"),
+        ("ᚨᚾᚾᚨ", "an+na"),
+        ("ᚨᛗᛗᚨ", "am+ma"),
+        ("ᚾᚾᚨᛁ", "n+nai"),
         // Variant double-bar hagalaz maps through base letter to canonical rune key and source.
         ("ᚻᛁᛚᛞᛁᛉ", "hildiz"),
     ];
@@ -446,6 +462,30 @@ fn every_inverted_orthography_and_phonology_rule_recovers_source_word_and_sounds
         .position(|c| c.text == "samdaz")
         .expect("samdaz present");
     assert!(sandaz_pos < samdaz_pos);
+
+    // `ᛇᛏᚲᚾᚷᚾᛒᛁᛒ` would require 3 simultaneous variant toggles (`eld.e2-eihwaz`, `eld.ng-split`,
+    // `eld.nasal-stop-written`), which `Alphabet::write` never emits (`<= 2` toggle bound). Even
+    // with a lexicon, `read` must never return candidates that fail to write back.
+    let mut three_lex = MockLexicon::default();
+    three_lex.insert_known(
+        "gem-pro",
+        "ē₂tkngnbib",
+        LexiconHit {
+            candidate: "*ē₂tkngnbib".to_owned(),
+            entry_id: "three-toggle".to_owned(),
+            detail: None,
+            kind: HitKind::Lemma,
+            weight: 100,
+        },
+    );
+    let three_read = read_default("ᛇᛏᚲᚾᚷᚾᛒᛁᛒ", Some(&three_lex));
+    for cand in &three_read.words[0].candidates {
+        assert!(
+            candidate_writes_back(alpha, &cand.text, "ᛇᛏᚲᚾᚷᚾᛒᛁᛒ"),
+            "candidate {:?} for 3-toggle input failed write-back",
+            cand.text
+        );
+    }
 
     // Multi-word input separated by script dividers splits cleanly.
     let phrase = read_default("ᛖᚲ᛬ᚺᛚᛖᚹᚨᚷᚨᛊᛏᛁᛉ", None);
@@ -641,18 +681,20 @@ fn unexpanded_known_hits_are_capped_and_scored_without_prior_zero_advantage() {
             let vowels_a = ["a", "ā"];
             for i in 0..80 {
                 let v = vowels_a[i % 2];
-                let d = if i / 2 % 2 == 0 { "tt" } else { "t" };
+                let t = if i / 2 % 2 == 0 { "tt" } else { "t" };
                 let l = if i / 4 % 2 == 0 { "ll" } else { "l" };
                 let b = if i / 8 % 2 == 0 { "bb" } else { "b" };
                 let n = if i / 16 % 2 == 0 { "nn" } else { "n" };
-                let end = if i / 32 == 0 { "a" } else { "ā" };
-                let form = format!("wīt{v}n{d}ah{l}ai{b}a{n}{end}");
+                let end = if i / 32 % 2 == 0 { "a" } else { "ā" };
+                let form = format!("wī{t}{v}ndah{l}ai{b}a{n}{end}");
+                // Place a high-weight hit past index 64 so sorting by weight before capping keeps it.
+                let w = if i == 75 { 95 } else { 90 };
                 hits.push(LexiconHit {
                     candidate: form,
                     entry_id: format!("extra-{i}"),
                     detail: None,
                     kind: HitKind::Form,
-                    weight: 90,
+                    weight: w,
                 });
             }
             hits
@@ -660,6 +702,7 @@ fn unexpanded_known_hits_are_capped_and_scored_without_prior_zero_advantage() {
     }
 
     let reading = read_default("ᚹᛁᛏᚨᚾᛞᚨᚺᛚᚨᛁᛒᚨᚾᚨ", Some(&ExtraHitLexicon));
+    assert!(reading.words[0].truncated);
     let cands = &reading.words[0].candidates;
     assert_eq!(cands[0].text, "witandahlaibana");
     let unexp = cands
@@ -668,17 +711,107 @@ fn unexpanded_known_hits_are_capped_and_scored_without_prior_zero_advantage() {
         .expect("unexpanded hit recovered");
     assert!(unexp.score < cands[0].score);
     assert!(!unexp.assumptions.is_empty());
+    // High-weight (200) hit at unsorted index 75 must survive the 64-hit cap ahead of weight 90.
+    assert!(
+        cands
+            .iter()
+            .any(|c| c.entry_id.as_deref() == Some("extra-75")),
+        "weight-200 unexpanded hit past index 64 should survive sorting before capping"
+    );
+}
+
+#[cfg(feature = "authoring")]
+#[test]
+fn profile_without_always_geminate_rule_reads_adjacent_identical_consonants() {
+    use wurda_alphabet::authoring::{AuthoringInputs, compile_rule_pack_from_inputs};
+
+    let mut phon_no_gem = include_str!("../data/phonology/gem-pro.wiktionary.toml").to_owned();
+    if let Some(pos) = phon_no_gem.find("[[rule]]\nid = \"gem.gemination\"") {
+        phon_no_gem.truncate(pos);
+    }
+    let ortho_raw = include_str!("../data/orthography/elder-futhark.early.toml");
+    let (head, tail) = ortho_raw.split_once("id = \"eld.geminate\"").unwrap();
+    let ortho_no_gem = format!(
+        "{head}id = \"eld.geminate\"{}",
+        tail.replacen("mode = \"always\"", "mode = \"variant\"", 1)
+    );
+    assert_ne!(ortho_no_gem, ortho_raw);
+    let inputs = AuthoringInputs {
+        sources: ("sources.toml", include_str!("../data/sources.toml")),
+        basis: ("basis.toml", include_str!("../data/basis.toml")),
+        sounds: ("sounds.toml", include_str!("../data/sounds.toml")),
+        scripts: &[(
+            "scripts/elder-futhark.toml",
+            include_str!("../data/scripts/elder-futhark.toml"),
+        )],
+        phonology: &[("phonology/gem-pro.wiktionary.toml", &phon_no_gem)],
+        orthography: &[("orthography/elder-futhark.early.toml", &ortho_no_gem)],
+        transliteration: &[(
+            "translit/elder-futhark.standard.toml",
+            include_str!("../data/translit/elder-futhark.standard.toml"),
+        )],
+        pairings: ("pairings.toml", include_str!("../data/pairings.toml")),
+    };
+    let bytes = compile_rule_pack_from_inputs("2026.12.5", &inputs).unwrap();
+    let custom = Alphabet::from_rule_pack(&bytes).unwrap();
+    let reading = custom
+        .read(
+            &ReadRequest::new("ᚨᛚᛚᚨ", Some("gem-pro.elder-futhark")),
+            None,
+        )
+        .unwrap();
+    assert!(
+        reading.words[0].candidates.iter().any(|c| c.text == "alla"),
+        "expected 'alla' without always-on geminate rule, got {:?}",
+        reading.words[0]
+            .candidates
+            .iter()
+            .map(|c| c.text.as_str())
+            .collect::<Vec<_>>()
+    );
 }
 
 #[test]
 fn maximal_input_bounds_work_and_marks_truncated() {
+    struct EmptyLexicon;
+    impl Lexicon for EmptyLexicon {
+        fn by_rune_key(&self, _key: &RuneKey) -> Vec<LexiconHit> {
+            Vec::new()
+        }
+
+        fn known(&self, _language: &str, _candidates: &[&str]) -> Vec<LexiconHit> {
+            Vec::new()
+        }
+    }
+
     let alpha = Alphabet::builtin();
-    let t_8 = std::time::Instant::now();
+    let mut pop_lex = MockLexicon::default();
+    pop_lex.insert_known(
+        "gem-pro",
+        "handubano",
+        LexiconHit {
+            candidate: "*handubano".to_owned(),
+            entry_id: "handubano".to_owned(),
+            detail: None,
+            kind: HitKind::Lemma,
+            weight: 100,
+        },
+    );
+
+    let t_8_none = std::time::Instant::now();
     let _ = read_default("ᚺᚨᚾᛞᚢᛒᚨᚾᛟ", None);
-    let elapsed_8 = t_8.elapsed();
+    let elapsed_8_none = t_8_none.elapsed();
+
+    let t_8_empty = std::time::Instant::now();
+    let _ = read_default("ᚺᚨᚾᛞᚢᛒᚨᚾᛟ", Some(&EmptyLexicon));
+    let elapsed_8_empty = t_8_empty.elapsed();
+
+    let t_8_pop = std::time::Instant::now();
+    let _ = read_default("ᚺᚨᚾᛞᚢᛒᚨᚾᛟ", Some(&pop_lex));
+    let elapsed_8_pop = t_8_pop.elapsed();
 
     let t_al = std::time::Instant::now();
-    let _ = read_default("ᚨᛚᚨᛗᚨᚾᛁᛉ", None);
+    let _ = read_default("ᚨᛚᚨᛗᚨᚾᛁᛉ", Some(&EmptyLexicon));
     let elapsed_al = t_al.elapsed();
 
     let max_word = "ᚺᚨᚾᛞᚢᛒᚨᚾ".repeat(8); // 64 runes
@@ -686,7 +819,7 @@ fn maximal_input_bounds_work_and_marks_truncated() {
     let single = alpha
         .read(
             &ReadRequest::new(&max_word, Some("gem-pro.elder-futhark")),
-            None,
+            Some(&EmptyLexicon),
         )
         .unwrap();
     let elapsed_64 = t_64.elapsed();
@@ -698,12 +831,12 @@ fn maximal_input_bounds_work_and_marks_truncated() {
     let reading = alpha
         .read(
             &ReadRequest::new(&max_input, Some("gem-pro.elder-futhark")),
-            None,
+            Some(&EmptyLexicon),
         )
         .unwrap();
     let elapsed_max = t_max.elapsed();
     eprintln!(
-        "reader timings: handubano={elapsed_8:?} alamaniz={elapsed_al:?} 64r={elapsed_64:?} 16x64r={elapsed_max:?}"
+        "reader timings: 8none={elapsed_8_none:?} 8empty={elapsed_8_empty:?} 8pop={elapsed_8_pop:?} alamaniz={elapsed_al:?} 64r={elapsed_64:?} 16x64r={elapsed_max:?}"
     );
     assert_eq!(reading.words.len(), 16);
     assert!(
@@ -768,22 +901,26 @@ fn real_extract_lemmas_round_trip_through_reader() {
             "gem-pro",
             &expected_norm,
             LexiconHit {
-                candidate: raw_word.to_owned(),
+                candidate: expected_norm.clone(),
                 entry_id: "extract".to_owned(),
                 detail: None,
                 kind: HitKind::Lemma,
                 weight: 100,
             },
         );
-        total_tested += 1;
-        let reading = read_default(&rendered.text, Some(&lex));
-        if reading.words.len() != 1
-            || !reading.words[0]
-                .candidates
-                .iter()
-                .any(|c| c.source == CandidateSource::Known)
-        {
-            missed.push((raw_word.to_owned(), rendered.text));
+        let mut forms = vec![rendered.text];
+        forms.extend(rendered.alternatives.into_iter().map(|a| a.text));
+        for form_runes in forms {
+            total_tested += 1;
+            let reading = read_default(&form_runes, Some(&lex));
+            if reading.words.len() != 1
+                || !reading.words[0]
+                    .candidates
+                    .iter()
+                    .any(|c| c.text == expected_norm && c.source == CandidateSource::Known)
+            {
+                missed.push((raw_word.to_owned(), form_runes));
+            }
         }
     }
 
