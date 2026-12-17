@@ -7,8 +7,10 @@ mod alphabet;
 pub mod error;
 pub mod model;
 mod phonology;
+mod reader;
 pub mod rulepack;
 mod rules;
+mod runekey;
 mod translit;
 mod writer;
 
@@ -28,11 +30,15 @@ pub use model::{
     SubstitutionRule, TranslitMapping, TranslitProfile, TranslitSeparator, UnicodeNorm,
     VowelBackness, VowelHeight, YesNo,
 };
+pub use reader::{
+    Candidate, CandidateSource, HitKind, Lexicon, LexiconHit, ReadRequest, Reading, WordReading,
+};
 pub use rulepack::{
     DecodedRulePack, MAX_ALTERNATIVES_LIMIT, MAX_ANY_OF_LEN, MAX_CONTENT_VERSION_LEN,
     MAX_RULE_PACK_PAYLOAD_BYTES, RULE_PACK_FORMAT_MAJOR, RULE_PACK_FORMAT_MINOR, RULE_PACK_MAGIC,
 };
 pub use rules::{Stage, TraceStep};
+pub use runekey::RuneKey;
 pub use writer::{
     Alternative, Glyph, PairingRef, Rendering, RuleToggle, Warning, WarningKind, WriteRequest,
 };

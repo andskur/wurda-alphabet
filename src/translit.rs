@@ -8,10 +8,24 @@ use unicode_normalization::{UnicodeNormalization, char::canonical_combining_clas
 use crate::error::{AlphabetError, Span};
 use crate::model::{Direction, ScriptFile, Separator, TranslitProfile};
 
+/// Resolved role of a single character in a script transliteration profile.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum ScriptCharTarget {
+    /// Primary or variant rune mapped to its base letter and standard Latin output.
+    Letter {
+        id: String,
+        primary_char: char,
+        output: String,
+    },
+    /// Word separator rune or accepted typed separator alias (`·`, `:`, `' '`).
+    Separator { output: String },
+}
+
 /// Precomputed bidirectional transliteration tables for a single script profile.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct ScriptTransliterator {
     rune_to_latin: BTreeMap<char, String>,
+    char_targets: BTreeMap<char, ScriptCharTarget>,
     strict_latin_to_rune: Vec<(String, char)>,
     lenient_latin_to_rune: Vec<(String, char)>,
 }
@@ -40,6 +54,7 @@ impl ScriptTransliterator {
         }
 
         let mut rune_to_latin = BTreeMap::new();
+        let mut char_targets = BTreeMap::new();
         let mut strict_latin_to_rune = Vec::new();
         let mut lenient_latin_to_rune = Vec::new();
 
@@ -55,10 +70,25 @@ impl ScriptTransliterator {
                 })?;
 
             rune_to_latin.insert(*primary, mapping.output.clone());
+            char_targets.insert(
+                *primary,
+                ScriptCharTarget::Letter {
+                    id: mapping.letter.clone(),
+                    primary_char: *primary,
+                    output: mapping.output.clone(),
+                },
+            );
             for v_ch in variant_chars {
                 rune_to_latin
                     .entry(*v_ch)
                     .or_insert_with(|| mapping.output.clone());
+                char_targets
+                    .entry(*v_ch)
+                    .or_insert_with(|| ScriptCharTarget::Letter {
+                        id: mapping.letter.clone(),
+                        primary_char: *primary,
+                        output: mapping.output.clone(),
+                    });
             }
 
             strict_latin_to_rune.push((mapping.output.clone(), *primary));
@@ -76,6 +106,12 @@ impl ScriptTransliterator {
                 ),
             })?;
             rune_to_latin.insert(sep_ch, sep.output.clone());
+            char_targets.insert(
+                sep_ch,
+                ScriptCharTarget::Separator {
+                    output: sep.output.clone(),
+                },
+            );
             strict_latin_to_rune.push((sep.output.clone(), sep_ch));
             lenient_latin_to_rune.push((sep.output.clone(), sep_ch));
             for accepted in &sep.accepted {
@@ -92,10 +128,21 @@ impl ScriptTransliterator {
                 rune_to_latin
                     .entry(alias)
                     .or_insert_with(|| alias_str.to_owned());
+                char_targets
+                    .entry(alias)
+                    .or_insert_with(|| ScriptCharTarget::Separator {
+                        output: alias_str.to_owned(),
+                    });
             }
         }
 
         rune_to_latin.insert(' ', " ".to_owned());
+        char_targets.insert(
+            ' ',
+            ScriptCharTarget::Separator {
+                output: " ".to_owned(),
+            },
+        );
         strict_latin_to_rune.push((" ".to_owned(), ' '));
         lenient_latin_to_rune.push((" ".to_owned(), ' '));
 
@@ -104,9 +151,15 @@ impl ScriptTransliterator {
 
         Ok(Self {
             rune_to_latin,
+            char_targets,
             strict_latin_to_rune,
             lenient_latin_to_rune,
         })
+    }
+
+    /// Resolves a single runic or separator character to its letter/separator metadata.
+    pub(crate) fn char_target(&self, ch: char) -> Option<&ScriptCharTarget> {
+        self.char_targets.get(&ch)
     }
 
     /// Converts Unicode runes (and script separators) into standard Latin transliteration.
