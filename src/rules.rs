@@ -11,7 +11,7 @@ use crate::model::{
 
 /// Processing stage recorded in a rule trace entry.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) enum Stage {
+pub enum Stage {
     /// Input normalisation and substitution stage.
     Normalise,
     /// Phonological assimilation and gemination stage.
@@ -64,12 +64,18 @@ pub(crate) struct Segment {
 
 /// Single step in the deterministic rewrite trace.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct TraceStep {
+pub struct TraceStep {
+    /// Pipeline stage in which the transformation occurred.
     pub stage: Stage,
+    /// Identifier of the rule or normalisation step that fired.
     pub rule: String,
+    /// Plain-English explanation of the rule or step.
     pub note: String,
+    /// Formatted segment or input text before the transformation.
     pub before: String,
+    /// Formatted segment or replacement text after the transformation.
     pub after: String,
+    /// Byte span in the caller's original input text.
     pub span: Span,
 }
 
@@ -89,7 +95,6 @@ impl<'a> RuleLookup<'a> {
     }
 
     /// Builds lookup tables for orthography rules targeting `script`.
-    #[allow(dead_code)]
     pub(crate) fn with_script(sounds: &'a [SoundDef], script: &'a ScriptFile) -> Self {
         let mut sound_to_letter: BTreeMap<&'a str, &'a str> = BTreeMap::new();
         // Prefer non-disputed letters in file order; keep disputed fallback only if needed.
@@ -371,7 +376,6 @@ pub(crate) fn apply_rules(
 }
 
 /// Ensures no unmapped `Sound` segments remain after all orthography rules complete.
-#[allow(dead_code)]
 pub(crate) fn ensure_all_mapped(
     profile_id: &str,
     segments: &[Segment],

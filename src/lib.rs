@@ -10,6 +10,7 @@ mod phonology;
 pub mod rulepack;
 mod rules;
 mod translit;
+mod writer;
 
 #[cfg(feature = "authoring")]
 pub mod authoring;
@@ -30,6 +31,10 @@ pub use model::{
 pub use rulepack::{
     DecodedRulePack, MAX_ALTERNATIVES_LIMIT, MAX_ANY_OF_LEN, MAX_CONTENT_VERSION_LEN,
     MAX_RULE_PACK_PAYLOAD_BYTES, RULE_PACK_FORMAT_MAJOR, RULE_PACK_FORMAT_MINOR, RULE_PACK_MAGIC,
+};
+pub use rules::{Stage, TraceStep};
+pub use writer::{
+    Alternative, Glyph, PairingRef, Rendering, RuleToggle, Warning, WarningKind, WriteRequest,
 };
 
 /// Returns the crate version string.
