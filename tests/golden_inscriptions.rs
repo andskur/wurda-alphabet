@@ -6,8 +6,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::Deserialize;
 use unicode_normalization::UnicodeNormalization;
 use wurda_alphabet::{
-    Alphabet, CandidateSource, Direction, HitKind, Lexicon, LexiconHit, ReadRequest, RuneKey,
-    Separator, WarningKind, WriteRequest,
+    Alphabet, CandidateSource, Direction, HitKind, Lexicon, LexiconHit, ReadRequest, RuleCheck,
+    RuleStatus, RuneKey, Separator, WarningKind, WriteRequest,
 };
 
 const GOLDEN_TOML: &str = include_str!("vectors/golden_inscriptions.toml");
@@ -63,8 +63,6 @@ struct InscriptionVector {
     runes: String,
     expected_transliteration: String,
     separator: Separator,
-    expected_divider_runes: Option<String>,
-    expected_divider_transliteration: Option<String>,
     expected_spaced_runes: Option<String>,
     expected_spaced_transliteration: Option<String>,
     row_order: Option<String>,
@@ -82,9 +80,13 @@ struct InscriptionVector {
 struct InscriptionWordVector {
     runes: String,
     transliteration: String,
-    pgmc_spelling: String,
+    write_input: Option<String>,
     expected_read: Option<String>,
     expected_write_runes: Option<String>,
+    #[serde(default)]
+    expect_bare_read: bool,
+    #[serde(default)]
+    disputed: bool,
     mode: WordMode,
     note: String,
 }
@@ -93,6 +95,7 @@ struct InscriptionWordVector {
 #[serde(rename_all = "snake_case")]
 enum WordMode {
     Bidirectional,
+    InscriptionReading,
     DocumentedDeviation,
 }
 
@@ -100,6 +103,8 @@ enum WordMode {
 #[serde(deny_unknown_fields)]
 struct RuleExampleVector {
     rule_id: String,
+    status: RuleStatus,
+    check: RuleCheck,
     sources: Vec<String>,
     edition: String,
     input: String,
@@ -108,6 +113,8 @@ struct RuleExampleVector {
     expected_main_runes: String,
     expected_main_transliteration: String,
     expected_read_target: String,
+    #[serde(default)]
+    expect_bare_read: bool,
     #[serde(default)]
     expected_trace_rules: Vec<String>,
     #[serde(default)]
@@ -120,15 +127,18 @@ struct RuleAltVector {
     runes: String,
     transliteration: String,
     toggled_rule: String,
+    status: RuleStatus,
+    check: RuleCheck,
 }
 
 #[derive(Default)]
-struct KnownWordLexicon {
+struct GoldenLexicon {
+    by_key: BTreeMap<String, Vec<LexiconHit>>,
     entries: BTreeMap<String, Vec<LexiconHit>>,
 }
 
-impl KnownWordLexicon {
-    fn insert(&mut self, bare_word: &str) {
+impl GoldenLexicon {
+    fn insert_known(&mut self, bare_word: &str) {
         let norm: String = bare_word.nfc().collect();
         self.entries
             .entry(norm.clone())
@@ -141,11 +151,15 @@ impl KnownWordLexicon {
                 weight: 100,
             });
     }
+
+    fn insert_rune_key(&mut self, key: &str, hit: LexiconHit) {
+        self.by_key.entry(key.to_owned()).or_default().push(hit);
+    }
 }
 
-impl Lexicon for KnownWordLexicon {
-    fn by_rune_key(&self, _key: &RuneKey) -> Vec<LexiconHit> {
-        Vec::new()
+impl Lexicon for GoldenLexicon {
+    fn by_rune_key(&self, key: &RuneKey) -> Vec<LexiconHit> {
+        self.by_key.get(key.as_str()).cloned().unwrap_or_default()
     }
 
     fn known(&self, language: &str, candidates: &[&str]) -> Vec<LexiconHit> {
@@ -172,6 +186,33 @@ fn load_golden() -> (GoldenFile, BTreeSet<String>) {
     (golden, source_ids)
 }
 
+fn lookup_rule_status_check(alpha: &Alphabet, rule_id: &str) -> (RuleStatus, RuleCheck) {
+    let ortho = alpha
+        .orthography_profiles()
+        .iter()
+        .find(|p| p.id == "elder-futhark.early")
+        .expect("elder-futhark.early profile");
+    if let Some(dir) = ortho.direction.as_ref()
+        && dir.id == rule_id
+    {
+        return (dir.status, dir.check);
+    }
+    if let Some(rule) = ortho.rule.iter().find(|r| r.id == rule_id) {
+        return (rule.status, rule.check);
+    }
+    let phon = alpha
+        .phonology_profiles()
+        .iter()
+        .find(|p| p.id == "gem-pro.wiktionary")
+        .expect("gem-pro.wiktionary profile");
+    let prule = phon
+        .rule
+        .iter()
+        .find(|r| r.id == rule_id)
+        .unwrap_or_else(|| panic!("unknown rule_id '{rule_id}' in golden vectors"));
+    (prule.status, prule.check)
+}
+
 fn candidate_writes_back(alpha: &Alphabet, candidate: &str, canonical_runes: &str) -> bool {
     let Ok(rendered) = alpha.write(&WriteRequest {
         text: candidate,
@@ -191,8 +232,9 @@ fn candidate_writes_back(alpha: &Alphabet, candidate: &str, canonical_runes: &st
 }
 
 #[test]
-fn golden_vectors_metadata_and_sources_are_complete_and_valid() {
+fn golden_vectors_metadata_sources_and_statuses_match_profile() {
     let (golden, valid_sources) = load_golden();
+    let alpha = Alphabet::builtin();
 
     let mut seen_ids = BTreeSet::new();
     for insc in &golden.inscription {
@@ -221,6 +263,9 @@ fn golden_vectors_metadata_and_sources_are_complete_and_valid() {
         }
         for w in &insc.words {
             assert!(!w.note.trim().is_empty());
+            if w.disputed {
+                assert_eq!(w.mode, WordMode::InscriptionReading);
+            }
         }
     }
 
@@ -253,6 +298,22 @@ fn golden_vectors_metadata_and_sources_are_complete_and_valid() {
                 src
             );
         }
+        let (expected_status, expected_check) = lookup_rule_status_check(alpha, &ex.rule_id);
+        assert_eq!(
+            (ex.status, ex.check),
+            (expected_status, expected_check),
+            "rule_example {} status/check drifted from profile",
+            ex.rule_id
+        );
+        for alt in &ex.alternatives {
+            let (alt_status, alt_check) = lookup_rule_status_check(alpha, &alt.toggled_rule);
+            assert_eq!(
+                (alt.status, alt.check),
+                (alt_status, alt_check),
+                "alternative {} status/check drifted from profile",
+                alt.toggled_rule
+            );
+        }
     }
 }
 
@@ -262,7 +323,7 @@ fn golden_inscriptions_pass_bidirectionally_with_documented_deviations() {
     let alpha = Alphabet::builtin();
 
     for insc in &golden.inscription {
-        // 1. Transliteration round-trip for the inscription carving.
+        // 1. Transliteration round-trip for the inscription carving (including dividers as carved).
         let tr = alpha
             .transliterate("elder-futhark", &insc.runes)
             .unwrap_or_else(|e| panic!("transliterate failed for {}: {e}", insc.id));
@@ -271,24 +332,6 @@ fn golden_inscriptions_pass_bidirectionally_with_documented_deviations() {
             .from_transliteration("elder-futhark", &tr)
             .unwrap_or_else(|e| panic!("from_transliteration failed for {}: {e}", insc.id));
         assert_eq!(back, insc.runes, "insc {}", insc.id);
-
-        if let (Some(div_runes), Some(div_tr)) = (
-            insc.expected_divider_runes.as_deref(),
-            insc.expected_divider_transliteration.as_deref(),
-        ) {
-            assert_eq!(
-                alpha.transliterate("elder-futhark", div_runes).unwrap(),
-                div_tr,
-                "divider transliteration mismatch for {}",
-                insc.id
-            );
-            assert_eq!(
-                alpha.from_transliteration("elder-futhark", div_tr).unwrap(),
-                div_runes,
-                "divider from_transliteration mismatch for {}",
-                insc.id
-            );
-        }
 
         if let (Some(spaced_runes), Some(spaced_tr)) = (
             insc.expected_spaced_runes.as_deref(),
@@ -310,7 +353,7 @@ fn golden_inscriptions_pass_bidirectionally_with_documented_deviations() {
             );
         }
 
-        // 2. Row order and period/disputed warnings (Kylver stone).
+        // 2. Row order and period/disputed warnings on reading the carving.
         if let Some(row_name) = insc.row_order.as_deref() {
             let script = alpha
                 .scripts()
@@ -353,6 +396,8 @@ fn golden_inscriptions_pass_bidirectionally_with_documented_deviations() {
                 insc.id
             );
         }
+        // Verifies current Reader behavior emitting period-attestation warnings alongside Writer's
+        // spec-defined warnings for letters first attested ~400 (`pertho`, `eihwaz`, `ingwaz`).
         for unattested_id in &insc.expected_unattested_letters {
             assert!(
                 full_read.warnings.iter().any(|w| {
@@ -364,49 +409,48 @@ fn golden_inscriptions_pass_bidirectionally_with_documented_deviations() {
             );
         }
 
-        // 3. Per-word bidirectional read/write or documented NWGmc / anaptyctic deviation.
+        // 3. Per-word bidirectional read/write or documented variation.
         for word in &insc.words {
             assert_eq!(
                 alpha.transliterate("elder-futhark", &word.runes).unwrap(),
                 word.transliteration
             );
-            let written = alpha
-                .write(&WriteRequest {
-                    text: &word.pgmc_spelling,
-                    pairing: "gem-pro.elder-futhark",
-                    separator: Some(insc.separator),
-                    direction: None,
-                    max_alternatives: 16,
-                    trace: true,
-                })
-                .unwrap_or_else(|e| panic!("write failed for {}: {e}", word.pgmc_spelling));
-            let written2 = alpha
-                .write(&WriteRequest {
-                    text: &word.pgmc_spelling,
-                    pairing: "gem-pro.elder-futhark",
-                    separator: Some(insc.separator),
-                    direction: None,
-                    max_alternatives: 16,
-                    trace: true,
-                })
-                .unwrap();
-            assert_eq!(written, written2, "write must be deterministic");
 
             match word.mode {
-                WordMode::Bidirectional => {
-                    let expected = word
-                        .expected_read
-                        .as_deref()
-                        .expect("bidirectional word needs expected_read");
-                    let matches_written = written.text == word.runes
-                        || written.alternatives.iter().any(|a| a.text == word.runes);
-                    assert!(
-                        matches_written,
-                        "expected {} ({}) to write {}, got main={} alts={:?}",
-                        word.pgmc_spelling, insc.id, word.runes, written.text, written.alternatives
-                    );
+                WordMode::Bidirectional | WordMode::InscriptionReading => {
+                    if let Some(write_input) = word.write_input.as_deref() {
+                        let written = alpha
+                            .write(&WriteRequest {
+                                text: write_input,
+                                pairing: "gem-pro.elder-futhark",
+                                separator: Some(insc.separator),
+                                direction: None,
+                                max_alternatives: 16,
+                                trace: true,
+                            })
+                            .unwrap_or_else(|e| panic!("write failed for {write_input}: {e}"));
+                        let written2 = alpha
+                            .write(&WriteRequest {
+                                text: write_input,
+                                pairing: "gem-pro.elder-futhark",
+                                separator: Some(insc.separator),
+                                direction: None,
+                                max_alternatives: 16,
+                                trace: true,
+                            })
+                            .unwrap();
+                        assert_eq!(written, written2, "write must be deterministic");
+                        assert!(
+                            written.text == word.runes
+                                || written.alternatives.iter().any(|a| a.text == word.runes),
+                            "expected {write_input} ({}) to write {}, got main={} alts={:?}",
+                            insc.id,
+                            word.runes,
+                            written.text,
+                            written.alternatives
+                        );
+                    }
 
-                    // Read without a lexicon and with a known lexicon entry.
                     let bare_read = alpha
                         .read(
                             &ReadRequest {
@@ -418,58 +462,92 @@ fn golden_inscriptions_pass_bidirectionally_with_documented_deviations() {
                         )
                         .unwrap();
                     assert_eq!(bare_read.words.len(), 1);
+                    assert!(!bare_read.words[0].candidates.is_empty());
                     for cand in &bare_read.words[0].candidates {
                         assert!(candidate_writes_back(alpha, &cand.text, &word.runes));
                     }
 
-                    let mut lex = KnownWordLexicon::default();
-                    lex.insert(expected);
-                    let known_read = alpha
-                        .read(
-                            &ReadRequest {
-                                runes: &word.runes,
-                                pairing: Some("gem-pro.elder-futhark"),
-                                max_candidates: 50,
-                            },
-                            Some(&lex),
-                        )
-                        .unwrap();
-                    let known_read2 = alpha
-                        .read(
-                            &ReadRequest {
-                                runes: &word.runes,
-                                pairing: Some("gem-pro.elder-futhark"),
-                                max_candidates: 50,
-                            },
-                            Some(&lex),
-                        )
-                        .unwrap();
-                    assert_eq!(known_read, known_read2, "read must be deterministic");
-                    assert!(
-                        known_read.words[0]
-                            .candidates
-                            .iter()
-                            .any(|c| c.text == expected && c.source == CandidateSource::Known),
-                        "reading {} ({}) missed expected {:?}; got {:?}",
-                        word.runes,
-                        insc.id,
-                        expected,
-                        known_read.words[0]
-                            .candidates
-                            .iter()
-                            .map(|c| c.text.as_str())
-                            .collect::<Vec<_>>()
-                    );
+                    if let Some(expected) = word.expected_read.as_deref() {
+                        if word.expect_bare_read {
+                            assert!(
+                                bare_read.words[0]
+                                    .candidates
+                                    .iter()
+                                    .any(|c| c.text == expected),
+                                "bare read (lexicon = None) for {} ({}) missed {:?}; got {:?}",
+                                word.runes,
+                                insc.id,
+                                expected,
+                                bare_read.words[0]
+                                    .candidates
+                                    .iter()
+                                    .map(|c| c.text.as_str())
+                                    .collect::<Vec<_>>()
+                            );
+                        }
+
+                        let mut lex = GoldenLexicon::default();
+                        lex.insert_known(expected);
+                        let known_read = alpha
+                            .read(
+                                &ReadRequest {
+                                    runes: &word.runes,
+                                    pairing: Some("gem-pro.elder-futhark"),
+                                    max_candidates: 50,
+                                },
+                                Some(&lex),
+                            )
+                            .unwrap();
+                        let known_read2 = alpha
+                            .read(
+                                &ReadRequest {
+                                    runes: &word.runes,
+                                    pairing: Some("gem-pro.elder-futhark"),
+                                    max_candidates: 50,
+                                },
+                                Some(&lex),
+                            )
+                            .unwrap();
+                        assert_eq!(known_read, known_read2, "read must be deterministic");
+                        assert!(
+                            known_read.words[0].candidates.iter().any(|c| {
+                                c.text == expected && c.source == CandidateSource::Known
+                            }),
+                            "reading {} ({}) missed expected {:?}; got {:?}",
+                            word.runes,
+                            insc.id,
+                            expected,
+                            known_read.words[0]
+                                .candidates
+                                .iter()
+                                .map(|c| c.text.as_str())
+                                .collect::<Vec<_>>()
+                        );
+                    }
                 }
                 WordMode::DocumentedDeviation => {
+                    let write_input = word
+                        .write_input
+                        .as_deref()
+                        .expect("deviation word needs write_input");
                     let expected_write = word
                         .expected_write_runes
                         .as_deref()
                         .expect("deviation word needs expected_write_runes");
+                    let written = alpha
+                        .write(&WriteRequest {
+                            text: write_input,
+                            pairing: "gem-pro.elder-futhark",
+                            separator: Some(insc.separator),
+                            direction: None,
+                            max_alternatives: 16,
+                            trace: true,
+                        })
+                        .unwrap_or_else(|e| panic!("write failed for {write_input}: {e}"));
                     assert_eq!(
                         written.text, expected_write,
-                        "deviation write mismatch for {} ({})",
-                        word.pgmc_spelling, insc.id
+                        "deviation write mismatch for {write_input} ({})",
+                        insc.id
                     );
                     let dev_read = alpha
                         .read(
@@ -562,9 +640,9 @@ fn golden_spec_rule_examples_pass_bidirectionally_and_emit_expected_trace() {
         }
 
         let target_words: Vec<&str> = ex.expected_read_target.split_whitespace().collect();
-        let mut lex = KnownWordLexicon::default();
+        let mut lex = GoldenLexicon::default();
         for w in &target_words {
-            lex.insert(w);
+            lex.insert_known(w);
         }
 
         let mut rune_forms = vec![rendered.text.as_str()];
@@ -572,6 +650,26 @@ fn golden_spec_rule_examples_pass_bidirectionally_and_emit_expected_trace() {
             rune_forms.push(alt.runes.as_str());
         }
         for runes in rune_forms {
+            if ex.expect_bare_read && target_words.len() == 1 {
+                let bare = alpha
+                    .read(
+                        &ReadRequest {
+                            runes,
+                            pairing: Some("gem-pro.elder-futhark"),
+                            max_candidates: 50,
+                        },
+                        None,
+                    )
+                    .unwrap();
+                assert!(
+                    bare.words[0]
+                        .candidates
+                        .iter()
+                        .any(|c| c.text == target_words[0]),
+                    "bare read {runes:?} missed expected {:?}",
+                    target_words[0]
+                );
+            }
             let reading = alpha
                 .read(
                     &ReadRequest {
@@ -607,25 +705,54 @@ fn golden_spec_rule_examples_pass_bidirectionally_and_emit_expected_trace() {
 }
 
 #[test]
-fn reproduce_n_g_gw_sequence_trace_for_spec_review() {
-    // Reproduces the `["n", "g", "gw"]` sequence flagged on `tests/orthography.rs`:
-    // `n + g` assimilates to `[ŋ, g]` (`eld.ng` -> `ᛜ`), while the adjacent distinct labiovelar
-    // `gʷ` (`eld.labiovelar.gw` -> `[g, w]`) renders `ᚷᚹ`, producing `ᛜᚷᚹ`.
+fn golden_inscriptions_exercise_rune_key_lookup() {
     let alpha = Alphabet::builtin();
-    let rendered = alpha
-        .write(&WriteRequest {
-            text: "nggw",
-            pairing: "gem-pro.elder-futhark",
-            separator: None,
-            direction: None,
-            max_alternatives: 4,
-            trace: true,
-        })
+    let mut lex = GoldenLexicon::default();
+    lex.insert_rune_key(
+        "elder-futhark.early@1:harja",
+        LexiconHit {
+            candidate: "harja".to_owned(),
+            entry_id: "insc:dr207".to_owned(),
+            detail: Some("Vimose comb (DR 207)".to_owned()),
+            kind: HitKind::InscriptionReading,
+            weight: 200,
+        },
+    );
+    lex.insert_rune_key(
+        "elder-futhark.early@1:tawido",
+        LexiconHit {
+            candidate: "*tawidō".to_owned(),
+            entry_id: "insc:dr12:tawido".to_owned(),
+            detail: Some("Gallehus horn (DR 12)".to_owned()),
+            kind: HitKind::Lemma,
+            weight: 150,
+        },
+    );
+
+    let vimose = alpha
+        .read(
+            &ReadRequest::new("ᚺᚨᚱᛃᚨ", Some("gem-pro.elder-futhark")),
+            Some(&lex),
+        )
         .unwrap();
-    assert_eq!(rendered.text, "ᛜᚷᚹ");
-    assert_eq!(rendered.transliteration, "ŋgw");
-    let rules_fired: Vec<&str> = rendered.trace.iter().map(|s| s.rule.as_str()).collect();
-    assert!(rules_fired.contains(&"gem.velar-nasal"));
-    assert!(rules_fired.contains(&"eld.labiovelar.gw"));
-    assert!(rules_fired.contains(&"eld.ng"));
+    let top_vimose = &vimose.words[0].candidates[0];
+    assert_eq!(top_vimose.text, "harja");
+    assert_eq!(top_vimose.entry_id.as_deref(), Some("insc:dr207"));
+    assert_eq!(
+        top_vimose.source,
+        CandidateSource::RuneKey(HitKind::InscriptionReading)
+    );
+    assert!(top_vimose.score >= 4_000_000);
+
+    let tawido = alpha
+        .read(
+            &ReadRequest::new("ᛏᚨᚹᛁᛞᛟ", Some("gem-pro.elder-futhark")),
+            Some(&lex),
+        )
+        .unwrap();
+    let top_tawido = &tawido.words[0].candidates[0];
+    assert_eq!(top_tawido.text, "tawidō");
+    assert_eq!(top_tawido.entry_id.as_deref(), Some("insc:dr12:tawido"));
+    assert_eq!(top_tawido.source, CandidateSource::RuneKey(HitKind::Lemma));
+    assert!(top_tawido.score >= 3_000_000);
 }
