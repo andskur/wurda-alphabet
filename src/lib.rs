@@ -6,6 +6,7 @@
 mod alphabet;
 pub mod error;
 pub mod model;
+mod phonology;
 pub mod rulepack;
 mod translit;
 

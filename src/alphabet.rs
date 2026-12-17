@@ -8,6 +8,7 @@ use crate::model::{
     Basis, BasisDef, OrthographyProfile, PairingInfo, PhonologyProfile, ProfileRef,
     RulePackPayload, ScriptFile, ScriptInfo, SoundDef, SourceDef, TranslitProfile,
 };
+use crate::phonology::{PhonologyNormaliser, SegmentedInput};
 use crate::rulepack::decode_rule_pack;
 use crate::translit::ScriptTransliterator;
 
@@ -25,6 +26,7 @@ pub struct Alphabet {
     payload: RulePackPayload,
     scripts: Vec<ScriptInfo>,
     pairings: Vec<PairingInfo>,
+    phonology_normalisers: BTreeMap<String, PhonologyNormaliser>,
     transliterators: BTreeMap<String, ScriptTransliterator>,
 }
 
@@ -137,6 +139,14 @@ impl Alphabet {
         let scripts_by_id: BTreeMap<&str, &ScriptFile> =
             payload.scripts.iter().map(|s| (s.id.as_str(), s)).collect();
 
+        let mut phonology_normalisers = BTreeMap::new();
+        for phon in &payload.phonology {
+            phonology_normalisers.insert(
+                phon.id.clone(),
+                PhonologyNormaliser::from_profile(&payload.sounds, phon)?,
+            );
+        }
+
         let mut transliterators = BTreeMap::new();
         for tr in &payload.transliteration {
             let script_file =
@@ -161,6 +171,7 @@ impl Alphabet {
             payload,
             scripts,
             pairings,
+            phonology_normalisers,
             transliterators,
         })
     }
@@ -272,5 +283,21 @@ impl Alphabet {
                     id: script.to_owned(),
                 })?;
         transliterator.decode_latin_lenient(latin)
+    }
+
+    /// Normalises caller text and segments it into sound/boundary units using `phonology_id`.
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub(crate) fn normalise_and_segment(
+        &self,
+        phonology_id: &str,
+        text: &str,
+    ) -> Result<SegmentedInput, AlphabetError> {
+        let normaliser = self
+            .phonology_normalisers
+            .get(phonology_id)
+            .ok_or_else(|| AlphabetError::RulePack {
+                detail: format!("unknown phonology profile '{phonology_id}'"),
+            })?;
+        normaliser.normalise_and_segment(text)
     }
 }
