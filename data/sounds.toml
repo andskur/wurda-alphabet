@@ -80,6 +80,7 @@ class = "consonant"
 place = "labial"
 manner = "stop"
 voice = "no"
+length = "short"
 sources = ["ipa-handbook-1999"]
 
 [[sound]]
@@ -89,6 +90,7 @@ class = "consonant"
 place = "alveolar"
 manner = "stop"
 voice = "no"
+length = "short"
 sources = ["ipa-handbook-1999"]
 
 [[sound]]
@@ -98,6 +100,7 @@ class = "consonant"
 place = "velar"
 manner = "stop"
 voice = "no"
+length = "short"
 sources = ["ipa-handbook-1999"]
 
 [[sound]]
@@ -107,6 +110,7 @@ class = "consonant"
 place = "labial"
 manner = "stop"
 voice = "yes"
+length = "short"
 note = "fricative values β, ð, ɣ are not separate sounds, because no script in scope tells them apart"
 sources = ["ipa-handbook-1999"]
 
@@ -117,6 +121,7 @@ class = "consonant"
 place = "alveolar"
 manner = "stop"
 voice = "yes"
+length = "short"
 note = "fricative values β, ð, ɣ are not separate sounds, because no script in scope tells them apart"
 sources = ["ipa-handbook-1999"]
 
@@ -127,6 +132,7 @@ class = "consonant"
 place = "velar"
 manner = "stop"
 voice = "yes"
+length = "short"
 note = "fricative values β, ð, ɣ are not separate sounds, because no script in scope tells them apart"
 sources = ["ipa-handbook-1999"]
 
@@ -137,6 +143,7 @@ class = "consonant"
 place = "labiovelar"
 manner = "stop"
 voice = "no"
+length = "short"
 note = "kw in the notation"
 sources = ["ipa-handbook-1999"]
 
@@ -147,6 +154,7 @@ class = "consonant"
 place = "labiovelar"
 manner = "stop"
 voice = "yes"
+length = "short"
 note = "gw in the notation"
 sources = ["ipa-handbook-1999"]
 
@@ -157,6 +165,7 @@ class = "consonant"
 place = "labial"
 manner = "fricative"
 voice = "no"
+length = "short"
 sources = ["ipa-handbook-1999"]
 
 [[sound]]
@@ -166,6 +175,7 @@ class = "consonant"
 place = "dental"
 manner = "fricative"
 voice = "no"
+length = "short"
 note = "þ in the notation"
 sources = ["ipa-handbook-1999"]
 
@@ -176,6 +186,7 @@ class = "consonant"
 place = "velar"
 manner = "fricative"
 voice = "no"
+length = "short"
 note = "h in the notation"
 sources = ["ipa-handbook-1999"]
 
@@ -186,6 +197,7 @@ class = "consonant"
 place = "labiovelar"
 manner = "fricative"
 voice = "no"
+length = "short"
 note = "hw in the notation"
 sources = ["ipa-handbook-1999"]
 
@@ -196,6 +208,7 @@ class = "consonant"
 place = "alveolar"
 manner = "fricative"
 voice = "no"
+length = "short"
 sources = ["ipa-handbook-1999"]
 
 [[sound]]
@@ -205,6 +218,7 @@ class = "consonant"
 place = "alveolar"
 manner = "fricative"
 voice = "yes"
+length = "short"
 sources = ["ipa-handbook-1999"]
 
 [[sound]]
@@ -214,6 +228,7 @@ class = "consonant"
 place = "labial"
 manner = "nasal"
 voice = "yes"
+length = "short"
 sources = ["ipa-handbook-1999"]
 
 [[sound]]
@@ -223,6 +238,7 @@ class = "consonant"
 place = "alveolar"
 manner = "nasal"
 voice = "yes"
+length = "short"
 sources = ["ipa-handbook-1999"]
 
 [[sound]]
@@ -232,6 +248,7 @@ class = "consonant"
 place = "velar"
 manner = "nasal"
 voice = "yes"
+length = "short"
 note = "n before a velar, made by a phonology rule"
 sources = ["ipa-handbook-1999"]
 
@@ -242,6 +259,7 @@ class = "consonant"
 place = "alveolar"
 manner = "lateral"
 voice = "yes"
+length = "short"
 sources = ["ipa-handbook-1999"]
 
 [[sound]]
@@ -251,6 +269,7 @@ class = "consonant"
 place = "alveolar"
 manner = "rhotic"
 voice = "yes"
+length = "short"
 sources = ["ipa-handbook-1999"]
 
 [[sound]]
@@ -260,6 +279,7 @@ class = "consonant"
 place = "palatal"
 manner = "approximant"
 voice = "yes"
+length = "short"
 sources = ["ipa-handbook-1999"]
 
 [[sound]]
@@ -269,4 +289,5 @@ class = "consonant"
 place = "labiovelar"
 manner = "approximant"
 voice = "yes"
+length = "short"
 sources = ["ipa-handbook-1999"]

@@ -1,6 +1,8 @@
 # Elder Futhark script definition (24 runes across 3 aettir).
 # Names, sound values, and uncertainty marks follow docs/spec.md (Wikipedia overview
-# pending handbook check against Barnes 2012 and Antonsen 1975).
+# and Unicode Runic block pending handbook check against Barnes 2012 and Antonsen 1975).
+# Non-Proto-Germanic tradition names and earliest attestation dates for the remaining 21
+# runes await the handbook check.
 
 format_version = 1
 id = "elder-futhark"
@@ -84,6 +86,7 @@ translit = "f"
 sounds = ["f"]
 aett = 1
 names = [{ name = "*fehu", language = "gem-pro", source = "wikipedia-elder-futhark" }]
+sources = ["wikipedia-elder-futhark", "unicode-runic"]
 
 [[letter]]
 id = "elder.uruz"
@@ -92,6 +95,7 @@ translit = "u"
 sounds = ["u"]
 aett = 1
 names = [{ name = "*ūruz", language = "gem-pro", source = "wikipedia-elder-futhark", uncertain = true }]
+sources = ["wikipedia-elder-futhark", "unicode-runic"]
 
 [[letter]]
 id = "elder.thurisaz"
@@ -100,6 +104,7 @@ translit = "þ"
 sounds = ["θ"]
 aett = 1
 names = [{ name = "*þurisaz", language = "gem-pro", source = "wikipedia-elder-futhark", uncertain = true }]
+sources = ["wikipedia-elder-futhark", "unicode-runic"]
 
 [[letter]]
 id = "elder.ansuz"
@@ -108,6 +113,7 @@ translit = "a"
 sounds = ["a"]
 aett = 1
 names = [{ name = "*ansuz", language = "gem-pro", source = "wikipedia-elder-futhark" }]
+sources = ["wikipedia-elder-futhark", "unicode-runic"]
 
 [[letter]]
 id = "elder.raido"
@@ -116,6 +122,7 @@ translit = "r"
 sounds = ["r"]
 aett = 1
 names = [{ name = "*raidō", language = "gem-pro", source = "wikipedia-elder-futhark" }]
+sources = ["wikipedia-elder-futhark", "unicode-runic"]
 
 [[letter]]
 id = "elder.kaunan"
@@ -124,6 +131,7 @@ translit = "k"
 sounds = ["k"]
 aett = 1
 names = [{ name = "*kauną", language = "gem-pro", source = "wikipedia-elder-futhark", uncertain = true }]
+sources = ["wikipedia-elder-futhark", "unicode-runic"]
 
 [[letter]]
 id = "elder.gebo"
@@ -132,6 +140,7 @@ translit = "g"
 sounds = ["g"]
 aett = 1
 names = [{ name = "*gebō", language = "gem-pro", source = "wikipedia-elder-futhark" }]
+sources = ["wikipedia-elder-futhark", "unicode-runic"]
 
 [[letter]]
 id = "elder.wunjo"
@@ -140,6 +149,7 @@ translit = "w"
 sounds = ["w"]
 aett = 1
 names = [{ name = "*wunjō", language = "gem-pro", source = "wikipedia-elder-futhark" }]
+sources = ["wikipedia-elder-futhark", "unicode-runic"]
 
 # Aett 2
 
@@ -150,7 +160,8 @@ translit = "h"
 sounds = ["x"]
 aett = 2
 names = [{ name = "*hagalaz", language = "gem-pro", source = "wikipedia-elder-futhark" }]
-variants = [{ id = "elder.hagalaz.double-bar", char = "ᚻ", note = "Continental inscriptions", description = "Double-bar hagalaz; Scandinavian inscriptions have the single-bar ᚺ", region = "Continental", source = "wikipedia-haglaz" }]
+sources = ["wikipedia-elder-futhark", "unicode-runic"]
+variants = [{ id = "elder.hagalaz.double-bar", char = "ᚻ", description = "Double-bar hagalaz; Scandinavian inscriptions have the single-bar ᚺ", region = "Continental", source = "wikipedia-haglaz" }]
 
 [[letter]]
 id = "elder.naudiz"
@@ -159,6 +170,7 @@ translit = "n"
 sounds = ["n"]
 aett = 2
 names = [{ name = "*naudiz", language = "gem-pro", source = "wikipedia-elder-futhark" }]
+sources = ["wikipedia-elder-futhark", "unicode-runic"]
 
 [[letter]]
 id = "elder.isaz"
@@ -167,6 +179,7 @@ translit = "i"
 sounds = ["i"]
 aett = 2
 names = [{ name = "*īsaz", language = "gem-pro", source = "wikipedia-elder-futhark" }]
+sources = ["wikipedia-elder-futhark", "unicode-runic"]
 
 [[letter]]
 id = "elder.jera"
@@ -175,7 +188,9 @@ translit = "j"
 sounds = ["j"]
 aett = 2
 names = [{ name = "*jēra-", language = "gem-pro", source = "wikipedia-elder-futhark" }]
+sources = ["wikipedia-elder-futhark", "unicode-runic"]
 
+# First attestation ~400 per docs/spec.md (wikipedia-elder-futhark); remaining 21 runes await handbook check.
 [[letter]]
 id = "elder.eihwaz"
 char = "ᛇ"
@@ -188,7 +203,9 @@ names = [
   { name = "*ī(h)waz", language = "gem-pro", source = "wikipedia-eihwaz", uncertain = true },
   { name = "*ē₂haz", language = "gem-pro", source = "wikipedia-eihwaz", uncertain = true },
 ]
+sources = ["wikipedia-elder-futhark", "wikipedia-eihwaz", "unicode-runic"]
 
+# First attestation ~400 per docs/spec.md (wikipedia-elder-futhark).
 [[letter]]
 id = "elder.pertho"
 char = "ᛈ"
@@ -197,6 +214,7 @@ sounds = ["p"]
 aett = 2
 first_attested = 400
 names = [{ name = "*perþō", language = "gem-pro", source = "wikipedia-elder-futhark", uncertain = true }]
+sources = ["wikipedia-elder-futhark", "unicode-runic"]
 
 [[letter]]
 id = "elder.algiz"
@@ -206,6 +224,7 @@ accepted_translit = ["R"]
 sounds = ["z"]
 aett = 2
 names = [{ name = "*algiz", language = "gem-pro", source = "wikipedia-elder-futhark", uncertain = true }]
+sources = ["wikipedia-elder-futhark", "unicode-runic"]
 
 [[letter]]
 id = "elder.sowilo"
@@ -214,6 +233,7 @@ translit = "s"
 sounds = ["s"]
 aett = 2
 names = [{ name = "*sōwilō", language = "gem-pro", source = "wikipedia-elder-futhark" }]
+sources = ["wikipedia-elder-futhark", "unicode-runic"]
 
 # Aett 3
 
@@ -224,6 +244,7 @@ translit = "t"
 sounds = ["t"]
 aett = 3
 names = [{ name = "*tīwaz", language = "gem-pro", source = "wikipedia-elder-futhark" }]
+sources = ["wikipedia-elder-futhark", "unicode-runic"]
 
 [[letter]]
 id = "elder.berkanan"
@@ -232,6 +253,7 @@ translit = "b"
 sounds = ["b"]
 aett = 3
 names = [{ name = "*berkanan", language = "gem-pro", source = "wikipedia-elder-futhark" }]
+sources = ["wikipedia-elder-futhark", "unicode-runic"]
 
 [[letter]]
 id = "elder.ehwaz"
@@ -240,6 +262,7 @@ translit = "e"
 sounds = ["e", "ɛ"]
 aett = 3
 names = [{ name = "*ehwaz", language = "gem-pro", source = "wikipedia-elder-futhark" }]
+sources = ["wikipedia-elder-futhark", "unicode-runic"]
 variants = [{ id = "elder.ehwaz.pi", description = "Pi-shaped e usual before the 5th century (no Unicode code point)", period = "before 5th century", source = "wikipedia-elder-futhark" }]
 
 [[letter]]
@@ -249,6 +272,7 @@ translit = "m"
 sounds = ["m"]
 aett = 3
 names = [{ name = "*mannaz", language = "gem-pro", source = "wikipedia-elder-futhark" }]
+sources = ["wikipedia-elder-futhark", "unicode-runic"]
 
 [[letter]]
 id = "elder.laguz"
@@ -257,7 +281,9 @@ translit = "l"
 sounds = ["l"]
 aett = 3
 names = [{ name = "*laguz", language = "gem-pro", source = "wikipedia-elder-futhark", uncertain = true }]
+sources = ["wikipedia-elder-futhark", "unicode-runic"]
 
+# First attestation ~400 per docs/spec.md (wikipedia-elder-futhark).
 [[letter]]
 id = "elder.ingwaz"
 char = "ᛜ"
@@ -267,6 +293,7 @@ sounds = ["ŋ"]
 aett = 3
 first_attested = 400
 names = [{ name = "*ingwaz", language = "gem-pro", source = "wikipedia-elder-futhark" }]
+sources = ["wikipedia-elder-futhark", "unicode-runic"]
 
 [[letter]]
 id = "elder.othala"
@@ -275,6 +302,7 @@ translit = "o"
 sounds = ["o"]
 aett = 3
 names = [{ name = "*ōþala-", language = "gem-pro", source = "wikipedia-elder-futhark" }]
+sources = ["wikipedia-elder-futhark", "unicode-runic"]
 
 [[letter]]
 id = "elder.dagaz"
@@ -283,3 +311,4 @@ translit = "d"
 sounds = ["d"]
 aett = 3
 names = [{ name = "*dagaz", language = "gem-pro", source = "wikipedia-elder-futhark" }]
+sources = ["wikipedia-elder-futhark", "unicode-runic"]

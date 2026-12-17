@@ -59,7 +59,7 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "translit", "sounds", "names"],
+        "required": ["id", "translit", "sounds", "names", "sources"],
         "properties": {
           "id": {
             "type": "string",
@@ -126,6 +126,14 @@
                   "type": "boolean"
                 }
               }
+            }
+          },
+          "sources": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9._-]*$"
             }
           },
           "variants": {

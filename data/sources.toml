@@ -37,7 +37,9 @@ id = "kj"
 title = "Die Runeninschriften im älteren Futhark"
 authors = ["Wolfgang Krause", "Herbert Jankuhn"]
 year = 1966
-reference = "Wolfgang Krause and Herbert Jankuhn, Die Runeninschriften im älteren Futhark, 1966"
+publisher = "Vandenhoeck & Ruprecht, Göttingen"
+reference = "Wolfgang Krause and Herbert Jankuhn, Die Runeninschriften im älteren Futhark, Vandenhoeck & Ruprecht, Göttingen, 1966"
+note = "Series: Abhandlungen der Akademie der Wissenschaften in Göttingen"
 
 [[source]]
 id = "wikipedia-elder-futhark"

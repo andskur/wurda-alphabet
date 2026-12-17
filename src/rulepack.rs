@@ -536,6 +536,22 @@ pub(crate) fn validate_indexed_payload(
                     ));
                 }
             }
+            if letter.sources.is_empty() {
+                return Err((
+                    file.to_owned(),
+                    format!("letter[{l_idx}].sources"),
+                    "letter must cite at least one source".to_owned(),
+                ));
+            }
+            for (s_idx, src) in letter.sources.iter().enumerate() {
+                if !sources.contains(src.as_str()) {
+                    return Err((
+                        file.to_owned(),
+                        format!("letter[{l_idx}].sources[{s_idx}]"),
+                        format!("unknown source '{src}'"),
+                    ));
+                }
+            }
             for (v_idx, var) in letter.variants.iter().enumerate() {
                 require_non_empty(
                     &var.id,

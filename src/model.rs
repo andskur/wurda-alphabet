@@ -305,6 +305,8 @@ pub struct LetterDef {
     pub first_attested: Option<i32>,
     /// Known or reconstructed letter names with sources.
     pub names: Vec<LetterNameDef>,
+    /// Cited source keys backing the letter's code point, transliteration, ætt, sounds, and attestation.
+    pub sources: Vec<String>,
     /// Variant glyph shapes.
     #[serde(default)]
     pub variants: Vec<LetterVariantDef>,
