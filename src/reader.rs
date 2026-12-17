@@ -154,7 +154,9 @@ pub struct WordReading {
     pub rune_key: RuneKey,
     /// Ranked candidate spellings for this word, capped at `ReadRequest::max_candidates`.
     pub candidates: Vec<Candidate>,
-    /// Whether candidate expansion or ranking truncated the full candidate set.
+    /// Whether candidate expansion, verification, unexpanded hit capping, or `max_candidates`
+    /// skipped at least one unexplored candidate or search subtree. Can be `true` even when
+    /// `candidates` is empty if the per-word node or write-back budget was reached.
     pub truncated: bool,
 }
 
@@ -249,7 +251,7 @@ pub(crate) fn read(
     let (full_tr, parsed_words) = parse_runic_words(req.runes, script, transliterator)?;
     let warnings = collect_read_warnings(&parsed_words, Some(ortho));
     let major = ortho.version.split('.').next().unwrap_or("1");
-    let inverter = Inverter::new(alphabet, script, alphabet.sounds(), phon, ortho);
+    let inverter = Inverter::new(alphabet, script, alphabet.sounds(), phon, ortho)?;
 
     let expansion_cap = usize::from(req.max_candidates).saturating_mul(2).max(80);
     let write_cap = MAX_WRITE_BACK_CHECKS_PER_WORD;
@@ -490,6 +492,7 @@ struct PositionChoice<'a> {
     assumptions: Vec<String>,
     first_consonant_sound: Option<&'a str>,
     last_consonant_sound: Option<&'a str>,
+    last_consonant_doubled: bool,
     starts_with_omitted_nasal: bool,
     starts_with_velar_stop: bool,
 }
@@ -501,6 +504,7 @@ struct SlotOption<'a> {
     assumptions: Vec<String>,
     first_cons: Option<&'a str>,
     last_cons: Option<&'a str>,
+    last_cons_doubled: bool,
     omitted_nasal: bool,
 }
 
@@ -510,6 +514,7 @@ struct ChoiceMeta<'a> {
     assumptions: Vec<String>,
     first_cons: Option<&'a str>,
     last_cons: Option<&'a str>,
+    last_cons_doubled: bool,
     starts_with_omitted_nasal: bool,
     starts_with_velar_stop: bool,
 }
@@ -549,11 +554,11 @@ impl<'a> Inverter<'a> {
         all_sounds: &'a [SoundDef],
         phon: &'a PhonologyProfile,
         ortho: &'a OrthographyProfile,
-    ) -> Self {
+    ) -> Result<Self, AlphabetError> {
         let sounds_by_id: BTreeMap<&str, &SoundDef> =
             all_sounds.iter().map(|s| (s.id.as_str(), s)).collect();
         let lookup = RuleLookup::with_script(all_sounds, script);
-        let fast = FastEngine::new(all_sounds, phon, ortho, script);
+        let fast = FastEngine::new(all_sounds, phon, ortho, script)?;
         let letter_chars: BTreeMap<&str, &str> = script
             .letter
             .iter()
@@ -636,17 +641,22 @@ impl<'a> Inverter<'a> {
 
         let mut velar_assimilation = None;
         for phon_r in &phon.rule {
-            if phon_r.mode == RuleMode::Always
+            if matches!(phon_r.mode, RuleMode::Always | RuleMode::Default)
                 && phon_r.r#match.len() == 1
                 && let RuleAction::Replace(SegmentReplacement::Sounds(target)) = &phon_r.action
                 && target.len() == 1
                 && let Some(SegmentPattern::Spec(m_spec)) = phon_r.r#match.first()
                 && m_spec.sound.len() == 1
                 && let Some(SegmentPattern::Spec(r_spec)) = phon_r.right.first()
-                && r_spec
+                && (r_spec
                     .place
                     .iter()
                     .any(|p| matches!(p, Place::Velar | Place::Labiovelar))
+                    || r_spec.sound.iter().any(|sid| {
+                        sounds_by_id.get(sid.as_str()).is_some_and(|s| {
+                            matches!(s.place, Some(Place::Velar | Place::Labiovelar))
+                        })
+                    }))
             {
                 let src_sid = m_spec.sound[0].as_str();
                 let tgt_sid = target[0].as_str();
@@ -665,7 +675,7 @@ impl<'a> Inverter<'a> {
             }
         }
 
-        Self {
+        Ok(Self {
             alphabet,
             sounds_by_id,
             all_sounds,
@@ -683,7 +693,7 @@ impl<'a> Inverter<'a> {
             ortho_has_always_geminate,
             velar_assimilation,
             element_boundary_notation,
-        }
+        })
     }
 
     fn toggled_ids_from_disabled(&self, disabled_rules: &BTreeSet<&'a str>) -> BTreeSet<&'a str> {
@@ -982,6 +992,7 @@ impl<'a> Inverter<'a> {
                 budget,
                 budget,
                 None,
+                false,
                 letters,
                 canonical_runes,
                 toggled_mask,
@@ -1050,7 +1061,7 @@ impl<'a> Inverter<'a> {
                     (def_rule.r#match.first(), def_rule.right.first())
             {
                 let has_explicit_written = letters.windows(2).any(|pair| {
-                    self.letter_matches_non_velar_stop_pair(pair[0], pair[1], pat_m, pat_r)
+                    self.letter_matches_written_nasal_stop_pair(pair[0], pair[1], pat_m, pat_r)
                 });
                 if has_explicit_written {
                     disabled.insert(def_id);
@@ -1120,27 +1131,38 @@ impl<'a> Inverter<'a> {
         out
     }
 
-    fn letter_matches_non_velar_stop_pair(
+    fn letter_matches_written_nasal_stop_pair(
         &self,
         left: &LetterDef,
         right: &LetterDef,
         pat_m: &SegmentPattern,
         pat_r: &SegmentPattern,
     ) -> bool {
-        let left_ok = left.sounds.iter().any(|sid| {
-            self.sounds_by_id.get(sid.as_str()).is_some_and(|sdef| {
-                let seg = segment_from_sound_def(sdef);
-                matches_pattern(pat_m, &seg, &[])
-            })
-        });
-        let right_ok = right.sounds.iter().any(|sid| {
+        let velar_src = self.velar_assimilation.map(|(src, _, _)| src);
+        let right_has_non_velar_match = right.sounds.iter().any(|sid| {
             self.sounds_by_id.get(sid.as_str()).is_some_and(|sdef| {
                 let seg = segment_from_sound_def(sdef);
                 matches_pattern(pat_r, &seg, &[])
                     && !matches!(sdef.place, Some(Place::Velar | Place::Labiovelar))
             })
         });
-        left_ok && right_ok
+        let right_has_velar_match = right.sounds.iter().any(|sid| {
+            self.sounds_by_id.get(sid.as_str()).is_some_and(|sdef| {
+                let seg = segment_from_sound_def(sdef);
+                matches_pattern(pat_r, &seg, &[])
+                    && matches!(sdef.place, Some(Place::Velar | Place::Labiovelar))
+            })
+        });
+        left.sounds.iter().any(|sid| {
+            self.sounds_by_id.get(sid.as_str()).is_some_and(|sdef| {
+                let seg = segment_from_sound_def(sdef);
+                if !matches_pattern(pat_m, &seg, &[]) {
+                    return false;
+                }
+                right_has_non_velar_match
+                    || (right_has_velar_match && velar_src != Some(sdef.id.as_str()))
+            })
+        })
     }
 
     fn has_velar_sound(&self, letter: &LetterDef) -> bool {
@@ -1158,6 +1180,7 @@ impl<'a> Inverter<'a> {
         total_budget: usize,
         rem_budget: usize,
         prev_last_cons: Option<&str>,
+        prev_last_doubled: bool,
         letters: &[&'a LetterDef],
         canonical_runes: &str,
         toggled_mask: &[bool],
@@ -1178,30 +1201,17 @@ impl<'a> Inverter<'a> {
         buf_a: &mut Vec<FastSeg>,
         buf_b: &mut Vec<FastSeg>,
     ) {
-        let verify_done = ordered.len() >= expansion_cap || *write_checks_left == 0;
-        if verify_done {
-            *truncated = true;
-            if probes.len() >= probe_cap || *probe_nodes_left == 0 {
-                return;
-            }
-            *probe_nodes_left -= 1;
-        } else {
-            if *nodes_left == 0 {
-                *truncated = true;
-                return;
-            }
-            *nodes_left -= 1;
-        }
-
         if rem_budget < min_cost_suffix[pos] {
             return;
         }
 
         if pos == choices_by_pos.len() {
             if rem_budget == 0 && !leaf_cache.contains_key(cur_text.as_str()) {
+                let verify_done = ordered.len() >= expansion_cap || *write_checks_left == 0;
                 if !verify_done {
                     *write_checks_left -= 1;
                     let ok = self.fast.writes_back(
+                        self.alphabet,
                         cur_text,
                         toggled_mask,
                         canonical_runes,
@@ -1222,19 +1232,32 @@ impl<'a> Inverter<'a> {
                             prior_cost: total_budget,
                             assumptions: deduped,
                         });
-                        if ordered.len() >= expansion_cap {
-                            *truncated = true;
-                        }
-                    } else if *write_checks_left == 0 {
-                        *truncated = true;
                     }
-                } else if probes.len() < probe_cap {
-                    let text = cur_text.clone();
-                    leaf_cache.insert(text.clone(), false);
-                    probes.push(text);
+                } else {
+                    *truncated = true;
+                    if probes.len() < probe_cap {
+                        let text = cur_text.clone();
+                        leaf_cache.insert(text.clone(), false);
+                        probes.push(text);
+                    }
                 }
             }
             return;
+        }
+
+        let verify_done = ordered.len() >= expansion_cap || *write_checks_left == 0;
+        if verify_done {
+            *truncated = true;
+            if probes.len() >= probe_cap || *probe_nodes_left == 0 {
+                return;
+            }
+            *probe_nodes_left -= 1;
+        } else {
+            if *nodes_left == 0 {
+                *truncated = true;
+                return;
+            }
+            *nodes_left -= 1;
         }
 
         let geminate_collapse_always =
@@ -1254,6 +1277,7 @@ impl<'a> Inverter<'a> {
             }
             // Profile-derived O(1) prefix pruning for transitions that active rules always collapse.
             if geminate_collapse_always
+                && !prev_last_doubled
                 && prev_last_cons.is_some()
                 && prev_last_cons == choice.first_consonant_sound
             {
@@ -1286,6 +1310,7 @@ impl<'a> Inverter<'a> {
                 total_budget,
                 next_rem,
                 choice.last_consonant_sound,
+                choice.last_consonant_doubled,
                 letters,
                 canonical_runes,
                 toggled_mask,
@@ -1444,13 +1469,19 @@ impl<'a> Inverter<'a> {
                 assumptions: Vec::new(),
                 first_cons: None,
                 last_cons: None,
+                last_cons_doubled: false,
                 omitted_nasal: false,
             }];
+            let slot_allow_direct_double = if consume_len > 1 {
+                pos > 0
+            } else {
+                allow_direct_double
+            };
             for (slot_idx, base_seg) in seq.iter().enumerate() {
                 let slot_opts = self.expand_sound_slot(
                     base_seg,
                     &slot_right[slot_idx],
-                    allow_direct_double && slot_idx == 0,
+                    slot_allow_direct_double && slot_idx == 0,
                     post_cons_double_penalty,
                     allow_nasal_before && slot_idx == 0,
                     prev_is_vowel && slot_idx == 0,
@@ -1494,12 +1525,18 @@ impl<'a> Inverter<'a> {
                             assumptions: combined_assumps,
                             first_cons,
                             last_cons: opt.last_cons,
+                            last_cons_doubled: opt.last_cons_doubled,
                             omitted_nasal,
                         });
                     }
                 }
                 expanded_seqs = next_expanded;
             }
+
+            let same_digraph_as_prev = consume_len > 1
+                && pos >= consume_len
+                && (0..consume_len)
+                    .all(|k| letters[pos - consume_len + k].id == letters[pos + k].id);
 
             for item in expanded_seqs {
                 let starts_with_velar_stop = first_is_velar_stop && !item.omitted_nasal;
@@ -1514,6 +1551,7 @@ impl<'a> Inverter<'a> {
                                 assumptions: item.assumptions.clone(),
                                 first_cons: item.first_cons,
                                 last_cons: item.last_cons,
+                                last_cons_doubled: item.last_cons_doubled,
                                 starts_with_omitted_nasal: item.omitted_nasal,
                                 starts_with_velar_stop,
                             },
@@ -1521,7 +1559,7 @@ impl<'a> Inverter<'a> {
                     }
                 }
                 if geminate_collapse_always
-                    && same_as_prev
+                    && (same_as_prev || same_digraph_as_prev)
                     && !item.omitted_nasal
                     && item.first_cons.is_some()
                     && let Some(elem_not) = self.element_boundary_notation
@@ -1541,6 +1579,7 @@ impl<'a> Inverter<'a> {
                                     assumptions: item.assumptions,
                                     first_cons: None,
                                     last_cons: item.last_cons,
+                                    last_cons_doubled: item.last_cons_doubled,
                                     starts_with_omitted_nasal: false,
                                     starts_with_velar_stop: false,
                                 },
@@ -1560,6 +1599,7 @@ impl<'a> Inverter<'a> {
                 assumptions: meta.assumptions,
                 first_consonant_sound: meta.first_cons,
                 last_consonant_sound: meta.last_cons,
+                last_consonant_doubled: meta.last_cons_doubled,
                 starts_with_omitted_nasal: meta.starts_with_omitted_nasal,
                 starts_with_velar_stop: meta.starts_with_velar_stop,
             })
@@ -1593,6 +1633,7 @@ impl<'a> Inverter<'a> {
                           assumps: Vec<String>,
                           first_cons: Option<&'a str>,
                           last_cons: Option<&'a str>,
+                          last_cons_doubled: bool,
                           omitted: bool| match results.get(&notation) {
             Some(prev) if prev.cost <= step_cost => {}
             _ => {
@@ -1604,6 +1645,7 @@ impl<'a> Inverter<'a> {
                         assumptions: assumps,
                         first_cons,
                         last_cons,
+                        last_cons_doubled,
                         omitted_nasal: omitted,
                     },
                 );
@@ -1655,14 +1697,22 @@ impl<'a> Inverter<'a> {
                     } else {
                         0
                     };
-                record(notation.to_owned(), step_cost, assumps, None, None, false);
+                record(
+                    notation.to_owned(),
+                    step_cost,
+                    assumps,
+                    None,
+                    None,
+                    false,
+                    false,
+                );
             }
         } else {
             let gem_ortho = self.consonant_geminate_rule();
             let gem_phon = self.phonology_gemination_rule();
             let has_gem_rules = gem_ortho.is_some() && gem_phon.is_some();
 
-            let mut stem_variants: Vec<(String, usize, Vec<String>, &'a str)> = Vec::new();
+            let mut stem_variants: Vec<(String, usize, Vec<String>, &'a str, bool)> = Vec::new();
             let mut push_stem = |not_str: &str,
                                  base_cost: usize,
                                  base_assumps: Vec<String>,
@@ -1678,6 +1728,7 @@ impl<'a> Inverter<'a> {
                     prop_cost + base_cost,
                     base_assumps.clone(),
                     sound_id,
+                    false,
                 ));
                 if allow_dbl && has_gem_rules {
                     let mut doubled = String::with_capacity(not_str.len() * 2);
@@ -1696,6 +1747,7 @@ impl<'a> Inverter<'a> {
                         prop_cost + base_cost + 1 + post_cons_double_penalty,
                         a,
                         sound_id,
+                        true,
                     ));
                 }
             };
@@ -1727,13 +1779,14 @@ impl<'a> Inverter<'a> {
                 Vec::new()
             };
 
-            for (stem, stem_cost, stem_assumps, stem_sid) in stem_variants {
+            for (stem, stem_cost, stem_assumps, stem_sid, stem_doubled) in stem_variants {
                 record(
                     stem.clone(),
                     stem_cost,
                     stem_assumps.clone(),
                     Some(stem_sid),
                     Some(stem_sid),
+                    stem_doubled,
                     false,
                 );
                 for (nasal_sid, del_rule_id, place_penalty) in &omitted_nasals {
@@ -1756,6 +1809,7 @@ impl<'a> Inverter<'a> {
                             a,
                             Some(*nasal_sid),
                             Some(stem_sid),
+                            stem_doubled,
                             true,
                         );
                     }
@@ -2483,8 +2537,11 @@ struct FastRule {
 }
 
 struct FastEngine<'a> {
+    phon_id: &'a str,
+    normalise_subs: Vec<(&'a str, Option<&'a str>)>,
     seg_tokens: Vec<FastSegToken>,
     by_first_byte: [Vec<usize>; 256],
+    sound_to_idx: BTreeMap<&'a str, u16>,
     sound_defaults: Vec<(SoundClass, FastFeatures)>,
     sound_to_letter: Vec<Option<u16>>,
     letter_char_bytes: Vec<Option<&'a [u8]>>,
@@ -2498,24 +2555,29 @@ impl<'a> FastEngine<'a> {
         phon: &'a PhonologyProfile,
         ortho: &'a OrthographyProfile,
         script: &'a ScriptFile,
-    ) -> Self {
+    ) -> Result<Self, AlphabetError> {
         let mut sound_to_idx: BTreeMap<&str, u16> = BTreeMap::new();
         let mut sound_defaults: Vec<(SoundClass, FastFeatures)> =
             Vec::with_capacity(all_sounds.len());
         for (idx, s) in all_sounds.iter().enumerate() {
-            if let Ok(idx_u16) = u16::try_from(idx) {
-                sound_to_idx.insert(s.id.as_str(), idx_u16);
-                sound_defaults.push((s.class, FastFeatures::from_sound(s)));
-            }
+            let idx_u16 = u16::try_from(idx).map_err(|_| AlphabetError::RulePack {
+                detail: format!("sound inventory exceeds u16 index at '{}'", s.id),
+            })?;
+            sound_to_idx.insert(s.id.as_str(), idx_u16);
+            sound_defaults.push((s.class, FastFeatures::from_sound(s)));
         }
 
         let mut letter_to_idx: BTreeMap<&str, u16> = BTreeMap::new();
         let mut letter_char_bytes: Vec<Option<&'a [u8]>> = Vec::with_capacity(script.letter.len());
         for (idx, l) in script.letter.iter().enumerate() {
-            if let Ok(idx_u16) = u16::try_from(idx) {
-                letter_to_idx.insert(l.id.as_str(), idx_u16);
-                letter_char_bytes.push(l.char.as_deref().map(str::as_bytes));
-            }
+            let idx_u16 = u16::try_from(idx).map_err(|_| AlphabetError::RulePack {
+                detail: format!(
+                    "script '{}' exceeds u16 letter index at '{}'",
+                    script.id, l.id
+                ),
+            })?;
+            letter_to_idx.insert(l.id.as_str(), idx_u16);
+            letter_char_bytes.push(l.char.as_deref().map(str::as_bytes));
         }
 
         let mut sound_to_letter: Vec<Option<u16>> = vec![None; sound_defaults.len()];
@@ -2576,30 +2638,49 @@ impl<'a> FastEngine<'a> {
             seg_tokens.push(FastSegToken { bytes, seg });
         }
 
+        let normalise_subs: Vec<(&'a str, Option<&'a str>)> = phon
+            .normalise
+            .substitutions
+            .iter()
+            .filter(|sub| {
+                !sub.from.is_empty()
+                    && sub
+                        .from
+                        .as_bytes()
+                        .first()
+                        .is_some_and(|&b| !by_first_byte[usize::from(b)].is_empty())
+            })
+            .map(|sub| (sub.from.as_str(), sub.only_if_absent.as_deref()))
+            .collect();
+
         let phon_rules = phon
             .rule
             .iter()
             .map(|r| compile_fast_rule(r, &sound_to_idx, &letter_to_idx, &sound_defaults))
-            .collect();
+            .collect::<Result<Vec<_>, _>>()?;
         let ortho_rules = ortho
             .rule
             .iter()
             .map(|r| compile_fast_rule(r, &sound_to_idx, &letter_to_idx, &sound_defaults))
-            .collect();
+            .collect::<Result<Vec<_>, _>>()?;
 
-        Self {
+        Ok(Self {
+            phon_id: phon.id.as_str(),
+            normalise_subs,
             seg_tokens,
             by_first_byte,
+            sound_to_idx,
             sound_defaults,
             sound_to_letter,
             letter_char_bytes,
             phon_rules,
             ortho_rules,
-        }
+        })
     }
 
     fn writes_back(
         &self,
+        alphabet: &Alphabet,
         candidate_text: &str,
         toggled_mask: &[bool],
         canonical_runes: &str,
@@ -2607,26 +2688,58 @@ impl<'a> FastEngine<'a> {
         buf_b: &mut Vec<FastSeg>,
     ) -> bool {
         buf_a.clear();
-        let mut rest = candidate_text.as_bytes();
-        while !rest.is_empty() {
-            let b0 = rest[0];
-            let mut matched_len = None;
-            for &tok_idx in &self.by_first_byte[usize::from(b0)] {
-                let tok = &self.seg_tokens[tok_idx];
-                if rest.starts_with(&tok.bytes) {
-                    buf_a.push(tok.seg);
-                    matched_len = Some(tok.bytes.len());
-                    break;
-                }
-            }
-            let Some(len) = matched_len else {
+        let needs_sub = self.normalise_subs.iter().any(|&(from, only_if)| {
+            candidate_text.contains(from)
+                && only_if.is_none_or(|absent| !candidate_text.contains(absent))
+        });
+        if needs_sub {
+            let Ok(segmented) = alphabet.normalise_and_segment(self.phon_id, candidate_text) else {
                 return false;
             };
-            rest = &rest[len..];
+            for seg in segmented.segments {
+                match seg.kind {
+                    SegmentKind::Boundary(b) => buf_a.push(FastSeg::Boundary(b)),
+                    SegmentKind::Sound {
+                        id,
+                        class,
+                        features,
+                    } => {
+                        let Some(&s_idx) = self.sound_to_idx.get(id.as_str()) else {
+                            return false;
+                        };
+                        buf_a.push(FastSeg::Sound {
+                            id: s_idx,
+                            class,
+                            features: FastFeatures::from_set(&features),
+                        });
+                    }
+                    SegmentKind::Letter { .. } | SegmentKind::Separator(_) => return false,
+                }
+            }
+        } else {
+            let mut rest = candidate_text.as_bytes();
+            while !rest.is_empty() {
+                let b0 = rest[0];
+                let mut matched_len = None;
+                for &tok_idx in &self.by_first_byte[usize::from(b0)] {
+                    let tok = &self.seg_tokens[tok_idx];
+                    if rest.starts_with(&tok.bytes) {
+                        buf_a.push(tok.seg);
+                        matched_len = Some(tok.bytes.len());
+                        break;
+                    }
+                }
+                let Some(len) = matched_len else {
+                    return false;
+                };
+                rest = &rest[len..];
+            }
         }
 
         for rule in &self.phon_rules {
-            self.apply_fast_rule(rule, buf_a, buf_b);
+            if matches!(rule.mode, RuleMode::Always | RuleMode::Default) {
+                self.apply_fast_rule(rule, buf_a, buf_b);
+            }
         }
         for (idx, rule) in self.ortho_rules.iter().enumerate() {
             let toggled = toggled_mask.get(idx).copied().unwrap_or(false);
@@ -2816,34 +2929,58 @@ fn compile_fast_rule(
     sound_to_idx: &BTreeMap<&str, u16>,
     letter_to_idx: &BTreeMap<&str, u16>,
     sound_defaults: &[(SoundClass, FastFeatures)],
-) -> FastRule {
-    let compile_rep = |rep: &SegmentReplacement| match rep {
-        SegmentReplacement::Sounds(sids) => FastReplacement::Sounds(
-            sids.iter()
-                .filter_map(|sid| {
-                    let &id = sound_to_idx.get(sid.as_str())?;
-                    let &(class, feats) = sound_defaults.get(usize::from(id))?;
-                    Some((id, class, feats))
-                })
-                .collect(),
-        ),
-        SegmentReplacement::Letters(lids) => FastReplacement::Letters(
-            lids.iter()
-                .filter_map(|lid| letter_to_idx.get(lid.as_str()).copied())
-                .collect(),
-        ),
-        SegmentReplacement::Separator(sep) => FastReplacement::Separator(*sep),
-        SegmentReplacement::FromLetterTable(_) => FastReplacement::FromLetterTable,
+) -> Result<FastRule, AlphabetError> {
+    let compile_rep = |rep: &SegmentReplacement| -> Result<FastReplacement, AlphabetError> {
+        match rep {
+            SegmentReplacement::Sounds(sids) => {
+                let mut entries = Vec::with_capacity(sids.len());
+                for sid in sids {
+                    let &id =
+                        sound_to_idx
+                            .get(sid.as_str())
+                            .ok_or_else(|| AlphabetError::RulePack {
+                                detail: format!(
+                                    "rule '{}' replacement references unknown sound '{}'",
+                                    rule.id, sid
+                                ),
+                            })?;
+                    let &(class, feats) = sound_defaults.get(usize::from(id)).ok_or_else(|| {
+                        AlphabetError::RulePack {
+                            detail: format!("unknown sound index for '{}'", sid),
+                        }
+                    })?;
+                    entries.push((id, class, feats));
+                }
+                Ok(FastReplacement::Sounds(entries))
+            }
+            SegmentReplacement::Letters(lids) => {
+                let mut ids = Vec::with_capacity(lids.len());
+                for lid in lids {
+                    let id = letter_to_idx.get(lid.as_str()).copied().ok_or_else(|| {
+                        AlphabetError::RulePack {
+                            detail: format!(
+                                "rule '{}' replacement references unknown letter '{}'",
+                                rule.id, lid
+                            ),
+                        }
+                    })?;
+                    ids.push(id);
+                }
+                Ok(FastReplacement::Letters(ids))
+            }
+            SegmentReplacement::Separator(sep) => Ok(FastReplacement::Separator(*sep)),
+            SegmentReplacement::FromLetterTable(_) => Ok(FastReplacement::FromLetterTable),
+        }
     };
     let action = match &rule.action {
         RuleAction::Delete => FastAction::Delete,
         RuleAction::Set(f) => FastAction::Set(FastFeatures::from_set(f)),
         RuleAction::Merge(f) => FastAction::Merge(FastFeatures::from_set(f)),
-        RuleAction::Replace(rep) => FastAction::Replace(compile_rep(rep)),
-        RuleAction::InsertBefore(rep) => FastAction::InsertBefore(compile_rep(rep)),
-        RuleAction::InsertAfter(rep) => FastAction::InsertAfter(compile_rep(rep)),
+        RuleAction::Replace(rep) => FastAction::Replace(compile_rep(rep)?),
+        RuleAction::InsertBefore(rep) => FastAction::InsertBefore(compile_rep(rep)?),
+        RuleAction::InsertAfter(rep) => FastAction::InsertAfter(compile_rep(rep)?),
     };
-    FastRule {
+    Ok(FastRule {
         mode: rule.mode,
         left: rule
             .left
@@ -2861,7 +2998,7 @@ fn compile_fast_rule(
             .map(|p| compile_fast_pat(p, sound_to_idx, letter_to_idx))
             .collect(),
         action,
-    }
+    })
 }
 
 fn compile_fast_pat(
@@ -3054,4 +3191,264 @@ fn fast_matches_flat_spec(spec: &FastFlatSpec, seg: FastSeg, candidate: &[FastSe
 
 fn fast_opt_in<T: PartialEq>(actual: Option<T>, allowed: &[T]) -> bool {
     allowed.is_empty() || actual.is_some_and(|v| allowed.contains(&v))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model::{RuleCheck, RuleStatus};
+    use crate::writer::WriteRequest;
+
+    fn run_fast_with_write_parity(
+        alpha: &Alphabet,
+        phon: &PhonologyProfile,
+        ortho: &OrthographyProfile,
+        script: &ScriptFile,
+        word: &str,
+        expected_runes: &str,
+        toggled_mask: &[bool],
+    ) -> bool {
+        let fast = FastEngine::new(alpha.sounds(), phon, ortho, script).unwrap();
+        let mut buf_a = Vec::new();
+        let mut buf_b = Vec::new();
+        fast.writes_back(
+            alpha,
+            word,
+            toggled_mask,
+            expected_runes,
+            &mut buf_a,
+            &mut buf_b,
+        )
+    }
+
+    #[test]
+    fn fast_engine_matches_writer_on_random_words_and_skips_variant_phonology_rules() {
+        let alpha = Alphabet::builtin();
+        let pairing = alpha
+            .pairings()
+            .iter()
+            .find(|p| p.id == "gem-pro.elder-futhark")
+            .unwrap();
+        let phon = alpha
+            .phonology_profiles()
+            .iter()
+            .find(|p| p.id == pairing.phonology.id)
+            .unwrap();
+        let ortho = alpha
+            .orthography_profiles()
+            .iter()
+            .find(|o| o.id == pairing.orthography.id)
+            .unwrap();
+        let script = alpha
+            .payload()
+            .scripts
+            .iter()
+            .find(|s| s.id == ortho.script)
+            .unwrap();
+        let fast = FastEngine::new(alpha.sounds(), phon, ortho, script).unwrap();
+        let mut buf_a = Vec::new();
+        let mut buf_b = Vec::new();
+
+        // Deterministic PRNG over Proto-Germanic units checking parity with `Alphabet::write`
+        // for primary rendering (empty mask) and negative mismatches.
+        let units = [
+            "a", "ā", "ą", "e", "ē", "ē₂", "i", "ī", "u", "ū", "ō", "ô", "þ", "hw", "kw", "gw",
+            "h", "f", "p", "t", "k", "b", "d", "g", "s", "z", "m", "n", "l", "r", "j", "w",
+        ];
+        let mut state: u64 = 0x5EED_CAFE_BEEF_1234;
+        let empty_mask = vec![false; ortho.rule.len()];
+        for _ in 0..120 {
+            state = state.wrapping_mul(6364136223846793005).wrapping_add(1);
+            let len = 1 + ((state >> 32) as usize % 8);
+            let mut word = String::new();
+            for _ in 0..len {
+                state = state.wrapping_mul(6364136223846793005).wrapping_add(1);
+                let idx = ((state >> 32) as usize) % units.len();
+                word.push_str(units[idx]);
+            }
+            let rendered = alpha
+                .write(&WriteRequest {
+                    text: &word,
+                    pairing: "gem-pro.elder-futhark",
+                    separator: Some(Separator::None),
+                    direction: None,
+                    max_alternatives: 0,
+                    trace: false,
+                })
+                .unwrap();
+            assert!(
+                fast.writes_back(
+                    alpha,
+                    &word,
+                    &empty_mask,
+                    &rendered.text,
+                    &mut buf_a,
+                    &mut buf_b
+                ),
+                "FastEngine disagreed with Alphabet::write primary output for {word:?} -> {:?}",
+                rendered.text
+            );
+            assert!(
+                !fast.writes_back(
+                    alpha,
+                    &word,
+                    &empty_mask,
+                    &format!("{}ᚠ", rendered.text),
+                    &mut buf_a,
+                    &mut buf_b
+                ),
+                "FastEngine spuriously accepted extra rune for {word:?}"
+            );
+        }
+
+        // Verify a `Variant` phonology rule is skipped just like `apply_rules(..., &empty_toggles)`
+        // in `Alphabet::write`.
+        let mut variant_phon = phon.clone();
+        variant_phon.rule.push(RuleDef {
+            id: "gem.variant-a-to-o".to_owned(),
+            stage: RuleStage::Phonology,
+            note: "Inactive variant test rule turning a into o.".to_owned(),
+            left: Vec::new(),
+            r#match: vec![SegmentPattern::Spec(Box::new(SegmentPatternSpec {
+                sound: vec!["a".to_owned()],
+                ..SegmentPatternSpec::default()
+            }))],
+            right: Vec::new(),
+            action: RuleAction::Replace(SegmentReplacement::Sounds(vec!["o".to_owned()])),
+            mode: RuleMode::Variant,
+            replaces: None,
+            status: RuleStatus::Convention,
+            status_note: None,
+            check: RuleCheck::Pending,
+            sources: Vec::new(),
+            examples: Vec::new(),
+            read: Vec::new(),
+            since: Some("1.0.0".to_owned()),
+        });
+
+        let segs = alpha
+            .normalise_and_segment(&variant_phon.id, "ana")
+            .unwrap();
+        let lookup = RuleLookup::with_script(alpha.sounds(), script);
+        let empty_toggles = BTreeSet::new();
+        let (phon_out, _) = apply_rules(
+            &variant_phon.rule,
+            segs.segments,
+            &lookup,
+            &empty_toggles,
+            false,
+        )
+        .unwrap();
+        let (ortho_out, _) =
+            apply_rules(&ortho.rule, phon_out, &lookup, &empty_toggles, false).unwrap();
+        let real_runes: String = ortho_out
+            .iter()
+            .filter_map(|s| match &s.kind {
+                SegmentKind::Letter { id } => script
+                    .letter
+                    .iter()
+                    .find(|l| l.id == *id)
+                    .and_then(|l| l.char.as_deref()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(real_runes, "ᚨᚾᚨ");
+
+        assert!(run_fast_with_write_parity(
+            alpha,
+            &variant_phon,
+            ortho,
+            script,
+            "ana",
+            "ᚨᚾᚨ",
+            &empty_mask,
+        ));
+        assert!(!run_fast_with_write_parity(
+            alpha,
+            &variant_phon,
+            ortho,
+            script,
+            "ana",
+            "ᛟᚾᛟ",
+            &empty_mask,
+        ));
+    }
+
+    #[test]
+    fn compile_fast_rule_errors_on_unresolved_replacement() {
+        let alpha = Alphabet::builtin();
+        let script = &alpha.payload().scripts[0];
+        let mut sound_to_idx = BTreeMap::new();
+        let mut sound_defaults = Vec::new();
+        for (idx, s) in alpha.sounds().iter().enumerate() {
+            sound_to_idx.insert(s.id.as_str(), idx as u16);
+            sound_defaults.push((s.class, FastFeatures::from_sound(s)));
+        }
+        let letter_to_idx: BTreeMap<&str, u16> = script
+            .letter
+            .iter()
+            .enumerate()
+            .map(|(idx, l)| (l.id.as_str(), idx as u16))
+            .collect();
+
+        let bad_sound_rule = RuleDef {
+            id: "test.bad-sound".to_owned(),
+            stage: RuleStage::Cluster,
+            note: "bad sound".to_owned(),
+            left: Vec::new(),
+            r#match: Vec::new(),
+            right: Vec::new(),
+            action: RuleAction::Replace(SegmentReplacement::Sounds(vec![
+                "no-such-sound".to_owned(),
+            ])),
+            mode: RuleMode::Always,
+            replaces: None,
+            status: RuleStatus::Convention,
+            status_note: None,
+            check: RuleCheck::Pending,
+            sources: Vec::new(),
+            examples: Vec::new(),
+            read: Vec::new(),
+            since: None,
+        };
+        assert!(matches!(
+            compile_fast_rule(
+                &bad_sound_rule,
+                &sound_to_idx,
+                &letter_to_idx,
+                &sound_defaults
+            ),
+            Err(AlphabetError::RulePack { .. })
+        ));
+
+        let bad_letter_rule = RuleDef {
+            id: "test.bad-letter".to_owned(),
+            stage: RuleStage::Letter,
+            note: "bad letter".to_owned(),
+            left: Vec::new(),
+            r#match: Vec::new(),
+            right: Vec::new(),
+            action: RuleAction::Replace(SegmentReplacement::Letters(vec![
+                "elder.missing".to_owned(),
+            ])),
+            mode: RuleMode::Always,
+            replaces: None,
+            status: RuleStatus::Convention,
+            status_note: None,
+            check: RuleCheck::Pending,
+            sources: Vec::new(),
+            examples: Vec::new(),
+            read: Vec::new(),
+            since: None,
+        };
+        assert!(matches!(
+            compile_fast_rule(
+                &bad_letter_rule,
+                &sound_to_idx,
+                &letter_to_idx,
+                &sound_defaults
+            ),
+            Err(AlphabetError::RulePack { .. })
+        ));
+    }
 }

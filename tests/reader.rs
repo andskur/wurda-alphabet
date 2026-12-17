@@ -479,12 +479,58 @@ fn every_inverted_orthography_and_phonology_rule_recovers_source_word_and_sounds
         },
     );
     let three_read = read_default("ᛇᛏᚲᚾᚷᚾᛒᛁᛒ", Some(&three_lex));
-    for cand in &three_read.words[0].candidates {
+    // All three toggles at once exceed `Alphabet::write`'s `<= 2` bound, and with `eld.ng` active
+    // `velar_prune_rule` prunes `n` before `g` cleanly so the search finishes exhausted with
+    // zero valid candidates and `truncated = false`.
+    assert!(three_read.words[0].candidates.is_empty());
+    assert!(!three_read.words[0].truncated);
+
+    // A short 3-toggle word whose entire small search space finishes within 250 write checks
+    // also cleanly reports zero candidates with `truncated = false`.
+    let exhaustive_none = read_default("ᛇᚾᚷᛗᚲ", None);
+    assert!(exhaustive_none.words[0].candidates.is_empty());
+    assert!(!exhaustive_none.words[0].truncated);
+
+    // `mk` -> `ᛗᚲ` and `mgw` -> `ᛗᚷᚹ` (`eld.nasal-stop-written` with `m` before velar stops) and
+    // `hkwkwkwggw` -> `ᚺᚲᚹᚲᚹᚷᚷᚹ` (`kwkw` + `kw` + `g` + `gw`) must all recover the source spelling.
+    for (word, target_runes) in [("mk", "ᛗᚲ"), ("mgw", "ᛗᚷᚹ"), ("hkwkwkwggw", "ᚺᚲᚹᚲᚹᚷᚷᚹ")]
+    {
+        let rendered = alpha
+            .write(&WriteRequest {
+                text: word,
+                pairing: "gem-pro.elder-futhark",
+                separator: Some(Separator::None),
+                direction: None,
+                max_alternatives: 16,
+                trace: false,
+            })
+            .unwrap();
+        let mut forms = vec![rendered.text];
+        forms.extend(rendered.alternatives.into_iter().map(|a| a.text));
         assert!(
-            candidate_writes_back(alpha, &cand.text, "ᛇᛏᚲᚾᚷᚾᛒᛁᛒ"),
-            "candidate {:?} for 3-toggle input failed write-back",
-            cand.text
+            forms.iter().any(|f| f == target_runes),
+            "expected {word:?} to write {target_runes:?}, got {forms:?}"
         );
+        for runes in forms {
+            let reading = read_default(&runes, None);
+            assert_eq!(reading.words.len(), 1);
+            let w = &reading.words[0];
+            assert!(
+                !w.candidates.is_empty(),
+                "word {word:?} -> {runes:?} returned 0 candidates (truncated={})",
+                w.truncated
+            );
+            if runes == target_runes {
+                assert!(
+                    w.candidates.iter().any(|c| c.text == word),
+                    "expected {word:?} in candidates for {target_runes:?}, got {:?}",
+                    w.candidates
+                        .iter()
+                        .map(|c| c.text.as_str())
+                        .collect::<Vec<_>>()
+                );
+            }
+        }
     }
 
     // Multi-word input separated by script dividers splits cleanly.
@@ -784,6 +830,27 @@ fn maximal_input_bounds_work_and_marks_truncated() {
         }
     }
 
+    struct EchoAllLexicon;
+    impl Lexicon for EchoAllLexicon {
+        fn by_rune_key(&self, _key: &RuneKey) -> Vec<LexiconHit> {
+            Vec::new()
+        }
+
+        fn known(&self, _language: &str, candidates: &[&str]) -> Vec<LexiconHit> {
+            candidates
+                .iter()
+                .enumerate()
+                .map(|(i, c)| LexiconHit {
+                    candidate: (*c).to_owned(),
+                    entry_id: format!("echo-{i}"),
+                    detail: None,
+                    kind: HitKind::Lemma,
+                    weight: 100,
+                })
+                .collect()
+        }
+    }
+
     let alpha = Alphabet::builtin();
     let mut pop_lex = MockLexicon::default();
     pop_lex.insert_known(
@@ -810,6 +877,10 @@ fn maximal_input_bounds_work_and_marks_truncated() {
     let _ = read_default("ᚺᚨᚾᛞᚢᛒᚨᚾᛟ", Some(&pop_lex));
     let elapsed_8_pop = t_8_pop.elapsed();
 
+    let t_8_echo = std::time::Instant::now();
+    let _ = read_default("ᚺᚨᚾᛞᚢᛒᚨᚾᛟ", Some(&EchoAllLexicon));
+    let elapsed_8_echo = t_8_echo.elapsed();
+
     let t_al = std::time::Instant::now();
     let _ = read_default("ᚨᛚᚨᛗᚨᚾᛁᛉ", Some(&EmptyLexicon));
     let elapsed_al = t_al.elapsed();
@@ -835,8 +906,20 @@ fn maximal_input_bounds_work_and_marks_truncated() {
         )
         .unwrap();
     let elapsed_max = t_max.elapsed();
+
+    let t_max_echo = std::time::Instant::now();
+    let echo_max = alpha
+        .read(
+            &ReadRequest::new(&max_input, Some("gem-pro.elder-futhark")),
+            Some(&EchoAllLexicon),
+        )
+        .unwrap();
+    let elapsed_max_echo = t_max_echo.elapsed();
+    assert_eq!(echo_max.words.len(), 16);
+    assert!(echo_max.words.iter().all(|w| w.truncated));
+
     eprintln!(
-        "reader timings: 8none={elapsed_8_none:?} 8empty={elapsed_8_empty:?} 8pop={elapsed_8_pop:?} alamaniz={elapsed_al:?} 64r={elapsed_64:?} 16x64r={elapsed_max:?}"
+        "reader timings: 8none={elapsed_8_none:?} 8empty={elapsed_8_empty:?} 8pop={elapsed_8_pop:?} 8echo={elapsed_8_echo:?} alamaniz={elapsed_al:?} 64r={elapsed_64:?} 16x64r={elapsed_max:?} 16x64echo={elapsed_max_echo:?}"
     );
     assert_eq!(reading.words.len(), 16);
     assert!(
@@ -884,7 +967,7 @@ fn real_extract_lemmas_round_trip_through_reader() {
             pairing: "gem-pro.elder-futhark",
             separator: Some(Separator::None),
             direction: None,
-            max_alternatives: 4,
+            max_alternatives: 16,
             trace: true,
         }) else {
             skipped_non_word += 1;
@@ -990,7 +1073,7 @@ proptest! {
                 pairing: "gem-pro.elder-futhark",
                 separator: None,
                 direction: None,
-                max_alternatives: 4,
+                max_alternatives: 16,
                 trace: false,
             })
             .unwrap();
@@ -1072,7 +1155,7 @@ proptest! {
                 pairing: "gem-pro.elder-futhark",
                 separator: None,
                 direction: None,
-                max_alternatives: 4,
+                max_alternatives: 16,
                 trace: false,
             })
             .unwrap();
