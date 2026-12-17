@@ -500,6 +500,10 @@ pub enum RuleAction {
     Delete,
     /// Mutate phonological features on the matched segment(s).
     Set(FeatureSet),
+    /// Merge matched segments into one segment, keeping `match[0]`'s sound identity,
+    /// discarding the remaining matched segments' features, applying feature overrides,
+    /// and taking the union span across all matched segments.
+    Merge(FeatureSet),
     /// Replace the matched segment(s).
     Replace(SegmentReplacement),
     /// Insert segment(s) before the match.

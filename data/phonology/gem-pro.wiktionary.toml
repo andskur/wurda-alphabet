@@ -320,9 +320,20 @@ sound = "#"
 notation = "+"
 sound = "+"
 
-# Phonology rules.
-# Execution of gem.velar-nasal and gem.gemination (segment merging) is tracked
-# for SF-365 and logged in SF-426.
+# Phonology rules (executed in file order by the rule engine).
+
+[[rule]]
+id = "gem.gemination"
+stage = "phonology"
+note = "Two identical consonants become one consonant with length long, covering both spans."
+match = [{ class = "consonant", length = "short" }, { same_as = 0 }]
+action = { merge = { length = "long" } }
+mode = "always"
+status = "to_confirm"
+check = "pending"
+sources = ["ringe-2017", "wiktionary-gem-pro"]
+examples = ["*mannaz -> m a n:long a z", "*kattuz -> k a t:long u z"]
+since = "1.0.0"
 
 [[rule]]
 id = "gem.velar-nasal"

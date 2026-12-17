@@ -58,3 +58,17 @@ This log records engineering and linguistic choices made while building `wurda-a
 - **Spec section:** Sound inventory, Phonology profiles (Normalise, Segment, Phonology rules), Limits, Errors, Testing and acceptance, Sources, SF-349, SF-364, SF-365, SF-426
 - **PR:** https://github.com/andskur/wurda-alphabet/pull/8
 
+## 2026-12-17: Declarative Merge action, span/feature propagation, and TraceStep semantics in the rule engine
+
+- **Question:** How should multi-segment merging rules such as `gem.gemination` be represented, how do replacement/inserted segments inherit spans and features, how is `gem-pro.wiktionary` versioned pre-release, and what granularity does `TraceStep` use?
+- **Options:** Split `gem.gemination` into two separate rules (`set` + `delete`) vs add `RuleAction::Merge(FeatureSet)` (TOML `merge = { ... }`); reset all features on single-sound `replace` vs carry compatible length/nasality; bump profile version pre-v0.1 vs keep `1.0.0` until v0.1 ships; emit one `TraceStep` per rule pass vs one `TraceStep` per non-overlapping match.
+- **Choice:**
+  1. Add `RuleAction::Merge(FeatureSet)` across `src/model.rs`, `schemas/phonology.schema.json`, and `schemas/orthography.schema.json`, requiring `match.len() >= 2` and sound-only match patterns (`set` and `merge` rules whose match patterns can match a boundary, letter, or separator are rejected at load time in `src/rulepack.rs`). `Merge` keeps `match[0]`'s sound identity, discards the other matched segments' features, applies the `FeatureSet` overrides, and takes the union `Span` across all matched segments. Track `merge` action documentation in [SF-426](https://linear.app/felag/issue/SF-426).
+  2. In single-segment-to-single-sound `replace = { sounds = [...] }`, carry `length` (and `nasal` for vowels) only when the matched and replacement sound classes agree and the feature differs from the matched sound's inventory default, preserving gemination length on `*brannkaz` (`n:long` -> `ŋ:long`) while avoiding cross-class leakage or overwriting replacement defaults. Multi-sound and multi-segment replaces reset to inventory defaults. Track `replace` feature carry-over and multi-segment union spans in [SF-426](https://linear.app/felag/issue/SF-426).
+  3. On multi-segment matches, `replace`, `insert_before`, and `insert_after` assign the union `Span` of all matched segments to each inserted or replaced segment (while `from_letter_table` preserves each matched segment's own `Span`).
+  4. Emit one `TraceStep` per non-overlapping match in left-to-right rule order, formatting every segment feature that differs from the sound's inventory default in `before` and `after`. Keep `src/rules.rs` `pub(crate)` until `Alphabet::write` (`SF-366`) wires alternatives (`RuleToggle` with `max_alternatives`) and `TraceStep` into the public API.
+  5. Keep `gem-pro.wiktionary` at `version = "1.0.0"` pre-release as rules become active during MS1; once v0.1 ships, rule changes bump profile versions per the Rule change flow.
+- **Reason:** Expresses `gem.gemination` cleanly as one declarative rule, prevents runtime failures on invalid `set`/`merge` patterns by catching them at load time, preserves geminate length across `*brannkaz`, makes every trace entry self-contained, and keeps pre-v0.1 profile versioning consistent.
+- **Spec section:** Rule engine, Phonology rules (`gem.gemination`, `gem.velar-nasal`), Interfaces (`TraceStep`), Rule change, SF-365, SF-426
+- **PR:** https://github.com/andskur/wurda-alphabet/pull/9
+

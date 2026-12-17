@@ -6,9 +6,8 @@ use std::collections::BTreeMap;
 use unicode_normalization::{UnicodeNormalization, char::canonical_combining_class, is_nfc};
 
 use crate::error::{AlphabetError, Span};
-use crate::model::{
-    Boundary, FeatureSet, PhonologyProfile, SoundClass, SoundDef, SubstitutionRule,
-};
+use crate::model::{Boundary, FeatureSet, PhonologyProfile, SoundDef, SubstitutionRule};
+use crate::rules::{Segment, SegmentKind, apply_feature_overrides};
 
 /// Maximum raw UTF-8 byte length accepted before NFC normalisation (DoS bound for 256 chars).
 pub(crate) const MAX_WRITE_RAW_BYTES: usize = 1024;
@@ -18,26 +17,6 @@ pub(crate) const MAX_WRITE_CHARS: usize = 256;
 
 /// Maximum number of space-separated words allowed in input text to write (per spec Limits).
 pub(crate) const MAX_WRITE_WORDS: usize = 32;
-
-/// Canonical sound or boundary segment emitted by phonology segmentation.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum SegmentKind {
-    /// Sound from the shared inventory with resolved articulatory features.
-    Sound {
-        id: String,
-        class: SoundClass,
-        features: FeatureSet,
-    },
-    /// Word (`#`) or compound element (`+`) boundary.
-    Boundary(Boundary),
-}
-
-/// Segmented unit carrying its exact byte span in the caller's original input.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Segment {
-    pub kind: SegmentKind,
-    pub span: Span,
-}
 
 /// Trace record for a normalisation transformation (asterisk/hyphen strip or substitution).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -285,30 +264,7 @@ fn merge_sound_features(base: &SoundDef, overrides: Option<&FeatureSet>) -> Feat
         voice: base.voice,
     };
     if let Some(ov) = overrides {
-        if ov.height.is_some() {
-            out.height = ov.height;
-        }
-        if ov.backness.is_some() {
-            out.backness = ov.backness;
-        }
-        if ov.round.is_some() {
-            out.round = ov.round;
-        }
-        if ov.length.is_some() {
-            out.length = ov.length;
-        }
-        if ov.nasal.is_some() {
-            out.nasal = ov.nasal;
-        }
-        if ov.place.is_some() {
-            out.place = ov.place;
-        }
-        if ov.manner.is_some() {
-            out.manner = ov.manner;
-        }
-        if ov.voice.is_some() {
-            out.voice = ov.voice;
-        }
+        apply_feature_overrides(&mut out, ov);
     }
     out
 }
@@ -617,9 +573,8 @@ mod tests {
     use crate::Alphabet;
     use crate::error::{AlphabetError, Span};
     use crate::model::{Boundary, FeatureSet, SegmentLength, SoundClass, YesNo};
-    use crate::phonology::{
-        MAX_WRITE_CHARS, MAX_WRITE_RAW_BYTES, MAX_WRITE_WORDS, Segment, SegmentKind,
-    };
+    use crate::phonology::{MAX_WRITE_CHARS, MAX_WRITE_RAW_BYTES, MAX_WRITE_WORDS};
+    use crate::rules::{Segment, SegmentKind};
 
     fn builtin_segment(input: &str) -> Result<super::SegmentedInput, AlphabetError> {
         Alphabet::builtin().normalise_and_segment("gem-pro.wiktionary", input)
@@ -632,6 +587,7 @@ mod tests {
             }
             SegmentKind::Boundary(Boundary::Word) => ("#".to_owned(), None, None, seg.span),
             SegmentKind::Boundary(Boundary::Element) => ("+".to_owned(), None, None, seg.span),
+            other => panic!("unexpected non-phonology segment {other:?}"),
         }
     }
 
@@ -665,6 +621,7 @@ mod tests {
                     None,
                     None,
                 ),
+                other => panic!("unexpected non-phonology segment {other:?}"),
             })
             .collect()
     }
