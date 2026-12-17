@@ -463,9 +463,10 @@ fn every_inverted_orthography_and_phonology_rule_recovers_source_word_and_sounds
         .expect("samdaz present");
     assert!(sandaz_pos < samdaz_pos);
 
-    // `ᛇᛏᚲᚾᚷᚾᛒᛁᛒ` would require 3 simultaneous variant toggles (`eld.e2-eihwaz`, `eld.ng-split`,
-    // `eld.nasal-stop-written`), which `Alphabet::write` never emits (`<= 2` toggle bound). Even
-    // with a lexicon, `read` must never return candidates that fail to write back.
+    // `ᛇᛏᚲᚾᚷᚾᛒᛁᛒ` cannot recover `*ē₂tkngnbib` (3 toggles exceed `<= 2`), so every returned
+    // candidate must write back; however, default-mode `nasal + dropped nasal + stop` forms
+    // (`ē₂tkngnmbib` -> `ᛇᛏᚲᚾᚷᚾᛒᛁᛒ`, `anmba` -> `ᚨᚾᛒᚨ`) and `+` boundaries (`ē₂nmgm+k` -> `ᛇᚾᚷᛗᚲ`)
+    // remain reachable within the `<= 2` toggle bound.
     let mut three_lex = MockLexicon::default();
     three_lex.insert_known(
         "gem-pro",
@@ -479,17 +480,60 @@ fn every_inverted_orthography_and_phonology_rule_recovers_source_word_and_sounds
         },
     );
     let three_read = read_default("ᛇᛏᚲᚾᚷᚾᛒᛁᛒ", Some(&three_lex));
-    // All three toggles at once exceed `Alphabet::write`'s `<= 2` bound, and with `eld.ng` active
-    // `velar_prune_rule` prunes `n` before `g` cleanly so the search finishes exhausted with
-    // zero valid candidates and `truncated = false`.
-    assert!(three_read.words[0].candidates.is_empty());
-    assert!(!three_read.words[0].truncated);
+    assert!(
+        three_read.words[0]
+            .candidates
+            .iter()
+            .all(|c| c.text != "ē₂tkngnbib" && candidate_writes_back(alpha, &c.text, "ᛇᛏᚲᚾᚷᚾᛒᛁᛒ"))
+    );
 
-    // A short 3-toggle word whose entire small search space finishes within 250 write checks
-    // also cleanly reports zero candidates with `truncated = false`.
-    let exhaustive_none = read_default("ᛇᚾᚷᛗᚲ", None);
-    assert!(exhaustive_none.words[0].candidates.is_empty());
-    assert!(!exhaustive_none.words[0].truncated);
+    for (word, target_runes) in [
+        ("anmba", "ᚨᚾᛒᚨ"),
+        ("ē₂tkngnmbib", "ᛇᛏᚲᚾᚷᚾᛒᛁᛒ"),
+        ("ē₂nmgm+k", "ᛇᚾᚷᛗᚲ"),
+    ] {
+        let rendered = alpha
+            .write(&WriteRequest {
+                text: word,
+                pairing: "gem-pro.elder-futhark",
+                separator: Some(Separator::None),
+                direction: None,
+                max_alternatives: 16,
+                trace: false,
+            })
+            .unwrap();
+        let mut forms = vec![rendered.text];
+        forms.extend(rendered.alternatives.into_iter().map(|a| a.text));
+        assert!(
+            forms.iter().any(|f| f == target_runes),
+            "expected {word:?} to write {target_runes:?}, got {forms:?}"
+        );
+        let mut lex = MockLexicon::default();
+        lex.insert_known(
+            "gem-pro",
+            word,
+            LexiconHit {
+                candidate: format!("*{word}"),
+                entry_id: word.to_owned(),
+                detail: None,
+                kind: HitKind::Lemma,
+                weight: 100,
+            },
+        );
+        let r = read_default(target_runes, Some(&lex));
+        assert!(
+            r.words[0]
+                .candidates
+                .iter()
+                .any(|c| c.text == word && candidate_writes_back(alpha, &c.text, target_runes)),
+            "expected {word:?} when reading {target_runes:?}, got {:?}",
+            r.words[0]
+                .candidates
+                .iter()
+                .map(|c| c.text.as_str())
+                .collect::<Vec<_>>()
+        );
+    }
 
     // `mk` -> `ᛗᚲ` and `mgw` -> `ᛗᚷᚹ` (`eld.nasal-stop-written` with `m` before velar stops) and
     // `hkwkwkwggw` -> `ᚺᚲᚹᚲᚹᚷᚷᚹ` (`kwkw` + `kw` + `g` + `gw`) must all recover the source spelling.
@@ -917,6 +961,17 @@ fn maximal_input_bounds_work_and_marks_truncated() {
     let elapsed_max_echo = t_max_echo.elapsed();
     assert_eq!(echo_max.words.len(), 16);
     assert!(echo_max.words.iter().all(|w| w.truncated));
+
+    // When write checks run out without finding candidates, `None` and `EmptyLexicon` must agree
+    // on `truncated = true` (`ᛜᚷᛖᛖᛖᛈᛊ` from `ngmgē₂eēps`).
+    let ngmg_none = read_default("ᛜᚷᛖᛖᛖᛈᛊ", None);
+    let ngmg_empty = read_default("ᛜᚷᛖᛖᛖᛈᛊ", Some(&EmptyLexicon));
+    assert_eq!(
+        ngmg_none.words[0].candidates,
+        ngmg_empty.words[0].candidates
+    );
+    assert!(ngmg_none.words[0].truncated);
+    assert!(ngmg_empty.words[0].truncated);
 
     eprintln!(
         "reader timings: 8none={elapsed_8_none:?} 8empty={elapsed_8_empty:?} 8pop={elapsed_8_pop:?} 8echo={elapsed_8_echo:?} alamaniz={elapsed_al:?} 64r={elapsed_64:?} 16x64r={elapsed_max:?} 16x64echo={elapsed_max_echo:?}"

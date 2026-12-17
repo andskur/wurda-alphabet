@@ -493,7 +493,7 @@ struct PositionChoice<'a> {
     first_consonant_sound: Option<&'a str>,
     last_consonant_sound: Option<&'a str>,
     last_consonant_doubled: bool,
-    starts_with_omitted_nasal: bool,
+    starts_with_omitted_nasal: Option<&'a str>,
     starts_with_velar_stop: bool,
 }
 
@@ -505,7 +505,7 @@ struct SlotOption<'a> {
     first_cons: Option<&'a str>,
     last_cons: Option<&'a str>,
     last_cons_doubled: bool,
-    omitted_nasal: bool,
+    omitted_nasal: Option<&'a str>,
 }
 
 #[derive(Debug, Clone)]
@@ -515,7 +515,7 @@ struct ChoiceMeta<'a> {
     first_cons: Option<&'a str>,
     last_cons: Option<&'a str>,
     last_cons_doubled: bool,
-    starts_with_omitted_nasal: bool,
+    starts_with_omitted_nasal: Option<&'a str>,
     starts_with_velar_stop: bool,
 }
 
@@ -990,6 +990,7 @@ impl<'a> Inverter<'a> {
             self.dfs_expand(
                 0,
                 budget,
+                max_budget,
                 budget,
                 None,
                 false,
@@ -1056,6 +1057,9 @@ impl<'a> Inverter<'a> {
                 continue;
             };
             // 1. Delete/Written pairs (such as `eld.nasal-stop` vs `eld.nasal-stop-written`).
+            // Even when a nasal rune precedes a stop rune, default mode remains valid when the
+            // pair came from `nasal + omitted nasal + stop` (such as `anmba` -> `ᚨᚾᛒᚨ`) or a `+`
+            // element boundary (such as `ē₂nmgm+k` -> `ᛇᚾᚷᛗᚲ`), so keep both modes available.
             if matches!(def_rule.action, RuleAction::Delete)
                 && let (Some(pat_m), Some(pat_r)) =
                     (def_rule.r#match.first(), def_rule.right.first())
@@ -1063,8 +1067,11 @@ impl<'a> Inverter<'a> {
                 let has_explicit_written = letters.windows(2).any(|pair| {
                     self.letter_matches_written_nasal_stop_pair(pair[0], pair[1], pat_m, pat_r)
                 });
-                if has_explicit_written {
-                    disabled.insert(def_id);
+                if has_explicit_written && !variants.is_empty() {
+                    ambiguous_pairs.push((def_id, variants[0]));
+                    for extra in &variants[1..] {
+                        disabled.insert(extra.id.as_str());
+                    }
                 } else {
                     for v in variants {
                         disabled.insert(v.id.as_str());
@@ -1178,6 +1185,7 @@ impl<'a> Inverter<'a> {
         &self,
         pos: usize,
         total_budget: usize,
+        max_budget: usize,
         rem_budget: usize,
         prev_last_cons: Option<&str>,
         prev_last_doubled: bool,
@@ -1263,7 +1271,7 @@ impl<'a> Inverter<'a> {
         let geminate_collapse_always =
             self.phon_has_always_gemination && self.ortho_has_always_geminate;
 
-        for choice in &choices_by_pos[pos] {
+        for (ci, choice) in choices_by_pos[pos].iter().enumerate() {
             if choice.cost > rem_budget {
                 continue;
             }
@@ -1283,8 +1291,10 @@ impl<'a> Inverter<'a> {
             {
                 continue;
             }
-            if choice.starts_with_omitted_nasal
-                && prev_last_cons.is_some_and(|sid| self.nasal_sound_ids.contains(sid))
+            if let Some(omitted_sid) = choice.starts_with_omitted_nasal
+                && (prev_last_cons == Some(omitted_sid)
+                    || velar_prune_rule
+                        .is_some_and(|(_, velar_tgt, _)| prev_last_cons == Some(velar_tgt)))
             {
                 continue;
             }
@@ -1308,6 +1318,7 @@ impl<'a> Inverter<'a> {
             self.dfs_expand(
                 next_pos,
                 total_budget,
+                max_budget,
                 next_rem,
                 choice.last_consonant_sound,
                 choice.last_consonant_doubled,
@@ -1338,6 +1349,15 @@ impl<'a> Inverter<'a> {
             let still_verify = ordered.len() < expansion_cap && *write_checks_left > 0;
             let still_probe = probes.len() < probe_cap && *probe_nodes_left > 0;
             if (*nodes_left == 0 && !still_verify) || (!still_verify && !still_probe) {
+                let has_rem_sibling = choices_by_pos[pos][ci + 1..].iter().any(|c| {
+                    let np = pos + c.consume_letters;
+                    c.cost <= rem_budget
+                        && np <= choices_by_pos.len()
+                        && rem_budget - c.cost >= min_cost_suffix[np]
+                });
+                if has_rem_sibling || total_budget < max_budget {
+                    *truncated = true;
+                }
                 return;
             }
         }
@@ -1470,7 +1490,7 @@ impl<'a> Inverter<'a> {
                 first_cons: None,
                 last_cons: None,
                 last_cons_doubled: false,
-                omitted_nasal: false,
+                omitted_nasal: None,
             }];
             let slot_allow_direct_double = if consume_len > 1 {
                 pos > 0
@@ -1538,8 +1558,19 @@ impl<'a> Inverter<'a> {
                 && (0..consume_len)
                     .all(|k| letters[pos - consume_len + k].id == letters[pos + k].id);
 
+            let prev_is_nasal = pos > 0
+                && letters[pos - 1]
+                    .sounds
+                    .iter()
+                    .any(|s| self.nasal_sound_ids.contains(s.as_str()));
+            let cur_is_stop = letters[pos].sounds.iter().any(|sid| {
+                self.sounds_by_id
+                    .get(sid.as_str())
+                    .is_some_and(|sdef| sdef.manner == Some(Manner::Stop))
+            });
+
             for item in expanded_seqs {
-                let starts_with_velar_stop = first_is_velar_stop && !item.omitted_nasal;
+                let starts_with_velar_stop = first_is_velar_stop && item.omitted_nasal.is_none();
                 let key = (consume_len, item.notation.clone());
                 match by_key.get(&key) {
                     Some(prev) if prev.cost <= item.cost => {}
@@ -1558,16 +1589,23 @@ impl<'a> Inverter<'a> {
                         );
                     }
                 }
-                if geminate_collapse_always
-                    && (same_as_prev || same_digraph_as_prev)
-                    && !item.omitted_nasal
+                let boundary_needed = (geminate_collapse_always
+                    && (same_as_prev || same_digraph_as_prev))
+                    || (prev_is_nasal && cur_is_stop);
+                if boundary_needed
+                    && item.omitted_nasal.is_none()
                     && item.first_cons.is_some()
                     && let Some(elem_not) = self.element_boundary_notation
                 {
                     let mut bound_not = String::with_capacity(elem_not.len() + item.notation.len());
                     bound_not.push_str(elem_not);
                     bound_not.push_str(&item.notation);
-                    let bound_cost = item.cost + 2;
+                    let bound_cost =
+                        if geminate_collapse_always && (same_as_prev || same_digraph_as_prev) {
+                            item.cost + 2
+                        } else {
+                            item.cost + 3
+                        };
                     let bound_key = (consume_len, bound_not);
                     match by_key.get(&bound_key) {
                         Some(prev) if prev.cost <= bound_cost => {}
@@ -1580,7 +1618,7 @@ impl<'a> Inverter<'a> {
                                     first_cons: None,
                                     last_cons: item.last_cons,
                                     last_cons_doubled: item.last_cons_doubled,
-                                    starts_with_omitted_nasal: false,
+                                    starts_with_omitted_nasal: None,
                                     starts_with_velar_stop: false,
                                 },
                             );
@@ -1628,29 +1666,30 @@ impl<'a> Inverter<'a> {
         disabled_rules: &BTreeSet<&str>,
     ) -> Vec<SlotOption<'a>> {
         let mut results: BTreeMap<String, SlotOption<'a>> = BTreeMap::new();
-        let mut record = |notation: String,
-                          step_cost: usize,
-                          assumps: Vec<String>,
-                          first_cons: Option<&'a str>,
-                          last_cons: Option<&'a str>,
-                          last_cons_doubled: bool,
-                          omitted: bool| match results.get(&notation) {
-            Some(prev) if prev.cost <= step_cost => {}
-            _ => {
-                results.insert(
-                    notation.clone(),
-                    SlotOption {
-                        notation,
-                        cost: step_cost,
-                        assumptions: assumps,
-                        first_cons,
-                        last_cons,
-                        last_cons_doubled,
-                        omitted_nasal: omitted,
-                    },
-                );
-            }
-        };
+        let mut record =
+            |notation: String,
+             step_cost: usize,
+             assumps: Vec<String>,
+             first_cons: Option<&'a str>,
+             last_cons: Option<&'a str>,
+             last_cons_doubled: bool,
+             omitted: Option<&'a str>| match results.get(&notation) {
+                Some(prev) if prev.cost <= step_cost => {}
+                _ => {
+                    results.insert(
+                        notation.clone(),
+                        SlotOption {
+                            notation,
+                            cost: step_cost,
+                            assumptions: assumps,
+                            first_cons,
+                            last_cons,
+                            last_cons_doubled,
+                            omitted_nasal: omitted,
+                        },
+                    );
+                }
+            };
 
         let Some(sdef) = self.sounds_by_id.get(base.id.as_str()).copied() else {
             return Vec::new();
@@ -1704,7 +1743,7 @@ impl<'a> Inverter<'a> {
                     None,
                     None,
                     false,
-                    false,
+                    None,
                 );
             }
         } else {
@@ -1787,7 +1826,7 @@ impl<'a> Inverter<'a> {
                     Some(stem_sid),
                     Some(stem_sid),
                     stem_doubled,
-                    false,
+                    None,
                 );
                 for (nasal_sid, del_rule_id, place_penalty) in &omitted_nasals {
                     if let Some(nasal_not) = self.base_notations.get(nasal_sid).copied() {
@@ -1810,7 +1849,7 @@ impl<'a> Inverter<'a> {
                             Some(*nasal_sid),
                             Some(stem_sid),
                             stem_doubled,
-                            true,
+                            Some(*nasal_sid),
                         );
                     }
                 }
@@ -2091,15 +2130,15 @@ impl<'a> Inverter<'a> {
         right_sdef: &SoundDef,
         disabled_rules: &BTreeSet<&str>,
     ) -> Vec<(&'a str, &'a str, usize)> {
-        // `eld.nasal-stop` drops `m` and `n` before any non-velar stop; homorganic pairs
-        // (`m`+`p`/`b`, `n`+`t`/`d`) have penalty 0 while heterorganic pairs (`m`+`t`/`d`,
-        // `n`+`p`/`b`) have penalty 1 so homorganic restorations rank ahead. Velar stops
-        // assimilate `n -> ŋ` via `gem.velar-nasal` instead.
-        if right_sdef.manner != Some(Manner::Stop)
-            || matches!(right_sdef.place, Some(Place::Velar | Place::Labiovelar))
-        {
+        // `eld.nasal-stop` drops `m` and `n` before non-velar stops, and drops `m` before velar
+        // stops (`n` before velars assimilates to `ŋ` via `gem.velar-nasal`). Homorganic pairs
+        // (`m`+`p`/`b`, `n`+`t`/`d`) have penalty 0 while heterorganic pairs (`m`+`t`/`d`/`k`/`g`,
+        // `n`+`p`/`b`) have penalty 1 so homorganic restorations rank ahead.
+        if right_sdef.manner != Some(Manner::Stop) {
             return Vec::new();
         }
+        let right_is_velar = matches!(right_sdef.place, Some(Place::Velar | Place::Labiovelar));
+        let velar_src = self.velar_assimilation.map(|(src, _, _)| src);
         let right_seg = segment_from_sound_def(right_sdef);
         let mut out = Vec::new();
         for rule in &self.ortho.rule {
@@ -2113,6 +2152,9 @@ impl<'a> Inverter<'a> {
             {
                 for s in self.all_sounds {
                     if matches!(s.place, Some(Place::Velar | Place::Labiovelar)) {
+                        continue;
+                    }
+                    if right_is_velar && velar_src == Some(s.id.as_str()) {
                         continue;
                     }
                     let s_seg = segment_from_sound_def(s);
@@ -3249,15 +3291,17 @@ mod tests {
         let mut buf_a = Vec::new();
         let mut buf_b = Vec::new();
 
-        // Deterministic PRNG over Proto-Germanic units checking parity with `Alphabet::write`
-        // for primary rendering (empty mask) and negative mismatches.
+        // Deterministic PRNG over the full Proto-Germanic unit set (including nasal vowels,
+        // overlong `ǫ̂`, clusters `nk`/`ng`/`nd`/`mb`, and diphthongs) checking parity with
+        // `Alphabet::write` across the main rendering and every alternative toggle mask.
         let units = [
-            "a", "ā", "ą", "e", "ē", "ē₂", "i", "ī", "u", "ū", "ō", "ô", "þ", "hw", "kw", "gw",
-            "h", "f", "p", "t", "k", "b", "d", "g", "s", "z", "m", "n", "l", "r", "j", "w",
+            "a", "ā", "ą", "e", "ē", "ē₂", "i", "ī", "į", "į̄", "ō", "ô", "ǭ", "ǫ̂", "u", "ū", "ų",
+            "ai", "au", "eu", "iu", "nk", "ng", "nd", "mb", "þ", "hw", "kw", "gw", "h", "f", "p",
+            "t", "k", "b", "d", "g", "s", "z", "m", "n", "l", "r", "j", "w",
         ];
         let mut state: u64 = 0x5EED_CAFE_BEEF_1234;
         let empty_mask = vec![false; ortho.rule.len()];
-        for _ in 0..120 {
+        for _ in 0..160 {
             state = state.wrapping_mul(6364136223846793005).wrapping_add(1);
             let len = 1 + ((state >> 32) as usize % 8);
             let mut word = String::new();
@@ -3272,7 +3316,7 @@ mod tests {
                     pairing: "gem-pro.elder-futhark",
                     separator: Some(Separator::None),
                     direction: None,
-                    max_alternatives: 0,
+                    max_alternatives: 16,
                     trace: false,
                 })
                 .unwrap();
@@ -3288,6 +3332,19 @@ mod tests {
                 "FastEngine disagreed with Alphabet::write primary output for {word:?} -> {:?}",
                 rendered.text
             );
+            for alt in &rendered.alternatives {
+                let alt_mask: Vec<bool> = ortho
+                    .rule
+                    .iter()
+                    .map(|r| alt.toggled.iter().any(|t| t.rule == r.id))
+                    .collect();
+                assert!(
+                    fast.writes_back(alpha, &word, &alt_mask, &alt.text, &mut buf_a, &mut buf_b),
+                    "FastEngine disagreed with Alphabet::write alternative {:?} for {word:?} -> {:?}",
+                    alt.toggled,
+                    alt.text
+                );
+            }
             assert!(
                 !fast.writes_back(
                     alpha,
