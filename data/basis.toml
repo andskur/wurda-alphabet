@@ -1,0 +1,7 @@
+# Basis texts returned with renderings.
+
+format_version = 1
+
+[[basis]]
+id = "basis.gem-pro.elder-futhark"
+text = "Proto-Germanic is reconstructed and was never written in runes. The oldest runic inscriptions are in early Northwest Germanic. This rendering writes the Proto-Germanic sounds with the sound values of the Elder Futhark and the spelling habits of inscriptions from the 2nd to the 5th century. It does not apply the sound changes that separate those inscriptions from Proto-Germanic, so a word can look different on a real object: Proto-Germanic *hurną, horna on the Gallehus horn."

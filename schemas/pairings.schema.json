@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wurda.org/schemas/alphabet/pairings.schema.json",
+  "title": "Wurda Alphabet Pairings",
+  "description": "Pairings joining a phonology profile, orthography profile, transliteration profile, basis, and defaults.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format_version", "pairing"],
+  "properties": {
+    "format_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "pairing": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "phonology", "orthography", "transliteration", "basis", "defaults"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]*$"
+          },
+          "phonology": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]*$"
+          },
+          "orthography": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]*$"
+          },
+          "transliteration": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]*$"
+          },
+          "basis": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "text_id"],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": ["convention", "inscriptions"]
+              },
+              "text_id": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9._-]*$"
+              }
+            }
+          },
+          "defaults": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["separator", "direction", "max_alternatives"],
+            "properties": {
+              "separator": {
+                "type": "string",
+                "enum": ["none", "space", "single-dot", "double-dot", "cross"]
+              },
+              "direction": {
+                "type": "string",
+                "enum": ["ltr", "rtl", "boustrophedon"]
+              },
+              "max_alternatives": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 16
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

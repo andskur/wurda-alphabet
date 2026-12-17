@@ -1,0 +1,22 @@
+# Starter Elder Futhark early orthography profile for SF-361.
+# Full spelling rule table arrives in SF-366.
+
+format_version = 1
+id = "elder-futhark.early"
+version = "1.0.0"
+script = "elder-futhark"
+period = { from = 150, to = 500, proposed = true }
+sources = ["jhsl-2015-0004", "rundata"]
+
+[[rule]]
+id = "eld.nasal-stop"
+stage = "cluster"
+note = "A nasal directly before a stop is not written."
+match = [{ manner = "nasal", place = ["labial", "dental", "alveolar"] }]
+right = [{ manner = "stop" }]
+action = "delete"
+mode = "default"
+status = "attested"
+check = "pending"
+sources = ["jhsl-2015-0004", "rundata"]
+examples = ["tune:witadahalaiban"]

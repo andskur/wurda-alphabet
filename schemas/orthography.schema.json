@@ -1,0 +1,333 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wurda.org/schemas/alphabet/orthography.schema.json",
+  "title": "Wurda Alphabet Orthography Profile",
+  "description": "Script and period orthography rules mapping sound sequences to script letters.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format_version", "id", "version", "script", "period", "rule"],
+  "properties": {
+    "format_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "script": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
+    "period": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "to"],
+      "properties": {
+        "from": { "type": "integer", "minimum": -3000, "maximum": 2100 },
+        "to": { "type": "integer", "minimum": -3000, "maximum": 2100 },
+        "proposed": { "type": "boolean" }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9._-]*$"
+      }
+    },
+    "rule": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/rule"
+      }
+    }
+  },
+  "$defs": {
+    "feature_set": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "height": { "type": "string", "enum": ["high", "mid", "low"] },
+        "backness": { "type": "string", "enum": ["front", "central", "back"] },
+        "round": { "type": "string", "enum": ["yes", "no"] },
+        "length": { "type": "string", "enum": ["short", "long", "overlong"] },
+        "nasal": { "type": "string", "enum": ["yes", "no"] },
+        "place": { "type": "string", "enum": ["labial", "dental", "alveolar", "palatal", "velar", "labiovelar"] },
+        "manner": { "type": "string", "enum": ["stop", "fricative", "nasal", "lateral", "rhotic", "approximant"] },
+        "voice": { "type": "string", "enum": ["yes", "no"] }
+      }
+    },
+    "segment_pattern": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": ["#", "+"]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "sound": { "$ref": "#/$defs/string_or_array" },
+            "letter": { "$ref": "#/$defs/string_or_array" },
+            "boundary": { "$ref": "#/$defs/boundary_match" },
+            "class": { "$ref": "#/$defs/class_match" },
+            "height": { "$ref": "#/$defs/height_match" },
+            "backness": { "$ref": "#/$defs/backness_match" },
+            "round": { "$ref": "#/$defs/yes_no_match" },
+            "length": { "$ref": "#/$defs/length_match" },
+            "nasal": { "$ref": "#/$defs/yes_no_match" },
+            "place": { "$ref": "#/$defs/place_match" },
+            "manner": { "$ref": "#/$defs/manner_match" },
+            "voice": { "$ref": "#/$defs/yes_no_match" },
+            "same_as": { "type": "integer", "minimum": 0, "maximum": 3 },
+            "any_of": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 16,
+              "items": { "$ref": "#/$defs/flat_segment_pattern" }
+            }
+          }
+        }
+      ]
+    },
+    "flat_segment_pattern": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": ["#", "+"]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "sound": { "$ref": "#/$defs/string_or_array" },
+            "letter": { "$ref": "#/$defs/string_or_array" },
+            "boundary": { "$ref": "#/$defs/boundary_match" },
+            "class": { "$ref": "#/$defs/class_match" },
+            "height": { "$ref": "#/$defs/height_match" },
+            "backness": { "$ref": "#/$defs/backness_match" },
+            "round": { "$ref": "#/$defs/yes_no_match" },
+            "length": { "$ref": "#/$defs/length_match" },
+            "nasal": { "$ref": "#/$defs/yes_no_match" },
+            "place": { "$ref": "#/$defs/place_match" },
+            "manner": { "$ref": "#/$defs/manner_match" },
+            "voice": { "$ref": "#/$defs/yes_no_match" },
+            "same_as": { "type": "integer", "minimum": 0, "maximum": 3 }
+          }
+        }
+      ]
+    },
+    "string_or_array": {
+      "oneOf": [
+        { "type": "string", "minLength": 1 },
+        { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+      ]
+    },
+    "boundary_match": {
+      "oneOf": [
+        { "type": "string", "enum": ["#", "+"] },
+        { "type": "array", "minItems": 1, "items": { "type": "string", "enum": ["#", "+"] } }
+      ]
+    },
+    "class_match": {
+      "oneOf": [
+        { "type": "string", "enum": ["vowel", "consonant"] },
+        { "type": "array", "minItems": 1, "items": { "type": "string", "enum": ["vowel", "consonant"] } }
+      ]
+    },
+    "height_match": {
+      "oneOf": [
+        { "type": "string", "enum": ["high", "mid", "low"] },
+        { "type": "array", "minItems": 1, "items": { "type": "string", "enum": ["high", "mid", "low"] } }
+      ]
+    },
+    "backness_match": {
+      "oneOf": [
+        { "type": "string", "enum": ["front", "central", "back"] },
+        { "type": "array", "minItems": 1, "items": { "type": "string", "enum": ["front", "central", "back"] } }
+      ]
+    },
+    "yes_no_match": {
+      "oneOf": [
+        { "type": "string", "enum": ["yes", "no"] },
+        { "type": "array", "minItems": 1, "items": { "type": "string", "enum": ["yes", "no"] } }
+      ]
+    },
+    "length_match": {
+      "oneOf": [
+        { "type": "string", "enum": ["short", "long", "overlong"] },
+        { "type": "array", "minItems": 1, "items": { "type": "string", "enum": ["short", "long", "overlong"] } }
+      ]
+    },
+    "place_match": {
+      "oneOf": [
+        { "type": "string", "enum": ["labial", "dental", "alveolar", "palatal", "velar", "labiovelar"] },
+        { "type": "array", "minItems": 1, "items": { "type": "string", "enum": ["labial", "dental", "alveolar", "palatal", "velar", "labiovelar"] } }
+      ]
+    },
+    "manner_match": {
+      "oneOf": [
+        { "type": "string", "enum": ["stop", "fricative", "nasal", "lateral", "rhotic", "approximant"] },
+        { "type": "array", "minItems": 1, "items": { "type": "string", "enum": ["stop", "fricative", "nasal", "lateral", "rhotic", "approximant"] } }
+      ]
+    },
+    "segment_replacement": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "maxProperties": 1,
+      "properties": {
+        "sounds": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "letters": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$" }
+        },
+        "separator": {
+          "type": "string",
+          "enum": ["none", "space", "single-dot", "double-dot", "cross"]
+        },
+        "from_letter_table": {
+          "type": "boolean",
+          "const": true
+        }
+      }
+    },
+    "action": {
+      "oneOf": [
+        { "type": "string", "const": "delete" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["set"],
+          "properties": {
+            "set": { "$ref": "#/$defs/feature_set" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["replace"],
+          "properties": {
+            "replace": { "$ref": "#/$defs/segment_replacement" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["insert_before"],
+          "properties": {
+            "insert_before": { "$ref": "#/$defs/segment_replacement" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["insert_after"],
+          "properties": {
+            "insert_after": { "$ref": "#/$defs/segment_replacement" }
+          }
+        }
+      ]
+    },
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "stage", "note", "match", "action", "mode", "status", "check", "sources"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]*$"
+        },
+        "stage": {
+          "type": "string",
+          "enum": ["feature", "cluster", "letter", "separator"]
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1
+        },
+        "match": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": { "$ref": "#/$defs/segment_pattern" }
+        },
+        "left": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": { "$ref": "#/$defs/segment_pattern" }
+        },
+        "right": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": { "$ref": "#/$defs/segment_pattern" }
+        },
+        "action": { "$ref": "#/$defs/action" },
+        "mode": {
+          "type": "string",
+          "enum": ["always", "default", "variant"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["attested", "convention", "to_confirm"]
+        },
+        "status_note": {
+          "type": "string",
+          "minLength": 1
+        },
+        "check": {
+          "type": "string",
+          "enum": ["pending", "confirmed"]
+        },
+        "sources": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]*$"
+          }
+        },
+        "examples": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "since": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+        },
+        "read": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["sounds"],
+            "properties": {
+              "sounds": {
+                "type": "array",
+                "minItems": 1,
+                "items": { "type": "string", "minLength": 1 }
+              },
+              "note": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    }
+  }
+}

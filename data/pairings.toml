@@ -1,0 +1,11 @@
+# Pairings connecting phonology, orthography, transliteration, basis, and defaults.
+
+format_version = 1
+
+[[pairing]]
+id = "gem-pro.elder-futhark"
+phonology = "gem-pro.wiktionary"
+orthography = "elder-futhark.early"
+transliteration = "elder-futhark.standard"
+basis = { kind = "convention", text_id = "basis.gem-pro.elder-futhark" }
+defaults = { separator = "none", direction = "ltr", max_alternatives = 4 }

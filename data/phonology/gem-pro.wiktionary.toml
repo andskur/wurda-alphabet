@@ -1,0 +1,29 @@
+# Starter Proto-Germanic Wiktionary phonology profile for SF-361.
+# Full normalisation, segmentation, and phonology rules arrive in SF-364.
+
+format_version = 1
+id = "gem-pro.wiktionary"
+version = "1.0.0"
+language = "gem-pro"
+notation = "wiktionary"
+
+[normalise]
+unicode = "nfc"
+lowercase = true
+strip_leading_asterisk = true
+
+[[normalise.substitutions]]
+from = "th"
+to = "þ"
+only_if_absent = "þ"
+proposed = true
+note = "Typing substitute when input has no thorn"
+
+[[segment]]
+notation = "a"
+sound = "a"
+features = { length = "short" }
+
+[[segment]]
+notation = "h"
+sound = "x"

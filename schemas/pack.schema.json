@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wurda.org/schemas/alphabet/pack.schema.json",
+  "title": "Wurda Alphabet Rule Pack Metadata",
+  "description": "Metadata controlling the compiled built-in rule pack version.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format_version", "content_version"],
+  "properties": {
+    "format_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "content_version": {
+      "type": "string",
+      "pattern": "^[0-9]{4}\\.(0[1-9]|1[0-2])\\.[1-9][0-9]*$"
+    }
+  }
+}
