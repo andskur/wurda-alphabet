@@ -1,10 +1,9 @@
 //! Script transliteration between Unicode runes and standard Latin notation.
 
-use std::borrow::Cow;
 use std::cmp::Reverse;
 use std::collections::BTreeMap;
 
-use unicode_normalization::{UnicodeNormalization, is_nfc};
+use unicode_normalization::{UnicodeNormalization, char::canonical_combining_class, is_nfc};
 
 use crate::error::{AlphabetError, Span};
 use crate::model::{Direction, ScriptFile, Separator, TranslitProfile};
@@ -13,7 +12,8 @@ use crate::model::{Direction, ScriptFile, Separator, TranslitProfile};
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct ScriptTransliterator {
     rune_to_latin: BTreeMap<char, String>,
-    latin_to_rune: Vec<(String, char)>,
+    strict_latin_to_rune: Vec<(String, char)>,
+    lenient_latin_to_rune: Vec<(String, char)>,
 }
 
 impl ScriptTransliterator {
@@ -40,7 +40,8 @@ impl ScriptTransliterator {
         }
 
         let mut rune_to_latin = BTreeMap::new();
-        let mut latin_to_rune = Vec::new();
+        let mut strict_latin_to_rune = Vec::new();
+        let mut lenient_latin_to_rune = Vec::new();
 
         for mapping in &profile.mapping {
             let (primary, variant_chars) =
@@ -60,9 +61,10 @@ impl ScriptTransliterator {
                     .or_insert_with(|| mapping.output.clone());
             }
 
-            latin_to_rune.push((mapping.output.clone(), *primary));
+            strict_latin_to_rune.push((mapping.output.clone(), *primary));
+            lenient_latin_to_rune.push((mapping.output.clone(), *primary));
             for accepted in &mapping.accepted {
-                latin_to_rune.push((accepted.clone(), *primary));
+                lenient_latin_to_rune.push((accepted.clone(), *primary));
             }
         }
 
@@ -74,9 +76,10 @@ impl ScriptTransliterator {
                 ),
             })?;
             rune_to_latin.insert(sep_ch, sep.output.clone());
-            latin_to_rune.push((sep.output.clone(), sep_ch));
+            strict_latin_to_rune.push((sep.output.clone(), sep_ch));
+            lenient_latin_to_rune.push((sep.output.clone(), sep_ch));
             for accepted in &sep.accepted {
-                latin_to_rune.push((accepted.clone(), sep_ch));
+                lenient_latin_to_rune.push((accepted.clone(), sep_ch));
             }
         }
 
@@ -93,23 +96,23 @@ impl ScriptTransliterator {
         }
 
         rune_to_latin.insert(' ', " ".to_owned());
-        latin_to_rune.push((" ".to_owned(), ' '));
+        strict_latin_to_rune.push((" ".to_owned(), ' '));
+        lenient_latin_to_rune.push((" ".to_owned(), ' '));
 
-        // Longest token first; lexicographical tie-break for determinism.
-        latin_to_rune.sort_by(|(a_tok, a_ch), (b_tok, b_ch)| {
-            Reverse(a_tok.len())
-                .cmp(&Reverse(b_tok.len()))
-                .then_with(|| a_tok.cmp(b_tok))
-                .then_with(|| a_ch.cmp(b_ch))
-        });
+        sort_longest_first(&mut strict_latin_to_rune);
+        sort_longest_first(&mut lenient_latin_to_rune);
 
         Ok(Self {
             rune_to_latin,
-            latin_to_rune,
+            strict_latin_to_rune,
+            lenient_latin_to_rune,
         })
     }
 
     /// Converts Unicode runes (and script separators) into standard Latin transliteration.
+    ///
+    /// Only ASCII space (`' '`) is accepted as whitespace; tabs, newlines, and non-breaking
+    /// spaces return [`AlphabetError::UnknownCharacter`].
     pub(crate) fn transliterate(&self, runes: &str) -> Result<String, AlphabetError> {
         let mut out = String::with_capacity(runes.len());
         for (start, ch) in runes.char_indices() {
@@ -125,37 +128,124 @@ impl ScriptTransliterator {
         Ok(out)
     }
 
-    /// Converts Latin transliteration (including accepted alternatives) back into runes.
-    pub(crate) fn decode_latin(&self, latin: &str) -> Result<String, AlphabetError> {
-        let normalized: Cow<'_, str> = if is_nfc(latin) {
-            Cow::Borrowed(latin)
-        } else {
-            Cow::Owned(latin.nfc().collect())
-        };
-
-        let input = normalized.as_ref();
-        let mut out = String::with_capacity(input.len());
-        let mut pos = 0usize;
-
-        while pos < input.len() {
-            let rest = &input[pos..];
-            if let Some((token, rune_ch)) = self
-                .latin_to_rune
-                .iter()
-                .find(|(token, _)| rest.starts_with(token.as_str()))
-            {
-                out.push(*rune_ch);
-                pos += token.len();
-            } else if let Some(ch) = rest.chars().next() {
-                return Err(AlphabetError::UnknownCharacter {
-                    character: ch,
-                    span: Span::new(pos, pos + ch.len_utf8()),
-                });
-            }
-        }
-
-        Ok(out)
+    /// Strictly converts canonical Latin transliteration back into Unicode runes (1-to-1 inverse).
+    pub(crate) fn decode_latin_strict(&self, latin: &str) -> Result<String, AlphabetError> {
+        decode_with_table(&self.strict_latin_to_rune, latin)
     }
+
+    /// Leniently converts Latin transliteration (including accepted input variants) into runes.
+    pub(crate) fn decode_latin_lenient(&self, latin: &str) -> Result<String, AlphabetError> {
+        decode_with_table(&self.lenient_latin_to_rune, latin)
+    }
+}
+
+fn sort_longest_first(table: &mut [(String, char)]) {
+    table.sort_by(|(a_tok, a_ch), (b_tok, b_ch)| {
+        Reverse(a_tok.len())
+            .cmp(&Reverse(b_tok.len()))
+            .then_with(|| a_tok.cmp(b_tok))
+            .then_with(|| a_ch.cmp(b_ch))
+    });
+}
+
+fn decode_with_table(table: &[(String, char)], latin: &str) -> Result<String, AlphabetError> {
+    if is_nfc(latin) {
+        return decode_nfc_slice(table, latin);
+    }
+
+    // Group non-NFC input into caller-byte-tracked combining clusters so any
+    // `unknown_character` error reports the caller's original byte span and char.
+    struct Cluster {
+        nfc_start: usize,
+        orig_start: usize,
+        orig_end: usize,
+        first_char: char,
+    }
+
+    let mut clusters = Vec::new();
+    let mut nfc_buf = String::with_capacity(latin.len());
+    let mut iter = latin.char_indices().peekable();
+
+    while let Some((orig_start, first_char)) = iter.next() {
+        let mut orig_end = orig_start + first_char.len_utf8();
+        while let Some(&(next_idx, next_ch)) = iter.peek() {
+            if canonical_combining_class(next_ch) == 0 {
+                break;
+            }
+            orig_end = next_idx + next_ch.len_utf8();
+            iter.next();
+        }
+        let nfc_start = nfc_buf.len();
+        for ch in latin[orig_start..orig_end].nfc() {
+            nfc_buf.push(ch);
+        }
+        clusters.push(Cluster {
+            nfc_start,
+            orig_start,
+            orig_end,
+            first_char,
+        });
+    }
+
+    let mut out = String::with_capacity(nfc_buf.len());
+    let mut cluster_idx = 0usize;
+
+    while cluster_idx < clusters.len() {
+        let nfc_pos = clusters[cluster_idx].nfc_start;
+        let rest = &nfc_buf[nfc_pos..];
+        let matched = table.iter().find_map(|(token, rune_ch)| {
+            if !rest.starts_with(token.as_str()) {
+                return None;
+            }
+            let target_nfc_end = nfc_pos + token.len();
+            // Tokens only match along cluster boundaries.
+            let next_cluster = if target_nfc_end == nfc_buf.len() {
+                clusters.len()
+            } else {
+                clusters[cluster_idx + 1..]
+                    .binary_search_by_key(&target_nfc_end, |c| c.nfc_start)
+                    .ok()
+                    .map(|offset| cluster_idx + 1 + offset)?
+            };
+            Some((next_cluster, *rune_ch))
+        });
+
+        if let Some((next_cluster, rune_ch)) = matched {
+            out.push(rune_ch);
+            cluster_idx = next_cluster;
+        } else {
+            let bad = &clusters[cluster_idx];
+            return Err(AlphabetError::UnknownCharacter {
+                character: bad.first_char,
+                span: Span::new(bad.orig_start, bad.orig_end),
+            });
+        }
+    }
+
+    Ok(out)
+}
+
+fn decode_nfc_slice(table: &[(String, char)], input: &str) -> Result<String, AlphabetError> {
+    let mut out = String::with_capacity(input.len());
+    let mut pos = 0usize;
+
+    while pos < input.len() {
+        let rest = &input[pos..];
+        if let Some((token, rune_ch)) = table
+            .iter()
+            .find(|(token, _)| rest.starts_with(token.as_str()))
+        {
+            out.push(*rune_ch);
+            pos += token.len();
+        } else if let Some(ch) = rest.chars().next() {
+            return Err(AlphabetError::UnknownCharacter {
+                character: ch,
+                span: Span::new(pos, pos + ch.len_utf8()),
+            });
+        }
+    }
+
+    Ok(out)
 }
 
 fn single_char(s: &str) -> Option<char> {
@@ -168,9 +258,10 @@ fn single_char(s: &str) -> Option<char> {
     }
 }
 
+#[allow(dead_code)]
 impl Separator {
     /// Returns the Unicode character for this word separator, or `None` when words run together.
-    pub const fn as_rune_char(self) -> Option<char> {
+    pub(crate) const fn as_rune_char(self) -> Option<char> {
         match self {
             Self::None => None,
             Self::Space => Some(' '),
@@ -181,7 +272,7 @@ impl Separator {
     }
 
     /// Returns the standard Latin transliteration string for this separator.
-    pub const fn as_translit_str(self) -> &'static str {
+    pub(crate) const fn as_translit_str(self) -> &'static str {
         match self {
             Self::None => "",
             Self::Space => " ",
@@ -192,16 +283,41 @@ impl Separator {
     }
 }
 
+#[allow(dead_code)]
 impl Direction {
     /// Returns the renderer direction hint string (`"ltr"`, `"rtl"`, or `"boustrophedon"`).
     ///
     /// Per the specification, engine text is always returned in logical order;
     /// direction is a hint for visual renderers because Unicode has no mirrored rune forms.
-    pub const fn as_hint_str(self) -> &'static str {
+    pub(crate) const fn as_hint_str(self) -> &'static str {
         match self {
             Self::Ltr => "ltr",
             Self::Rtl => "rtl",
             Self::Boustrophedon => "boustrophedon",
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Direction, Separator};
+
+    #[test]
+    fn separator_and_direction_helpers_match_spec() {
+        assert_eq!(Separator::None.as_rune_char(), None);
+        assert_eq!(Separator::Space.as_rune_char(), Some(' '));
+        assert_eq!(Separator::SingleDot.as_rune_char(), Some('᛫'));
+        assert_eq!(Separator::DoubleDot.as_rune_char(), Some('᛬'));
+        assert_eq!(Separator::Cross.as_rune_char(), Some('᛭'));
+
+        assert_eq!(Separator::None.as_translit_str(), "");
+        assert_eq!(Separator::Space.as_translit_str(), " ");
+        assert_eq!(Separator::SingleDot.as_translit_str(), "·");
+        assert_eq!(Separator::DoubleDot.as_translit_str(), ":");
+        assert_eq!(Separator::Cross.as_translit_str(), "+");
+
+        assert_eq!(Direction::Ltr.as_hint_str(), "ltr");
+        assert_eq!(Direction::Rtl.as_hint_str(), "rtl");
+        assert_eq!(Direction::Boustrophedon.as_hint_str(), "boustrophedon");
     }
 }

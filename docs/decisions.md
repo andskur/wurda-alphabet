@@ -29,15 +29,17 @@ This log records engineering and linguistic choices made while building `wurda-a
 - **Spec section:** Scripts, Sources, SF-362, SF-426
 - **PR:** https://github.com/andskur/wurda-alphabet/pull/6
 
-## 2026-12-17: Typed separator aliases, case-sensitive longest-match, and empty input in transliteration
+## 2026-12-17: Strict vs lenient transliteration, single profile per script, and whitespace policy
 
-- **Question:** How should `Alphabet::transliterate` and `Alphabet::from_transliteration` handle typed separator aliases (`:` and `·`), accepted multi-character/cased inputs (`ng`, `R`), and empty strings?
-- **Options:** Reject `:` / `·` in `transliterate` vs preserve them as typed separator inputs per the Scripts section; fold case on Latin input vs match case-sensitively longest-match-first; return `EmptyInput` on `""` vs act as identity on `""`.
+- **Question:** How should `from_transliteration` resolve the conflict between `accepted = ["ng"]` (colliding with `n` + `g` = `ᚾᚷ`) and 1-to-1 lossless round-tripping, and how should multiple transliteration profiles per script and whitespace be handled?
+- **Options:** Apply `accepted` aliases (`ng`, `R`) inside default `from_transliteration` (breaking round-trip on `ᚾᚷ` / `eld.ng-split`) vs keep `from_transliteration` as the strict 1-to-1 inverse of `transliterate` and expose `from_transliteration_lenient` for `accepted` aliases; pick a profile per script by naming heuristic vs allow at most one transliteration profile per script until an explicit selector API exists.
 - **Choice:**
-  1. `transliterate` accepts script separator characters (`᛫`, `᛬`, `᛭`), ASCII space `' '`, variant rune code points (such as `ᚻ` -> `h`), and typed separator aliases (`·`, `:`) when defined as separator outputs on the profile.
-  2. `from_transliteration` normalizes non-NFC input to NFC, then scans longest-match-first and case-sensitively so `ng` maps to `ᛜ` (`elder.ingwaz`) rather than `ᚾᚷ`, and `R` maps to `ᛉ` (`elder.algiz`) while `r` maps to `ᚱ` (`elder.raido`). Because `ng` is accepted for `elder.ingwaz`, an adjacent `ᚾᚷ` rune pair (as in `eld.ng-split`) transliterates to `"ng"` and maps back to `ᛜ` rather than `ᚾᚷ`; every individual letter and separator, and every rune sequence without adjacent `ᚾᚷ`, round-trips identically (flagging `SF-426` if `ng` should instead be gated behind a lenient mode).
-  3. Both `transliterate` and `from_transliteration` validate `script` first (returning `UnknownScript` if missing) and return `Ok("")` on `""` so string round-trip holds for all lengths; `EmptyInput` remains reserved for `write` and `read` per the Errors table.
-- **Reason:** Keeps transliteration lossless and 1-to-1 for every letter and separator while supporting typed separator inputs and scholarly conventions (`ng`, `R`) directly from profile data.
+  1. `from_transliteration` is the strict 1-to-1 inverse of `transliterate` using only canonical letter and separator outputs, so every sequence of Elder Futhark runes (including `ᚾᚷ` / `ᛁᚾᚷᚹᚨᛉ`) and separators round-trips without loss.
+  2. `from_transliteration_lenient` applies profile `accepted` aliases (`ng` -> `ᛜ`, `R` -> `ᛉ`, and any separator `accepted` inputs) longest-match-first and case-sensitively. Flag `SF-426` on whether lenient aliases ever become default.
+  3. Both `from_transliteration` and `from_transliteration_lenient` normalize non-NFC input per combining cluster while preserving exact caller byte spans for `unknown_character`.
+  4. `transliterate` accepts script separators (`᛫`, `᛬`, `᛭`), ASCII space `' '`, variant rune code points (`ᚻ` -> `h`), and typed separator aliases (`·`, `:`). Only ASCII space `' '` is accepted as whitespace across transliteration methods (tab, newline, NBSP return `unknown_character`), and `""` returns `Ok("")` (`EmptyInput` stays reserved for `write` and `read`).
+  5. Rule pack validation rejects more than one transliteration profile per script, requires every coded letter in the script to be mapped with matching `translit` / `accepted_translit`, and rejects strict outputs that equal concatenations of other strict outputs.
+- **Reason:** Eliminates the `ᚾᚷ` / `ng` contradiction without losing `ng` / `R` support, guarantees lossless round-trip for every rune sequence, prevents silent profile shadowing, and preserves exact caller spans on NFD inputs.
 - **Spec section:** Scripts (Separators), Transliteration profiles, Rust API, Errors, Testing and acceptance, SF-363, SF-426
 - **PR:** https://github.com/andskur/wurda-alphabet/pull/7
 

@@ -137,36 +137,20 @@ impl Alphabet {
         let scripts_by_id: BTreeMap<&str, &ScriptFile> =
             payload.scripts.iter().map(|s| (s.id.as_str(), s)).collect();
 
-        let mut translit_profiles_by_script: BTreeMap<&str, Vec<&TranslitProfile>> =
-            BTreeMap::new();
-        for tr in &payload.transliteration {
-            translit_profiles_by_script
-                .entry(tr.script.as_str())
-                .or_default()
-                .push(tr);
-        }
-
         let mut transliterators = BTreeMap::new();
-        for (script_id, mut profiles) in translit_profiles_by_script {
-            profiles.sort_by(|a, b| a.id.cmp(&b.id));
-            let preferred_id = format!("{script_id}.standard");
-            let selected = profiles
-                .iter()
-                .copied()
-                .find(|p| p.id == preferred_id)
-                .unwrap_or(profiles[0]);
+        for tr in &payload.transliteration {
             let script_file =
                 scripts_by_id
-                    .get(script_id)
+                    .get(tr.script.as_str())
                     .ok_or_else(|| AlphabetError::RulePack {
                         detail: format!(
                             "transliteration '{}': unknown script '{}'",
-                            selected.id, script_id
+                            tr.id, tr.script
                         ),
                     })?;
             transliterators.insert(
-                script_id.to_owned(),
-                ScriptTransliterator::from_profile(script_file, selected)?,
+                tr.script.clone(),
+                ScriptTransliterator::from_profile(script_file, tr)?,
             );
         }
 
@@ -240,6 +224,8 @@ impl Alphabet {
     ///
     /// Variant rune forms (such as double-bar `ᚻ`) map to the base letter's
     /// transliteration, and typed separator aliases (`:` and `·`) are preserved.
+    /// Only ASCII space (`' '`) is permitted as whitespace; tabs, newlines, and
+    /// non-breaking spaces return [`AlphabetError::UnknownCharacter`].
     pub fn transliterate(&self, script: &str, runes: &str) -> Result<String, AlphabetError> {
         let transliterator =
             self.transliterators
@@ -250,8 +236,13 @@ impl Alphabet {
         transliterator.transliterate(runes)
     }
 
-    /// Converts standard Latin transliteration (and accepted input variants such as `R` and `ng`)
-    /// back into Unicode runes for `script`.
+    /// Strictly converts canonical Latin transliteration back into Unicode runes for `script`.
+    ///
+    /// This is the exact 1-to-1 inverse of [`Alphabet::transliterate`] for canonical runes and
+    /// separators; it does not apply lenient input aliases such as `ng` or `R` (use
+    /// [`Alphabet::from_transliteration_lenient`] for those).
+    /// Only ASCII space (`' '`) is permitted as whitespace; tabs, newlines, and
+    /// non-breaking spaces return [`AlphabetError::UnknownCharacter`].
     #[allow(clippy::wrong_self_convention)]
     pub fn from_transliteration(&self, script: &str, latin: &str) -> Result<String, AlphabetError> {
         let transliterator =
@@ -260,6 +251,26 @@ impl Alphabet {
                 .ok_or_else(|| AlphabetError::UnknownScript {
                     id: script.to_owned(),
                 })?;
-        transliterator.decode_latin(latin)
+        transliterator.decode_latin_strict(latin)
+    }
+
+    /// Leniently converts Latin transliteration (including accepted scholarly aliases such as
+    /// `ng` -> `ᛜ` and `R` -> `ᛉ`) back into Unicode runes for `script`.
+    ///
+    /// Only ASCII space (`' '`) is permitted as whitespace; tabs, newlines, and
+    /// non-breaking spaces return [`AlphabetError::UnknownCharacter`].
+    #[allow(clippy::wrong_self_convention)]
+    pub fn from_transliteration_lenient(
+        &self,
+        script: &str,
+        latin: &str,
+    ) -> Result<String, AlphabetError> {
+        let transliterator =
+            self.transliterators
+                .get(script)
+                .ok_or_else(|| AlphabetError::UnknownScript {
+                    id: script.to_owned(),
+                })?;
+        transliterator.decode_latin_lenient(latin)
     }
 }
