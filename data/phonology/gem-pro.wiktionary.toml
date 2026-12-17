@@ -1,13 +1,14 @@
 # Proto-Germanic phonology profile in Wiktionary notation, with accepted
-# handbook variants (Ringe, Kroonen, and typing substitutes).
-# Pending expert review of handbook notations and spelling rules under SF-349.
+# typing substitutes and sourced fricative symbols.
+# Full handbook notation profiles (for example Ringe: x, xʷ, kʷ, gʷ, θ, ǣ, ē = ē₂)
+# await expert confirmation under SF-349.
 
 format_version = 1
 id = "gem-pro.wiktionary"
 version = "1.0.0"
 language = "gem-pro"
 notation = "wiktionary"
-sources = ["wiktionary-gem-pro", "ringe-2017", "kroonen-2013"]
+sources = ["wiktionary-gem-pro"]
 
 [normalise]
 unicode = "nfc"
@@ -19,195 +20,116 @@ from = "th"
 to = "þ"
 only_if_absent = "þ"
 proposed = true
+sources = ["wiktionary-gem-pro"]
 note = "Typing substitute when input has no thorn"
 
 [[normalise.substitutions]]
 from = "ƕ"
 to = "hw"
+sources = ["kroonen-2013"]
 note = "Gothic letter hwair used in some handbooks for hw"
 
 [[normalise.substitutions]]
 from = "ō̂"
 to = "ô"
+sources = ["wiktionary-gem-pro"]
 note = "Overlong o written with macron and circumflex"
 
 [[normalise.substitutions]]
 from = "ô̄"
 to = "ô"
 proposed = true
+sources = ["wiktionary-gem-pro"]
 note = "Overlong o written with circumflex before macron"
 
 [[normalise.substitutions]]
 from = "ē̂"
 to = "ê"
 proposed = true
-note = "Overlong e written with macron and circumflex"
+sources = ["wiktionary-gem-pro"]
+note = "Overlong e written with macron and circumflex (depends on proposed ê)"
 
 [[normalise.substitutions]]
 from = "ê̄"
 to = "ê"
 proposed = true
-note = "Overlong e written with circumflex before macron"
+sources = ["wiktionary-gem-pro"]
+note = "Overlong e written with circumflex before macron (depends on proposed ê)"
 
 [[normalise.substitutions]]
 from = "ǭ̂"
 to = "ǫ̂"
 proposed = true
+sources = ["wiktionary-gem-pro"]
 note = "Overlong nasal o written with ogonek, macron, and circumflex"
 
 [[normalise.substitutions]]
 from = "ē2"
 to = "ē₂"
+sources = ["wiktionary-gem-pro"]
 note = "Typing substitute for e2"
 
 [[normalise.substitutions]]
 from = "ē1"
 to = "ē"
 proposed = true
+sources = ["wiktionary-gem-pro"]
 note = "Typing substitute for e1 mapped to canonical macron e"
 
 [[normalise.substitutions]]
 from = "ē₁"
 to = "ē"
 proposed = true
+sources = ["wiktionary-gem-pro"]
 note = "Subscript e1 mapped to canonical macron e"
-
-[[normalise.substitutions]]
-from = "ǣ"
-to = "ē"
-proposed = true
-note = "Kroonen ae-macron mapped to canonical long e1"
 
 [[normalise.substitutions]]
 from = "đ"
 to = "d"
 proposed = true
+sources = ["kroonen-2013"]
 note = "Barred d fricative notation mapped to canonical d"
 
 [[normalise.substitutions]]
 from = "ð"
 to = "d"
 proposed = true
+sources = ["ringe-2017", "ipa-handbook-1999"]
 note = "Eth fricative notation mapped to canonical d"
 
 [[normalise.substitutions]]
 from = "ƀ"
 to = "b"
 proposed = true
+sources = ["kroonen-2013"]
 note = "Barred b fricative notation mapped to canonical b"
 
 [[normalise.substitutions]]
 from = "β"
 to = "b"
 proposed = true
+sources = ["ipa-handbook-1999"]
 note = "Beta fricative notation mapped to canonical b"
 
 [[normalise.substitutions]]
 from = "ǥ"
 to = "g"
 proposed = true
+sources = ["kroonen-2013"]
 note = "Barred g fricative notation mapped to canonical g"
 
 [[normalise.substitutions]]
 from = "ɣ"
 to = "g"
 proposed = true
+sources = ["ipa-handbook-1999"]
 note = "Gamma fricative notation mapped to canonical g"
-
-[[normalise.substitutions]]
-from = "q"
-to = "kw"
-proposed = true
-note = "Handbook q notation mapped to canonical kw"
-
-[[normalise.substitutions]]
-from = "ā̃"
-to = "ą̄"
-proposed = true
-note = "Long tilde-nasal a mapped to ogonek-macron a"
-
-[[normalise.substitutions]]
-from = "ã̄"
-to = "ą̄"
-proposed = true
-note = "Long tilde-nasal a (tilde before macron) mapped to ogonek-macron a"
-
-[[normalise.substitutions]]
-from = "ã"
-to = "ą"
-proposed = true
-note = "Tilde-nasal a mapped to ogonek a"
-
-[[normalise.substitutions]]
-from = "ī̃"
-to = "į̄"
-proposed = true
-note = "Long tilde-nasal i mapped to ogonek-macron i"
-
-[[normalise.substitutions]]
-from = "ĩ̄"
-to = "į̄"
-proposed = true
-note = "Long tilde-nasal i (tilde before macron) mapped to ogonek-macron i"
-
-[[normalise.substitutions]]
-from = "ĩ"
-to = "į"
-proposed = true
-note = "Tilde-nasal i mapped to ogonek i"
-
-[[normalise.substitutions]]
-from = "ō̃"
-to = "ǭ"
-proposed = true
-note = "Long tilde-nasal o mapped to ogonek-macron o"
-
-[[normalise.substitutions]]
-from = "ȭ"
-to = "ǭ"
-proposed = true
-note = "Long tilde-nasal o (NFC U+022D) mapped to ogonek-macron o"
-
-[[normalise.substitutions]]
-from = "õ̂"
-to = "ǫ̂"
-proposed = true
-note = "Overlong tilde-nasal o mapped to ogonek-circumflex o"
-
-[[normalise.substitutions]]
-from = "ỗ"
-to = "ǫ̂"
-proposed = true
-note = "Overlong tilde-nasal o (NFC U+1ED7) mapped to ogonek-circumflex o"
-
-[[normalise.substitutions]]
-from = "õ"
-to = "ǫ"
-proposed = true
-note = "Tilde-nasal o mapped to ogonek o"
-
-[[normalise.substitutions]]
-from = "ū̃"
-to = "ų̄"
-proposed = true
-note = "Long tilde-nasal u mapped to ogonek-macron u"
-
-[[normalise.substitutions]]
-from = "ũ̄"
-to = "ų̄"
-proposed = true
-note = "Long tilde-nasal u (tilde before macron) mapped to ogonek-macron u"
-
-[[normalise.substitutions]]
-from = "ũ"
-to = "ų"
-proposed = true
-note = "Tilde-nasal u mapped to ogonek u"
 
 [[normalise.substitutions]]
 from = "-"
 to = "+"
 between_elements = true
+sources = ["wiktionary-gem-pro"]
 note = "Element boundary hyphen in compounds and name elements"
 
 # Longest-match-first segmentation table.
@@ -228,11 +150,6 @@ sound = "a"
 features = { length = "short", nasal = "yes" }
 
 [[segment]]
-notation = "ą̄"
-sound = "a"
-features = { length = "long", nasal = "yes" }
-
-[[segment]]
 notation = "e"
 sound = "e"
 features = { length = "short", nasal = "no" }
@@ -246,6 +163,8 @@ features = { length = "long", nasal = "no" }
 notation = "ê"
 sound = "ɛ"
 features = { length = "overlong", nasal = "no" }
+proposed = true
+sources = ["wiktionary-gem-pro"]
 
 [[segment]]
 notation = "ē₂"
@@ -283,11 +202,6 @@ sound = "o"
 features = { length = "overlong", nasal = "no" }
 
 [[segment]]
-notation = "ǫ"
-sound = "o"
-features = { length = "short", nasal = "yes" }
-
-[[segment]]
 notation = "ǭ"
 sound = "o"
 features = { length = "long", nasal = "yes" }
@@ -311,11 +225,6 @@ features = { length = "long", nasal = "no" }
 notation = "ų"
 sound = "u"
 features = { length = "short", nasal = "yes" }
-
-[[segment]]
-notation = "ų̄"
-sound = "u"
-features = { length = "long", nasal = "yes" }
 
 [[segment]]
 notation = "þ"
@@ -384,6 +293,8 @@ sound = "n"
 [[segment]]
 notation = "ŋ"
 sound = "ŋ"
+proposed = true
+sources = ["ipa-handbook-1999"]
 
 [[segment]]
 notation = "l"
@@ -410,8 +321,8 @@ notation = "+"
 sound = "+"
 
 # Phonology rules.
-# Note: gem.gemination (merging two identical consonants into one long consonant)
-# arrives with the rule engine segment-merge support in SF-365.
+# Execution of gem.velar-nasal and gem.gemination (segment merging) is tracked
+# for SF-365 and logged in SF-426.
 
 [[rule]]
 id = "gem.velar-nasal"

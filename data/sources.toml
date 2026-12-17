@@ -73,7 +73,9 @@ reference = "International Phonetic Association, Handbook of the International P
 id = "wiktionary-gem-pro"
 title = "Appendix:Proto-Germanic"
 publisher = "Wiktionary"
-reference = "Wiktionary, Appendix:Proto-Germanic (Reconstruction:Proto-Germanic notation)"
+url = "https://en.wiktionary.org/wiki/Category:Proto-Germanic_language"
+reference = "Wiktionary, Appendix:Proto-Germanic, https://en.wiktionary.org/wiki/Category:Proto-Germanic_language (accessed 2026-10-01)"
+note = "Accessed 2026-10-01 (matching pinned gem-pro extract)"
 
 [[source]]
 id = "ringe-2017"

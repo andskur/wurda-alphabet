@@ -10,7 +10,10 @@ use crate::model::{
     Boundary, FeatureSet, PhonologyProfile, SoundClass, SoundDef, SubstitutionRule,
 };
 
-/// Maximum number of characters allowed in input text to write (per spec Limits).
+/// Maximum raw UTF-8 byte length accepted before NFC normalisation (DoS bound for 256 chars).
+pub(crate) const MAX_WRITE_RAW_BYTES: usize = 1024;
+
+/// Maximum number of NFC characters allowed in input text to write (per spec Limits).
 pub(crate) const MAX_WRITE_CHARS: usize = 256;
 
 /// Maximum number of space-separated words allowed in input text to write (per spec Limits).
@@ -36,7 +39,7 @@ pub(crate) struct Segment {
     pub span: Span,
 }
 
-/// Trace record for a normalisation transformation (asterisk strip or substitution).
+/// Trace record for a normalisation transformation (asterisk/hyphen strip or substitution).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct NormaliseStep {
     pub rule: String,
@@ -156,7 +159,7 @@ impl PhonologyNormaliser {
         &self,
         input: &str,
     ) -> Result<SegmentedInput, AlphabetError> {
-        if input.chars().take(MAX_WRITE_CHARS + 1).count() > MAX_WRITE_CHARS {
+        if input.len() > MAX_WRITE_RAW_BYTES {
             return Err(AlphabetError::InputTooLong {
                 field: "text".to_owned(),
                 limit: MAX_WRITE_CHARS,
@@ -164,6 +167,13 @@ impl PhonologyNormaliser {
         }
 
         let mut chars = normalise_nfc_case_with_spans(input, self.lowercase);
+        if chars.len() > MAX_WRITE_CHARS {
+            return Err(AlphabetError::InputTooLong {
+                field: "text".to_owned(),
+                limit: MAX_WRITE_CHARS,
+            });
+        }
+
         collapse_ascii_spaces(&mut chars);
         if chars.is_empty() {
             return Err(AlphabetError::EmptyInput);
@@ -171,11 +181,17 @@ impl PhonologyNormaliser {
 
         let mut trace = Vec::new();
         if self.strip_leading_asterisk {
-            chars = strip_word_leading_asterisks(&chars, &mut trace);
+            chars = strip_word_and_element_asterisks(&chars, &mut trace);
             collapse_ascii_spaces(&mut chars);
             if chars.is_empty() {
                 return Err(AlphabetError::EmptyInput);
             }
+        }
+
+        chars = strip_word_edge_hyphens(&chars, &mut trace);
+        collapse_ascii_spaces(&mut chars);
+        if chars.is_empty() {
+            return Err(AlphabetError::EmptyInput);
         }
 
         let word_count = chars
@@ -413,15 +429,21 @@ fn collapse_ascii_spaces(chars: &mut Vec<TrackedChar>) {
     *chars = out;
 }
 
-fn strip_word_leading_asterisks(
+fn strip_word_and_element_asterisks(
     chars: &[TrackedChar],
     trace: &mut Vec<NormaliseStep>,
 ) -> Vec<TrackedChar> {
     let mut out = Vec::with_capacity(chars.len());
-    let mut at_word_start = true;
 
-    for &tc in chars {
-        if at_word_start && tc.ch == '*' {
+    for (idx, &tc) in chars.iter().enumerate() {
+        let prev = idx.checked_sub(1).map(|p| chars[p].ch);
+        let at_word_start = prev.is_none() || prev == Some(' ');
+        let after_boundary_before_element = matches!(prev, Some('-' | '+'))
+            && chars
+                .get(idx + 1)
+                .is_some_and(|next| is_element_char(next.ch));
+
+        if tc.ch == '*' && (at_word_start || after_boundary_before_element) {
             trace.push(NormaliseStep {
                 rule: "normalise.strip_leading_asterisk".to_owned(),
                 note: "Removed leading reconstruction asterisk.".to_owned(),
@@ -431,14 +453,73 @@ fn strip_word_leading_asterisks(
                 proposed: false,
                 is_substitution: false,
             });
-            at_word_start = false;
             continue;
         }
-        at_word_start = tc.ch == ' ';
         out.push(tc);
     }
 
     out
+}
+
+fn strip_word_edge_hyphens(
+    chars: &[TrackedChar],
+    trace: &mut Vec<NormaliseStep>,
+) -> Vec<TrackedChar> {
+    let mut out = Vec::with_capacity(chars.len());
+    let mut idx = 0usize;
+
+    while idx < chars.len() {
+        if chars[idx].ch == ' ' {
+            out.push(chars[idx]);
+            idx += 1;
+            continue;
+        }
+
+        let word_start = idx;
+        while idx < chars.len() && chars[idx].ch != ' ' {
+            idx += 1;
+        }
+        let word = &chars[word_start..idx];
+
+        // Strip at most one leading and one trailing affix hyphen per word, while leaving
+        // repeated hyphens (`--iz`, `ga--`, `--`, `a--b`) to fail with `unmapped_input`.
+        if word.len() == 1 && word[0].ch == '-' {
+            push_edge_hyphen_trace(word[0].span, trace);
+            continue;
+        }
+
+        let mut slice_start = 0usize;
+        let mut slice_end = word.len();
+
+        if word[0].ch == '-' && word.get(1).is_some_and(|next| next.ch != '-') {
+            push_edge_hyphen_trace(word[0].span, trace);
+            slice_start = 1;
+        }
+
+        if slice_end - slice_start > 1
+            && word[slice_end - 1].ch == '-'
+            && word[slice_end - 2].ch != '-'
+        {
+            push_edge_hyphen_trace(word[slice_end - 1].span, trace);
+            slice_end -= 1;
+        }
+
+        out.extend_from_slice(&word[slice_start..slice_end]);
+    }
+
+    out
+}
+
+fn push_edge_hyphen_trace(span: Span, trace: &mut Vec<NormaliseStep>) {
+    trace.push(NormaliseStep {
+        rule: "normalise.strip_edge_hyphen".to_owned(),
+        note: "Removed affix hyphen at word edge.".to_owned(),
+        before: "-".to_owned(),
+        after: String::new(),
+        span,
+        proposed: true,
+        is_substitution: false,
+    });
 }
 
 fn apply_substitution(
@@ -498,7 +579,7 @@ fn apply_substitution(
 }
 
 fn is_element_char(ch: char) -> bool {
-    ch != ' ' && ch != '+'
+    !matches!(ch, ' ' | '+' | '-')
 }
 
 fn starts_with_chars(haystack: &[TrackedChar], needle: &[char]) -> bool {
@@ -533,13 +614,15 @@ mod tests {
     use proptest::prelude::*;
     use unicode_normalization::UnicodeNormalization;
 
+    use crate::Alphabet;
     use crate::error::{AlphabetError, Span};
     use crate::model::{Boundary, FeatureSet, SegmentLength, SoundClass, YesNo};
-    use crate::phonology::{MAX_WRITE_CHARS, MAX_WRITE_WORDS, Segment, SegmentKind};
-    use crate::{Alphabet, Alphabet as EngineAlphabet};
+    use crate::phonology::{
+        MAX_WRITE_CHARS, MAX_WRITE_RAW_BYTES, MAX_WRITE_WORDS, Segment, SegmentKind,
+    };
 
     fn builtin_segment(input: &str) -> Result<super::SegmentedInput, AlphabetError> {
-        EngineAlphabet::builtin().normalise_and_segment("gem-pro.wiktionary", input)
+        Alphabet::builtin().normalise_and_segment("gem-pro.wiktionary", input)
     }
 
     fn sound_summary(seg: &Segment) -> (String, Option<SegmentLength>, Option<YesNo>, Span) {
@@ -646,15 +729,11 @@ mod tests {
         let compound = builtin_segment("*hlewa-gastiz").unwrap();
         assert_eq!(compound.normalised_text, "hlewa+gastiz");
         assert!(compound.had_substitution);
-        let plus_pos = 6..7; // "*hlewa" = 6 bytes, '-' at 6..7
         assert_eq!(
             compound.segments[5].kind,
             SegmentKind::Boundary(Boundary::Element)
         );
-        assert_eq!(
-            compound.segments[5].span,
-            Span::new(plus_pos.start, plus_pos.end)
-        );
+        assert_eq!(compound.segments[5].span, Span::new(6, 7));
         assert_eq!(
             compound.segments,
             builtin_segment("*hlewa+gastiz").unwrap().segments
@@ -662,34 +741,26 @@ mod tests {
     }
 
     #[test]
-    fn wiktionary_ringe_kroonen_and_typing_variants_produce_identical_sounds() {
+    fn wiktionary_typing_and_fricative_variants_produce_identical_sounds() {
         let equivalence_groups: &[&[&str]] = &[
             // *þurisaz: thorn vs th vs uppercase
             &["*þurisaz", "*thurisaz", "*ÞURISAZ", "THURISAZ"],
-            // *fadēr: Wiktionary d vs Ringe ð vs Kroonen đ
+            // *fadēr: Wiktionary d vs eth ð vs Kroonen barred đ
             &["*fadēr", "*faðēr", "*fađēr", "*FADĒR"],
-            // *gebaną: Wiktionary vs Kroonen ƀ + ã
-            &["*gebaną", "*geƀaną", "*geƀanã", "Geƀaną"],
-            // *dagaz / *agaz: g vs Kroonen ǥ vs IPA ɣ
+            // *gebaną: Wiktionary b vs barred ƀ vs Greek β
+            &["*gebaną", "*geƀaną", "*geβaną", "Geƀaną"],
+            // *dagaz: Wiktionary g vs barred ǥ vs IPA ɣ
             &["*dagaz", "*daǥaz", "*daɣaz"],
-            // *mēkijaz: ē vs ē₁ vs ē1 vs Kroonen ǣ
-            &["*mēkijaz", "*mē₁kijaz", "*mē1kijaz", "*mǣkijaz", "*MǢKIJAZ"],
+            // *mēkijaz: Wiktionary ē vs spec parenthetical ē₁ and typing ē1
+            &["*mēkijaz", "*mē₁kijaz", "*mē1kijaz", "*MĒ₁KIJAZ"],
             // *hē₂r: subscript vs typing substitute
             &["*hē₂r", "*hē2r", "*HĒ₂R", "*HĒ2R"],
             // *hwat: hw vs Gothic hwair ƕ
             &["*hwat", "*ƕat", "*ǶAT", "HWAT"],
-            // *kwemaną: kw vs handbook q
-            &["*kwemaną", "*qemaną", "*QEMANĄ"],
             // *tawidô: circumflex ô vs macron+circumflex ō̂ vs reverse ô̄
             &["*tawidô", "*tawidō̂", "*tawidô̄", "*TAWIDÔ"],
-            // *tungǭ: ogonek+macron ǭ vs tilde+macron ō̃ / ȭ
-            &["*tungǭ", "*tungō̃", "*tungȭ"],
-            // *gebǫ̂: ogonek+circumflex ǫ̂ vs ǭ̂ vs ƀ + õ̂ / ỗ
-            &["*gebǫ̂", "*gebǭ̂", "*geƀõ̂", "*geƀỗ"],
-            // *handų: ogonek ų vs tilde ũ
-            &["*handų", "*handũ"],
-            // *agalaitį̄: ogonek+macron į̄ vs tilde+macron ī̃ / ĩ̄
-            &["*agalaitį̄", "*agalaitī̃", "*agalaitĩ̄"],
+            // *gebǫ̂: ogonek+circumflex ǫ̂ vs ǭ̂ vs barred ƀ
+            &["*gebǫ̂", "*gebǭ̂", "*geƀǫ̂"],
             // *hwandê: circumflex ê vs macron+circumflex ē̂ vs reverse ê̄ vs ƕ
             &["*hwandê", "*hwandē̂", "*hwandê̄", "*ƕandê"],
         ];
@@ -704,6 +775,32 @@ mod tests {
                     variant, group[0]
                 );
             }
+        }
+    }
+
+    #[test]
+    fn unsupported_ringe_gothic_tilde_and_short_nasal_o_forms_fail_cleanly() {
+        for (input, expected_ch) in [
+            // Ringe notation belongs to a dedicated profile (SF-349)
+            ("*mǣkijaz", 'ǣ'),
+            ("*xʷat", 'x'),
+            ("*kʷat", 'ʷ'),
+            // Gothic transliteration q has no PGmc source
+            ("*qemaną", 'q'),
+            // Unsourced tilde vowels
+            ("*geƀanã", 'ã'),
+            ("*tungō\u{0303}", '\u{0303}'),
+            ("*tungȭ", 'ȭ'),
+            ("*handũ", 'ũ'),
+            ("*gebõ", 'õ'),
+            // Bare short nasal o outside spec & extract
+            ("ǫ", 'ǫ'),
+        ] {
+            let err = builtin_segment(input).unwrap_err();
+            assert!(
+                matches!(err, AlphabetError::UnmappedInput { character, .. } if character == expected_ch),
+                "expected UnmappedInput('{expected_ch}') for {input:?}, got {err:?}"
+            );
         }
     }
 
@@ -727,8 +824,85 @@ mod tests {
     }
 
     #[test]
+    fn affix_edge_hyphens_post_hyphen_asterisk_and_repeated_hyphens() {
+        // Leading, trailing, and both-edge affix hyphens strip with trace and exact spans.
+        let suffix = builtin_segment("*-iz").unwrap();
+        assert_eq!(suffix.normalised_text, "iz");
+        assert!(!suffix.had_substitution);
+        assert_eq!(suffix.trace.len(), 2);
+        assert_eq!(suffix.trace[0].rule, "normalise.strip_leading_asterisk");
+        assert_eq!(suffix.trace[1].rule, "normalise.strip_edge_hyphen");
+        assert!(suffix.trace[1].proposed);
+        assert_eq!(suffix.segments[0].span, Span::new(2, 3));
+        assert_eq!(suffix.segments[1].span, Span::new(3, 4));
+
+        let prefix = builtin_segment("*ga-").unwrap();
+        assert_eq!(prefix.normalised_text, "ga");
+        assert_eq!(prefix.segments[0].span, Span::new(1, 2));
+        assert_eq!(prefix.segments[1].span, Span::new(2, 3));
+
+        let infix = builtin_segment("*-ud-").unwrap();
+        assert_eq!(infix.normalised_text, "ud");
+        assert_eq!(infix.segments[0].span, Span::new(2, 3));
+        assert_eq!(infix.segments[1].span, Span::new(3, 4));
+
+        // Compound element with post-hyphen asterisk (`hlewa-*gastiz`)
+        let compound = builtin_segment("hlewa-*gastiz").unwrap();
+        assert_eq!(compound.normalised_text, "hlewa+gastiz");
+        assert_eq!(
+            sound_ids_and_features(&compound.segments),
+            sound_ids_and_features(&builtin_segment("hlewa-gastiz").unwrap().segments)
+        );
+        assert_eq!(compound.segments[6].span, Span::new(7, 8));
+
+        // Edge hyphen plus medial compound hyphen (`-a-b-`)
+        let framed = builtin_segment("-a-b-").unwrap();
+        assert_eq!(framed.normalised_text, "a+b");
+        assert_eq!(framed.segments[0].span, Span::new(1, 2));
+        assert_eq!(framed.segments[1].span, Span::new(2, 3));
+        assert_eq!(framed.segments[2].span, Span::new(3, 4));
+
+        // Lone edge hyphen normalises to EmptyInput
+        for lone in ["-", "*-", "- -"] {
+            assert_eq!(
+                builtin_segment(lone).unwrap_err(),
+                AlphabetError::EmptyInput
+            );
+        }
+
+        // Repeated hyphens are rejected cleanly with exact span
+        assert_eq!(
+            builtin_segment("a--b").unwrap_err(),
+            AlphabetError::UnmappedInput {
+                character: '-',
+                span: Span::new(1, 2),
+            }
+        );
+        assert_eq!(
+            builtin_segment("--iz").unwrap_err(),
+            AlphabetError::UnmappedInput {
+                character: '-',
+                span: Span::new(0, 1),
+            }
+        );
+        assert_eq!(
+            builtin_segment("ga--").unwrap_err(),
+            AlphabetError::UnmappedInput {
+                character: '-',
+                span: Span::new(2, 3),
+            }
+        );
+        assert_eq!(
+            builtin_segment("--").unwrap_err(),
+            AlphabetError::UnmappedInput {
+                character: '-',
+                span: Span::new(0, 1),
+            }
+        );
+    }
+
+    #[test]
     fn nfd_inputs_preserve_exact_caller_byte_spans_and_equal_nfc() {
-        // "*fā\u{0302}" / "*ō\u{0328}\u{0304}" / "*ā̃" / NFD variants
         let cases = [
             ("*ō\u{0302}þala", "*\u{00F4}þala"),
             ("*o\u{0304}\u{0302}þala", "*\u{00F4}þala"),
@@ -753,7 +927,6 @@ mod tests {
                 sound_ids_and_features(&nfc_res.segments),
                 "{nfd_like}"
             );
-            // Total non-asterisk segment span covers the entire rest of the caller's bytes.
             let first = nfd_res.segments.first().unwrap().span;
             let last = nfd_res.segments.last().unwrap().span;
             assert_eq!(first.start, 1, "expected after leading '*' in {nfd_like:?}");
@@ -775,7 +948,6 @@ mod tests {
 
     #[test]
     fn unmapped_input_and_combining_mark_spans_match_caller_bytes() {
-        // NFC precomposed unmapped char
         let err_nfc = builtin_segment("ä").unwrap_err();
         assert_eq!(
             err_nfc,
@@ -785,7 +957,6 @@ mod tests {
             }
         );
 
-        // NFD decomposed unmapped char: normalises to NFC 'ä' covering caller bytes 0..3
         let err_nfd = builtin_segment("a\u{0308}").unwrap_err();
         assert_eq!(
             err_nfd,
@@ -795,7 +966,6 @@ mod tests {
             }
         );
 
-        // NFC valid vowel followed by unmapped combining mark: reports the combining mark at 1..3
         let err_mark = builtin_segment("a\u{0331}").unwrap_err();
         assert_eq!(
             err_mark,
@@ -805,7 +975,6 @@ mod tests {
             }
         );
 
-        // Mixed prefix + NFD invalid cluster + trailing combining mark
         let err_mixed = builtin_segment("*ka\u{0308}\u{0331}").unwrap_err();
         assert_eq!(
             err_mixed,
@@ -815,17 +984,6 @@ mod tests {
             }
         );
 
-        // Leading/trailing/stray hyphens not between elements are rejected with exact span.
-        let err_suffix_hyphen = builtin_segment("-drê").unwrap_err();
-        assert_eq!(
-            err_suffix_hyphen,
-            AlphabetError::UnmappedInput {
-                character: '-',
-                span: Span::new(0, 1),
-            }
-        );
-
-        // Non-ASCII space (tab) returns UnmappedInput with exact span.
         let err_tab = builtin_segment("a\tb").unwrap_err();
         assert_eq!(
             err_tab,
@@ -837,8 +995,8 @@ mod tests {
     }
 
     #[test]
-    fn empty_input_and_limits_enforced_per_spec() {
-        for empty in ["", "   ", "*", " *  * "] {
+    fn empty_input_and_limits_enforced_on_nfc_chars_with_raw_byte_bound() {
+        for empty in ["", "   ", "*", " *  * ", "-", "*-"] {
             assert_eq!(
                 builtin_segment(empty).unwrap_err(),
                 AlphabetError::EmptyInput,
@@ -846,19 +1004,33 @@ mod tests {
             );
         }
 
-        let too_many_chars = "a".repeat(MAX_WRITE_CHARS + 1);
+        // 256 NFD decomposed chars (512 scalars, 768 bytes <= MAX_WRITE_RAW_BYTES) equals 256 NFC chars -> allowed.
+        let nfd_256 = "a\u{0304}".repeat(MAX_WRITE_CHARS);
+        assert_eq!(nfd_256.chars().count(), MAX_WRITE_CHARS * 2);
+        assert!(nfd_256.len() <= MAX_WRITE_RAW_BYTES);
         assert_eq!(
-            builtin_segment(&too_many_chars).unwrap_err(),
+            builtin_segment(&nfd_256).unwrap().segments.len(),
+            MAX_WRITE_CHARS
+        );
+
+        // 257 NFC chars (via NFD) -> InputTooLong 256.
+        let nfd_257 = "a\u{0304}".repeat(MAX_WRITE_CHARS + 1);
+        assert_eq!(
+            builtin_segment(&nfd_257).unwrap_err(),
             AlphabetError::InputTooLong {
                 field: "text".to_owned(),
                 limit: MAX_WRITE_CHARS,
             }
         );
 
-        let max_chars_ok = "a".repeat(MAX_WRITE_CHARS);
+        // Adversarial huge combining-mark sequence rejected before NFC work via raw-byte guard.
+        let huge_bytes = format!("a{}", "\u{0304}".repeat(MAX_WRITE_RAW_BYTES));
         assert_eq!(
-            builtin_segment(&max_chars_ok).unwrap().segments.len(),
-            MAX_WRITE_CHARS
+            builtin_segment(&huge_bytes).unwrap_err(),
+            AlphabetError::InputTooLong {
+                field: "text".to_owned(),
+                limit: MAX_WRITE_CHARS,
+            }
         );
 
         let words_33 = vec!["a"; MAX_WRITE_WORDS + 1].join(" ");
@@ -876,7 +1048,6 @@ mod tests {
 
     #[test]
     fn segments_multiword_and_special_pgmc_units() {
-        // Multiword with leading asterisks and multiple spaces
         let phrase = builtin_segment("  *ek   *hlewagastiz  ").unwrap();
         assert_eq!(phrase.normalised_text, "ek hlewagastiz");
         assert!(
@@ -887,7 +1058,6 @@ mod tests {
                     && s.span == Span::new(5, 8))
         );
 
-        // Velar nasal symbol direct input & consonant/vowel features check
         let velar = builtin_segment("ŋ").unwrap();
         assert_eq!(velar.segments.len(), 1);
         match &velar.segments[0].kind {
@@ -912,7 +1082,6 @@ mod tests {
             other => panic!("expected Sound, got {other:?}"),
         }
 
-        // Overlong nasal ǫ̂ features check
         let ovl = builtin_segment("ǫ̂").unwrap();
         assert_eq!(ovl.segments.len(), 1);
         match &ovl.segments[0].kind {
@@ -926,8 +1095,18 @@ mod tests {
     }
 
     #[test]
-    fn all_documented_kaikki_sample_lemmas_segment() {
-        let samples = [
+    fn checked_in_kaikki_extract_edge_cases_match_policy() {
+        let supported = [
+            "-ai",
+            "-anaz",
+            "-aną",
+            "-anē",
+            "-assuz",
+            "-drê",
+            "-ê",
+            "-ud-",
+            "aba-",
+            "akramann-",
             "ab",
             "abagebaną",
             "abisōdaz",
@@ -953,21 +1132,53 @@ mod tests {
             "hildiz",
             "þurisaz",
         ];
-        for sample in samples {
+        for sample in supported {
             let res = builtin_segment(sample)
-                .unwrap_or_else(|e| panic!("failed to segment sample '{sample}': {e}"));
+                .unwrap_or_else(|e| panic!("failed to segment extract fixture '{sample}': {e}"));
             assert!(!res.segments.is_empty(), "empty segments for '{sample}'");
+        }
+
+        // The two optional-infix headwords in the pinned extract require variant choice upstream.
+        for paren in ["ginn(ij)az", "tat(t)uraz"] {
+            let err = builtin_segment(paren).unwrap_err();
+            assert!(
+                matches!(err, AlphabetError::UnmappedInput { character: '(', .. }),
+                "expected UnmappedInput('(') for {paren:?}, got {err:?}"
+            );
         }
     }
 
+    #[cfg(feature = "authoring")]
     #[test]
-    fn alphabet_helper_exposes_direct_normalise_and_segment() {
-        let alpha = Alphabet::builtin();
-        let res = alpha
-            .normalise_and_segment("gem-pro.wiktionary", "*hwat")
-            .unwrap();
-        assert_eq!(res.segments.len(), 3);
-        assert_eq!(res.segments[0].span, Span::new(1, 3));
+    #[ignore = "requires WURDA_GEM_PRO_EXTRACT pointing to gem-pro-2026-10-01.jsonl"]
+    fn pinned_kaikki_extract_lemmas_segment_without_unexpected_failures() {
+        let path = std::env::var_os("WURDA_GEM_PRO_EXTRACT")
+            .expect("WURDA_GEM_PRO_EXTRACT env var must be set for ignored extract test");
+        let content = std::fs::read_to_string(&path).expect("read extract jsonl");
+        let mut total = 0usize;
+        let mut failed: Vec<(String, String)> = Vec::new();
+
+        for line in content.lines() {
+            if line.trim().is_empty() {
+                continue;
+            }
+            total += 1;
+            let val: serde_json::Value = serde_json::from_str(line).expect("valid jsonl line");
+            let word = val
+                .get("word")
+                .and_then(|v| v.as_str())
+                .expect("word field in jsonl");
+            if let Err(err) = builtin_segment(word) {
+                failed.push((word.to_owned(), err.to_string()));
+            }
+        }
+
+        assert_eq!(total, 5764, "expected pinned 5764-record gem-pro extract");
+        assert_eq!(
+            failed.iter().map(|(w, _)| w.as_str()).collect::<Vec<_>>(),
+            vec!["ginn(ij)az", "tat(t)uraz"],
+            "unexpected extract segmentation failures: {failed:?}"
+        );
     }
 
     proptest! {
