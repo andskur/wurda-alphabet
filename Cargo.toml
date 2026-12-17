@@ -30,6 +30,7 @@ jsonschema = { version = "0.18", default-features = false, features = ["draft202
 
 [dev-dependencies]
 proptest = { version = "1.12", default-features = false, features = ["std"] }
+toml = "1.2"
 
 [lints.rust]
 unsafe_code = "forbid"
