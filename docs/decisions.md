@@ -100,3 +100,13 @@ This log records engineering and linguistic choices made while building `wurda-a
 - **Spec section:** Reader, Rune keys, Rule packs, Interfaces (`Rust API`, `Lexicon`), Limits, Errors, Security, Testing and acceptance
 - **PR:** https://github.com/andskur/wurda-alphabet/pull/11
 
+
+## 2026-12-18: Ignore private `andskur/wurda-ci*` reusable workflows in Dependabot
+
+- **Question:** How should `.github/dependabot.yml` handle `git_dependencies_not_reachable` errors when scanning reusable workflow references to the private `andskur/wurda-ci` repository?
+- **Options:**
+  1. Provision a Personal Access Token as a Dependabot `git` registry secret so Dependabot can clone `andskur/wurda-ci`.
+  2. Ignore `andskur/wurda-ci*` in the `github-actions` update block and bump `wurda-ci` commit SHAs explicitly when shared workflows change.
+- **Choice:** Option 2.
+- **Reason:** Keeps Dependabot secret-free for `wurda-ci` (avoiding a broad personal-account PAT) while letting Dependabot continue updating third-party GitHub Actions pinned across workflows. Under `cargo`, `jsonschema >= 0.19.0` is also ignored temporarily because `0.24.3` deprecates `JSONSchema` / `compile` (failing `-D warnings`) and introduces transitive `borrow-or-share` (`MIT-0`), which requires a coordinated cross-repo upgrade across all four Rust repositories.
+- **Spec section:** Repository CI / Dependabot configuration
