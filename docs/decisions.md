@@ -110,3 +110,13 @@ This log records engineering and linguistic choices made while building `wurda-a
 - **Choice:** Option 2.
 - **Reason:** Keeps Dependabot secret-free for `wurda-ci` (avoiding a broad personal-account PAT) while letting Dependabot continue updating third-party GitHub Actions pinned across workflows. Under `cargo`, `jsonschema >= 0.19.0` is also ignored temporarily because `0.24.3` deprecates `JSONSchema` / `compile` (failing `-D warnings`) and introduces transitive `borrow-or-share` (`MIT-0`), which requires a coordinated cross-repo upgrade across all four Rust repositories.
 - **Spec section:** Repository CI / Dependabot configuration
+
+## 2026-12-18: Upgrade `jsonschema` to `0.66` and allow `MIT-0` in `deny.toml`
+
+- **Question:** How should the temporary `jsonschema >= 0.19.0` Dependabot ignore be lifted while keeping Draft 2020-12 schema validation offline-only and `cargo deny` green?
+- **Options:**
+  1. Keep `jsonschema = "0.18"` pinned with the Dependabot ignore.
+  2. Upgrade to the latest stable `jsonschema` (`0.66.1`, `version = "0.66"`, `default-features = false`), migrate to `jsonschema::draft202012::new`, add `"MIT-0"` to `deny.toml`, and remove the Dependabot ignore.
+- **Choice:** Option 2.
+- **Reason:** `jsonschema 0.66.1` has Draft 2020-12 built in (no `draft202012` feature flag needed) and keeping `default-features = false` keeps `resolve-http`, `resolve-file`, `tls-aws-lc-rs`, and `idna` disabled so validation stays local-only. Its transitive dependency `borrow-or-share` (via `referencing` -> `fluent-uri`) uses `MIT-0`, which is OSI-approved and more permissive than `MIT`.
+- **Spec section:** Repository CI / Dependabot configuration, Authoring schema validation
