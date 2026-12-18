@@ -5,7 +5,9 @@
 
 ---
 
-Wurda Alphabet engine. Specification, draft, 17 December 2026. Epic [SF-357](https://linear.app/felag/issue/SF-357), spec task [SF-343](https://linear.app/felag/issue/SF-343), spelling rules task [SF-349](https://linear.app/felag/issue/SF-349). Parent: [Wurda: high-level architecture, 17 December 2026](https://github.com/andskur/wurda/blob/main/docs/architecture.md).
+# Wurda Alphabet
+
+Wurda Alphabet engine. Specification, 17 December 2026. Parent: [Wurda: high-level architecture](https://github.com/andskur/wurda/blob/main/docs/architecture.md).
 
 # Summary
 
@@ -160,7 +162,7 @@ Unicode NFC, lower case, then a substitution table. Every substitution is logged
 | ē2 | ē₂ | typing substitute |
 | A hyphen between elements | + | element boundary in compounds and name elements |
 
-The list of handbook notations (Ringe, Kroonen and others) and how each maps is confirmed with the expert in SF-349. Search in the Lexicon folds accents anyway, so this table only matters for writing.
+The list of handbook notations (Ringe, Kroonen and others) and how each maps is confirmed with the expert during spelling-rule review. Search in the Lexicon folds accents anyway, so this table only matters for writing.
 
 ### Segment
 
@@ -432,7 +434,7 @@ defaults = { separator = "none", direction = "ltr", max_alternatives = 4 }
 
 # Spelling rules: Proto-Germanic in Elder Futhark
 
-The rule table SF-349 asks for. Drafted from the sources below; every row stays *pending* until an expert has checked it. Rules run top to bottom.
+Drafted from the sources below; every row stays *pending* until an expert has checked it. Rules run top to bottom.
 
 | ID | Rule | Mode | Status | Sources | Example | Check |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -560,7 +562,7 @@ wurda-alphabet/
 
 ## Delivery
 
-- Crate `wurda-alphabet` on [crates.io](http://crates.io); Andrew publishes.
+- Crate `wurda-alphabet` on [crates.io](http://crates.io); the maintainer publishes.
 - Rule pack as a release asset with a minisign signature from MS3, for updates without an app release.
 - Dependencies kept small: serde, postcard, unicode-normalization; toml and a JSON Schema validator only under `authoring`. cargo-deny and cargo-audit in CI.
 
@@ -598,18 +600,18 @@ Write tests give the source's normalised reading as a sound sequence and check t
 
 # Timeline
 
-Tasks under SF-357, in order. Each ends at a gate.
+Implementation stages in order. Each ends at a gate.
 
-| Task | Scope | Gate |
+| Stage | Scope | Gate |
 | --- | --- | --- |
-| [SF-361](https://linear.app/felag/issue/SF-361) | Formats, schemas, rule pack compiler and loader | Samples validate; rule pack round trips |
-| [SF-362](https://linear.app/felag/issue/SF-362) | Sound inventory and the Elder Futhark script file | All 24 letters with sources; schema passes |
-| [SF-363](https://linear.app/felag/issue/SF-363) | Transliteration profile | Round trip property test passes |
-| [SF-364](https://linear.app/felag/issue/SF-364) | Proto-Germanic phonology profile: normalise, segment, rules | Every lemma in the kaikki extract segments |
-| [SF-365](https://linear.app/felag/issue/SF-365) | Rule engine with modes, spans and trace | Unit tests for every action and mode |
-| [SF-366](https://linear.app/felag/issue/SF-366) | Orthography profile and writer, after SF-349 | Spelling table implemented; examples above render |
-| [SF-367](https://linear.app/felag/issue/SF-367) | Reader, rune keys, Lexicon interface | Property test passes; caps hold |
-| [SF-368](https://linear.app/felag/issue/SF-368) | Golden tests | Four inscriptions pass in both directions |
+| Rule formats | Formats, schemas, rule pack compiler and loader | Samples validate; rule pack round trips |
+| Script & sounds | Sound inventory and the Elder Futhark script file | All 24 letters with sources; schema passes |
+| Transliteration | Transliteration profile | Round trip property test passes |
+| Phonology | Proto-Germanic phonology profile: normalise, segment, rules | Every lemma in the kaikki extract segments |
+| Rule engine | Rule engine with modes, spans and trace | Unit tests for every action and mode |
+| Orthography | Orthography profile and writer | Spelling table implemented; examples above render |
+| Reader | Reader, rune keys, Lexicon interface | Property test passes; caps hold |
+| Golden tests | Golden tests | Four inscriptions pass in both directions |
 
 # Sources
 

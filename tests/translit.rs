@@ -1,4 +1,4 @@
-//! Integration and property tests for SF-363: Elder Futhark transliteration profile.
+//! Integration and property tests for Elder Futhark transliteration profile.
 
 use proptest::prelude::*;
 use wurda_alphabet::{Alphabet, AlphabetError, Span};

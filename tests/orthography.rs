@@ -1,4 +1,4 @@
-//! Integration tests for SF-366: Proto-Germanic to Elder Futhark spelling profile and writer.
+//! Integration tests for the Proto-Germanic to Elder Futhark spelling profile and writer.
 
 use std::collections::BTreeSet;
 
@@ -41,7 +41,7 @@ fn elder_futhark_early_profile_preserves_spec_statuses_and_pending_checks() {
         assert_eq!(
             rule.check,
             RuleCheck::Pending,
-            "rule '{}' must remain check = pending prior to SF-349",
+            "rule '{}' must remain check = pending prior to expert review",
             rule.id
         );
         assert!(

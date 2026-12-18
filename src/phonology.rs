@@ -738,7 +738,7 @@ mod tests {
     #[test]
     fn unsupported_ringe_gothic_tilde_and_short_nasal_o_forms_fail_cleanly() {
         for (input, expected_ch) in [
-            // Ringe notation belongs to a dedicated profile (SF-349)
+            // Ringe notation belongs to a dedicated profile
             ("*mǣkijaz", 'ǣ'),
             ("*xʷat", 'x'),
             ("*kʷat", 'ʷ'),

@@ -1,6 +1,6 @@
 # Golden test vectors from real Elder Futhark inscriptions and docs/spec.md spelling rules.
 # Every vector names its historical edition, corpus signum, rule status, check marker, and
-# sources in data/sources.toml. Draft spelling rule deviations await expert check under SF-349.
+# sources in data/sources.toml. Draft spelling rule deviations await expert check.
 
 format_version = 1
 
@@ -144,7 +144,7 @@ mode = "bidirectional"
 note = "Illustrates eld.diphthong (ai -> ᚨᛁ) on Tune stone form hlaiban."
 
 # Every spelling rule row from docs/spec.md ("Spelling rules: Proto-Germanic in Elder Futhark").
-# status and check match data/orthography/elder-futhark.early.toml (draft pending SF-349).
+# status and check match data/orthography/elder-futhark.early.toml (draft pending expert review).
 
 [[rule_example]]
 rule_id = "eld.length"

@@ -1,4 +1,4 @@
-//! Integration tests for SF-364: Proto-Germanic phonology profile data and integrity.
+//! Integration tests for Proto-Germanic phonology profile data and integrity.
 
 use wurda_alphabet::{Alphabet, RulePackPayload, SegmentLength, YesNo};
 
