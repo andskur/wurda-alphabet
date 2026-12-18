@@ -1,4 +1,4 @@
-//! Integration tests for SF-362: complete Elder Futhark 24-rune script and sound inventory.
+//! Integration tests for the complete Elder Futhark 24-rune script and sound inventory.
 
 use std::collections::{BTreeMap, BTreeSet};
 

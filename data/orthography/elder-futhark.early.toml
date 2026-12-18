@@ -1,5 +1,5 @@
 # Elder Futhark early orthography profile (2nd to 5th century, proposed period).
-# Rules implement the draft table in docs/spec.md pending expert review in SF-349;
+# Rules implement the draft table in docs/spec.md pending expert review;
 # every rule (including [direction]) keeps check = "pending".
 
 format_version = 1
@@ -15,7 +15,7 @@ default = "ltr"
 supported = ["ltr", "rtl", "boustrophedon"]
 mode = "default"
 status = "attested"
-status_note = "both directions and boustrophedon occur; cited source key is a schema placeholder pending SF-349"
+status_note = "both directions and boustrophedon occur; cited source key is a schema placeholder pending expert review"
 check = "pending"
 note = "Left to right by default; right to left and boustrophedon on request."
 sources = ["wikipedia-elder-futhark"]
@@ -68,7 +68,7 @@ match = [{ sound = "kʷ" }]
 action = { replace = { sounds = ["k", "w"] } }
 mode = "always"
 status = "convention"
-status_note = "no single rune exists; inscriptions to confirm (cited source key is a schema placeholder pending SF-349)"
+status_note = "no single rune exists; inscriptions to confirm (cited source key is a schema placeholder pending expert review)"
 check = "pending"
 sources = ["wikipedia-elder-futhark"]
 examples = ["*kwemaną as ᚲᚹᛖᛗᚨᚾᚨ"]
@@ -81,7 +81,7 @@ match = [{ sound = "gʷ" }]
 action = { replace = { sounds = ["g", "w"] } }
 mode = "always"
 status = "convention"
-status_note = "no single rune exists; inscriptions to confirm (cited source key is a schema placeholder pending SF-349)"
+status_note = "no single rune exists; inscriptions to confirm (cited source key is a schema placeholder pending expert review)"
 check = "pending"
 sources = ["wikipedia-elder-futhark"]
 examples = ["*singwaną as ᛊᛁᛜᚹᚨᚾᚨ"]
@@ -94,7 +94,7 @@ match = [{ sound = "xʷ" }]
 action = { replace = { sounds = ["x", "w"] } }
 mode = "always"
 status = "convention"
-status_note = "no single rune exists; inscriptions to confirm (cited source key is a schema placeholder pending SF-349)"
+status_note = "no single rune exists; inscriptions to confirm (cited source key is a schema placeholder pending expert review)"
 check = "pending"
 sources = ["wikipedia-elder-futhark"]
 examples = ["*hwat as ᚺᚹᚨᛏ"]
@@ -108,7 +108,7 @@ action = { replace = { letters = ["elder.naudiz"] } }
 mode = "variant"
 replaces = "eld.ng"
 status = "to_confirm"
-status_note = "ᛜ is not attested before about 400, so earlier inscriptions wrote ŋ another way; source to find (cited source key is a schema placeholder pending SF-349)"
+status_note = "ᛜ is not attested before about 400, so earlier inscriptions wrote ŋ another way; source to find (cited source key is a schema placeholder pending expert review)"
 check = "pending"
 sources = ["wikipedia-elder-futhark"]
 examples = ["*ingwaz as ᛁᚾᚷᚹᚨᛉ"]
@@ -136,7 +136,7 @@ action = { replace = { from_letter_table = true } }
 mode = "variant"
 replaces = "eld.nasal-stop"
 status = "to_confirm"
-status_note = "inscriptions to choose; cited source key is a schema placeholder pending SF-349"
+status_note = "inscriptions to choose; cited source key is a schema placeholder pending expert review"
 check = "pending"
 sources = ["wikipedia-elder-futhark"]
 examples = ["*hundaz as ᚺᚢᚾᛞᚨᛉ"]
@@ -176,7 +176,7 @@ match = [{ sound = "ɛ" }]
 action = { replace = { letters = ["elder.ehwaz"] } }
 mode = "always"
 status = "convention"
-status_note = "Proto-Germanic form written as reconstructed; to confirm (cited source key is a schema placeholder pending SF-349)"
+status_note = "Proto-Germanic form written as reconstructed; to confirm (cited source key is a schema placeholder pending expert review)"
 check = "pending"
 sources = ["wikipedia-elder-futhark"]
 examples = ["*mēkijaz as ᛗᛖᚲᛁᛃᚨᛉ"]
@@ -190,7 +190,7 @@ action = { replace = { letters = ["elder.eihwaz"] } }
 mode = "variant"
 replaces = "eld.e2"
 status = "convention"
-status_note = "rune name *ē₂haz in one reconstruction; cited source key is a schema placeholder pending SF-349"
+status_note = "rune name *ē₂haz in one reconstruction; cited source key is a schema placeholder pending expert review"
 check = "pending"
 sources = ["wikipedia-eihwaz"]
 examples = ["*hē₂r as ᚺᛇᚱ"]
@@ -203,7 +203,7 @@ match = [{ sound = "e", length = "long" }]
 action = { replace = { letters = ["elder.ehwaz"] } }
 mode = "default"
 status = "convention"
-status_note = "value of ᛇ disputed; cited source key is a schema placeholder pending SF-349"
+status_note = "value of ᛇ disputed; cited source key is a schema placeholder pending expert review"
 check = "pending"
 sources = ["wikipedia-eihwaz"]
 examples = ["*hē₂r as ᚺᛖᚱ"]

@@ -1,4 +1,4 @@
-//! Integration tests for SF-361: file formats, JSON Schemas, rule pack binary codec, and loader.
+//! Integration tests for file formats, JSON Schemas, rule pack binary codec, and loader.
 
 use std::time::Instant;
 

@@ -1,7 +1,7 @@
 # Proto-Germanic phonology profile in Wiktionary notation, with accepted
 # typing substitutes and sourced fricative symbols.
 # Full handbook notation profiles (for example Ringe: x, xʷ, kʷ, gʷ, θ, ǣ, ē = ē₂)
-# await expert confirmation under SF-349.
+# await expert confirmation during spelling-rule review.
 
 format_version = 1
 id = "gem-pro.wiktionary"

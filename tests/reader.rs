@@ -1,4 +1,4 @@
-//! Integration and property tests for SF-367: Reader, rune keys, and Lexicon ranking.
+//! Integration and property tests for Reader, rune keys, and Lexicon ranking.
 
 use std::collections::BTreeMap;
 
