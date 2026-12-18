@@ -7,7 +7,7 @@
 use std::fmt;
 use std::path::Path;
 
-use jsonschema::{Draft, JSONSchema, ValidationError, error::ValidationErrorKind};
+use jsonschema::{ValidationError, error::ValidationErrorKind};
 use serde::Deserialize;
 
 use crate::error::AlphabetError;
@@ -185,21 +185,16 @@ pub fn validate_toml_against_schema(
             format!("internal schema parse error: {err}"),
         )
     })?;
-    let compiled = JSONSchema::options()
-        .with_draft(Draft::Draft202012)
-        .compile(&schema_val)
-        .map_err(|err| {
-            AuthoringError::new(
-                AuthoringErrorKind::SchemaValidation,
-                file_name,
-                "<schema>",
-                format!("internal schema compile error: {err}"),
-            )
-        })?;
+    let compiled = jsonschema::draft202012::new(&schema_val).map_err(|err| {
+        AuthoringError::new(
+            AuthoringErrorKind::SchemaValidation,
+            file_name,
+            "<schema>",
+            format!("internal schema compile error: {err}"),
+        )
+    })?;
 
-    if let Err(mut errors) = compiled.validate(&json_val)
-        && let Some(err) = errors.next()
-    {
+    if let Err(err) = compiled.validate(&json_val) {
         let field = format_error_field(&err);
         return Err(AuthoringError::new(
             AuthoringErrorKind::SchemaValidation,
@@ -214,14 +209,14 @@ pub fn validate_toml_against_schema(
 
 fn format_error_field(err: &ValidationError<'_>) -> String {
     let mut parts: Vec<String> = err
-        .instance_path
-        .to_string()
+        .instance_path()
+        .as_str()
         .split('/')
         .filter(|s| !s.is_empty())
         .map(str::to_owned)
         .collect();
 
-    match &err.kind {
+    match err.kind() {
         ValidationErrorKind::Required { property } => {
             if let Some(name) = property.as_str() {
                 parts.push(name.to_owned());
