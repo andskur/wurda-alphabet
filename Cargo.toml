@@ -5,6 +5,11 @@ edition = "2024"
 license = "MPL-2.0"
 description = "Historical script writing, transliteration, and reading engine for Wurda"
 repository = "https://github.com/andskur/wurda-alphabet"
+readme = "README.md"
+rust-version = "1.100.1"
+keywords = ["runes", "elder-futhark", "proto-germanic", "linguistics", "transliteration"]
+categories = ["text-processing", "internationalization", "wasm"]
+exclude = [".github/*", "docs/*"]
 
 [features]
 default = []
