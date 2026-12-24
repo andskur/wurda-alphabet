@@ -51,7 +51,7 @@ fn builtin_pack_loads_under_5ms_and_exposes_starter_metadata() {
 
     let alpha = Alphabet::builtin();
     assert_eq!(&decoded, alpha);
-    assert_eq!(alpha.rule_pack_version(), "2026.12.7");
+    assert_eq!(alpha.rule_pack_version(), "2026.12.8");
     assert_eq!(alpha.format_version(), (RULE_PACK_FORMAT_MAJOR, 0));
 
     let scripts = alpha.scripts();
@@ -478,7 +478,7 @@ defaults = { separator = "none", direction = "ltr", max_alternatives = 4 }
     fn all_starter_data_files_validate_and_parse() {
         assert_eq!(
             parse_pack("pack.toml", VALID_PACK).unwrap().content_version,
-            "2026.12.7"
+            "2026.12.8"
         );
         assert_eq!(
             parse_sources("sources.toml", VALID_SOURCES)
@@ -1063,4 +1063,47 @@ sources = ["rundata"]
         assert_eq!(compiled.scripts(), builtin.scripts());
         assert_eq!(compiled.pairings(), builtin.pairings());
     }
+}
+
+#[test]
+fn runtime_from_rule_pack_rejects_invalid_key_family_constraints() {
+    let base = Alphabet::builtin().payload().clone();
+
+    // 1. Invalid key_family pattern (uppercase / space).
+    let mut bad_pattern = base.clone();
+    bad_pattern.orthography[1].key_family = Some("Younger Futhark".to_owned());
+    let bytes = build_test_pack_bytes("2026.12.8", &bad_pattern);
+    let err = Alphabet::from_rule_pack(&bytes).unwrap_err();
+    assert_eq!(err.code(), "rule_pack");
+    assert!(err.to_string().contains("key_family"), "got: {err}");
+
+    // 2. Empty key_family.
+    let mut empty_fam = base.clone();
+    empty_fam.orthography[1].key_family = Some(String::new());
+    let bytes = build_test_pack_bytes("2026.12.8", &empty_fam);
+    let err = Alphabet::from_rule_pack(&bytes).unwrap_err();
+    assert_eq!(err.code(), "rule_pack");
+    assert!(err.to_string().contains("key_family"), "got: {err}");
+
+    // 3. Mismatched major version within the same key_family.
+    let mut bad_major = base.clone();
+    bad_major.orthography[2].version = "2.0.0".to_owned();
+    let bytes = build_test_pack_bytes("2026.12.8", &bad_major);
+    let err = Alphabet::from_rule_pack(&bytes).unwrap_err();
+    assert_eq!(err.code(), "rule_pack");
+    assert!(
+        err.to_string().contains("share the same major version"),
+        "got: {err}"
+    );
+
+    // 4. key_family collides with an unrelated orthography profile's id.
+    let mut collision = base;
+    let elder_id = collision.orthography[0].id.clone();
+    collision.orthography[1].key_family = Some(elder_id);
+    collision.orthography[2].key_family = None;
+    collision.orthography[3].key_family = None;
+    let bytes = build_test_pack_bytes("2026.12.8", &collision);
+    let err = Alphabet::from_rule_pack(&bytes).unwrap_err();
+    assert_eq!(err.code(), "rule_pack");
+    assert!(err.to_string().contains("collides"), "got: {err}");
 }

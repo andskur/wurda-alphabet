@@ -143,3 +143,12 @@ This log records engineering and linguistic choices made while building `wurda-a
   6. Note that adding `font_note`, `warning`, and two `WarningKind` variants requires a minor/major semver bump (`0.2.0` for `0.1.0`) when releases are cut after stage 6.
 - **Reason:** Grounds every Younger Futhark rule and variant in verified open sources and real Rundata counts while keeping Proto-Germanic outputs unchanged.
 - **Spec section:** Scripts, Phonology profiles, Orthography profiles, Writer, Reader
+
+## 2026-12-24: Shared rune key namespace via `key_family`
+
+- **Question:** How should long-branch, short-twig, and staveless Younger Futhark share one set of rune keys so Old Norse packs stay under the 5,000,000 B budget and cross-variant `read` lookups find the same entries, without changing Proto-Germanic keys?
+- **Options:**
+  1. Store three copies of every Old Norse rune key (one per variant pairing ID) vs add an optional `key_family` field on `OrthographyProfile` so all three variants emit keys under `younger-futhark@<major>:<transliteration>`.
+- **Choice:** Add optional `key_family: Option<String>` to `OrthographyProfile` (and `schemas/orthography.schema.json`), with `OrthographyProfile::key_namespace(&self) -> &str` returning `key_family.as_deref().unwrap_or(&self.id)`. Update `src/runekey.rs` and `src/reader.rs` to format keys using `ortho.key_namespace()`. Validate in `src/rulepack.rs` that `key_family` matches the identifier pattern (`^[a-z0-9][a-z0-9._-]*$`), is NFC, shares one major version across all profiles in the family, and does not collide with the `id` of any unrelated orthography profile. Set `key_family = "younger-futhark"` on all three Younger Futhark orthography profiles and leave `elder-futhark.early.toml` unchanged.
+- **Reason:** Cuts Old Norse rune-key storage to one third, lets any Younger Futhark variant look up the same lexicon entry, and keeps Proto-Germanic keys (`elder-futhark.early@1:...`) byte-for-byte identical.
+- **Spec section:** Rune keys, Orthography profiles, Rule packs
