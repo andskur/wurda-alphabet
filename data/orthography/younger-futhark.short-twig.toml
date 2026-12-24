@@ -33,7 +33,6 @@ mode = "always"
 status = "attested"
 check = "pending"
 sources = ["rundata"]
-examples = ["steinn -> stain", "rúnar -> runaR"]
 
 [[rule]]
 id = "yf.geminate"
@@ -45,7 +44,6 @@ mode = "always"
 status = "attested"
 check = "pending"
 sources = ["rundata"]
-examples = ["steinn -> stain", "sinn -> sin"]
 
 # 2. Cluster rules (z, diphthongs, nasals before stops)
 
@@ -57,10 +55,8 @@ match = [{ sound = "z" }]
 action = { replace = { sounds = ["t", "s"] } }
 mode = "always"
 status = "attested"
-status_note = "Rundata ǫzurr appears as atsor (3), atsur (1), atsir (1), and also as asur (7), osur (3)"
 check = "pending"
 sources = ["rundata"]
-examples = ["ǫzurr -> atsur"]
 
 [[rule]]
 id = "yf.r-yr"
@@ -72,10 +68,8 @@ action = { replace = { letters = ["yf-st.yr"] } }
 mode = "variant"
 replaces = "yf.r"
 status = "attested"
-status_note = "In Rundata Viking Age RUNTEXT, runaR occurs 67 times and runar 24 times; austr occurs 23 times and austR once"
 check = "pending"
 sources = ["rundata"]
-examples = ["rúnar -> runaR (final r is palatal ʀ)"]
 
 [[rule]]
 id = "yf.r"
@@ -87,10 +81,8 @@ match = [{ sound = "r" }]
 action = { replace = { letters = ["yf-st.reid"] } }
 mode = "default"
 status = "attested"
-status_note = "In Rundata Viking Age RUNTEXT, runaR occurs 67 times and runar 24 times; austr occurs 23 times and austR once"
 check = "pending"
 sources = ["rundata"]
-examples = ["Haraldr -> haraltr (DR 42)", "austr -> austr (U 778)"]
 
 [[rule]]
 id = "yf.ei-i"
@@ -101,10 +93,8 @@ action = { replace = { letters = ["yf-st.iss"] } }
 mode = "variant"
 replaces = "yf.ei"
 status = "attested"
-status_note = "Rundata Viking Age tokens: stein appears as stain 529 times and stin 476 times"
 check = "pending"
 sources = ["rundata"]
-examples = ["steinn -> stin"]
 
 [[rule]]
 id = "yf.ei"
@@ -114,10 +104,8 @@ match = [{ sound = "e" }, { sound = "i" }]
 action = { replace = { letters = ["yf-st.ar", "yf-st.iss"] } }
 mode = "default"
 status = "attested"
-status_note = "Rundata Viking Age tokens: stein appears as stain 529 times and stin 476 times"
 check = "pending"
 sources = ["rundata"]
-examples = ["steinn -> stain", "reisti -> raisti"]
 
 [[rule]]
 id = "yf.ey-u"
@@ -128,10 +116,8 @@ action = { replace = { letters = ["yf-st.ur"] } }
 mode = "variant"
 replaces = "yf.ey"
 status = "attested"
-status_note = "Rundata aligned Viking Age ey tokens: au 15 times, u 11 times (for example freystein as frustin)"
 check = "pending"
 sources = ["rundata"]
-examples = ["Freysteinn -> frustin"]
 
 [[rule]]
 id = "yf.ey"
@@ -141,10 +127,8 @@ match = [{ sound = "e" }, { sound = "y" }]
 action = { replace = { letters = ["yf-st.ar", "yf-st.ur"] } }
 mode = "default"
 status = "attested"
-status_note = "Rundata aligned Viking Age ey tokens: au 15 times, u 11 times (for example eysteinn as austain)"
 check = "pending"
 sources = ["rundata"]
-examples = ["Eysteinn -> austain"]
 
 [[rule]]
 id = "yf.nasal-velar-stop-written"
@@ -156,10 +140,8 @@ action = { replace = { from_letter_table = true } }
 mode = "variant"
 replaces = "yf.nasal-velar-stop"
 status = "attested"
-status_note = "Rundata aligned Viking Age ng tokens: omitted 99 times (71.7%), written 39 times (28.3%)"
 check = "pending"
 sources = ["rundata"]
-examples = ["Ingvarr -> inkuar", "Ingjaldr -> inkialtr"]
 
 [[rule]]
 id = "yf.nasal-velar-stop"
@@ -170,10 +152,8 @@ right = [{ sound = ["k", "g"] }]
 action = "delete"
 mode = "default"
 status = "attested"
-status_note = "Rundata aligned Viking Age ng tokens: omitted 99 times (71.7%), written 39 times (28.3%)"
 check = "pending"
 sources = ["rundata"]
-examples = ["konungʀ -> kunukR (DR 42)", "drengr -> trikR", "Ingvarr -> ikuar"]
 
 [[rule]]
 id = "yf.nasal-nonvelar-stop-omitted"
@@ -185,10 +165,8 @@ action = "delete"
 mode = "variant"
 replaces = "yf.nasal-nonvelar-stop"
 status = "attested"
-status_note = "Rundata aligned Viking Age tokens: nd omitted 98 (30.6%), written 222 (69.4%); mb omitted 2 (33.3%), written 4 (66.7%)"
 check = "pending"
 sources = ["rundata"]
-examples = ["ǫnd -> at/ot", "bónda -> buta"]
 
 [[rule]]
 id = "yf.nasal-nonvelar-stop"
@@ -199,10 +177,8 @@ right = [{ sound = ["p", "b", "t", "d"] }]
 action = { replace = { from_letter_table = true } }
 mode = "default"
 status = "attested"
-status_note = "Rundata aligned Viking Age tokens: nd written 222 (69.4%), omitted 98 (30.6%); mb written 4 (66.7%), omitted 2 (33.3%)"
 check = "pending"
 sources = ["rundata"]
-examples = ["ǫnd -> ant", "bónda -> bonta", "Guðmundr -> kuþmuntr"]
 
 # 3. Letter rules
 
@@ -216,7 +192,6 @@ mode = "always"
 status = "attested"
 check = "pending"
 sources = ["rundata", "wikipedia-younger-futhark"]
-examples = ["ą -> o rune"]
 
 [[rule]]
 id = "yf.o-ass"
@@ -227,10 +202,8 @@ action = { replace = { letters = ["yf-st.ass"] } }
 mode = "variant"
 replaces = "yf.o-u"
 status = "attested"
-status_note = "Rundata aligned Viking Age oral o/ó tokens (excluding ok/auk and ǫ): u 829, o 197"
 check = "pending"
 sources = ["rundata"]
-examples = ["móður -> moþur", "bróður -> broþur"]
 
 [[rule]]
 id = "yf.o-u"
@@ -240,10 +213,8 @@ match = [{ sound = "o" }]
 action = { replace = { letters = ["yf-st.ur"] } }
 mode = "default"
 status = "attested"
-status_note = "Rundata aligned Viking Age oral o/ó tokens (excluding ok/auk and ǫ): u 829, o 197"
 check = "pending"
 sources = ["rundata"]
-examples = ["son -> sun", "bróður -> bruþur", "konungʀ -> kunukR (DR 42)"]
 
 [[rule]]
 id = "yf.ae-a"
@@ -255,7 +226,6 @@ mode = "always"
 status = "attested"
 check = "pending"
 sources = ["rundata"]
-examples = ["mælti -> malti"]
 
 [[rule]]
 id = "yf.round-u"
@@ -265,10 +235,8 @@ match = [{ sound = ["y", "ø", "ɔ", "w"] }]
 action = { replace = { letters = ["yf-st.ur"] } }
 mode = "always"
 status = "attested"
-status_note = "Rundata aligned initial v is u 176/176 and non-initial v is u 242/243; ǫ varies with a/o in inscriptions"
 check = "pending"
 sources = ["rundata"]
-examples = ["Lýðbjǫrn -> luþbiurn", "varð -> uarþ"]
 
 [[rule]]
 id = "yf.e-j-i"
@@ -280,7 +248,6 @@ mode = "always"
 status = "attested"
 check = "pending"
 sources = ["rundata"]
-examples = ["þegn -> þikn (Sö 151)", "jarl -> iarl"]
 
 [[rule]]
 id = "yf.p-b"
@@ -292,7 +259,6 @@ mode = "always"
 status = "attested"
 check = "pending"
 sources = ["rundata"]
-examples = ["skip -> skib (U 778)"]
 
 [[rule]]
 id = "yf.d-t"
@@ -304,7 +270,6 @@ mode = "always"
 status = "attested"
 check = "pending"
 sources = ["rundata"]
-examples = ["Haraldr -> haraltr (DR 42)"]
 
 [[rule]]
 id = "yf.g-k"
@@ -316,7 +281,6 @@ mode = "always"
 status = "attested"
 check = "pending"
 sources = ["rundata"]
-examples = ["konungʀ -> kunukR (DR 42)", "þegn -> þikn (Sö 151)"]
 
 [[rule]]
 id = "yf.yr"
@@ -328,7 +292,6 @@ mode = "always"
 status = "attested"
 check = "pending"
 sources = ["rundata"]
-examples = ["konungʀ -> kunukR (DR 42)"]
 
 [[rule]]
 id = "yf.letters"
@@ -340,7 +303,6 @@ mode = "always"
 status = "attested"
 check = "pending"
 sources = ["wikipedia-younger-futhark"]
-examples = ["faðir -> faþir"]
 
 # 4. Separator rules
 
@@ -354,4 +316,3 @@ mode = "default"
 status = "attested"
 check = "pending"
 sources = ["rundata"]
-examples = ["skip austr -> skibaustr"]

@@ -549,8 +549,8 @@ struct Inverter<'a> {
     fast: FastEngine<'a>,
     letter_chars: BTreeMap<&'a str, &'a str>,
     empty_toggles: BTreeSet<&'a str>,
-    notations: BTreeMap<(&'a str, SegmentLength, YesNo), Vec<&'a str>>,
-    base_notations: BTreeMap<&'a str, Vec<&'a str>>,
+    notations: Vec<((&'a str, SegmentLength, YesNo), &'a str)>,
+    base_notations: Vec<(&'a str, &'a str)>,
     proposed_notations: BTreeSet<&'a str>,
     nasal_sound_ids: BTreeSet<&'a str>,
     phon_has_always_gemination: bool,
@@ -576,8 +576,8 @@ impl<'a> Inverter<'a> {
             .iter()
             .filter_map(|l| l.char.as_deref().map(|ch| (l.id.as_str(), ch)))
             .collect();
-        let mut notations: BTreeMap<(&str, SegmentLength, YesNo), Vec<&str>> = BTreeMap::new();
-        let mut base_notations: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+        let mut notations: Vec<((&str, SegmentLength, YesNo), &str)> = Vec::new();
+        let mut base_notations: Vec<(&str, &str)> = Vec::new();
         let mut proposed_notations: BTreeSet<&str> = BTreeSet::new();
         let mut element_boundary_notation: Option<&'a str> = None;
 
@@ -602,15 +602,15 @@ impl<'a> Inverter<'a> {
                     .as_ref()
                     .and_then(|f| f.nasal)
                     .unwrap_or(default_nasal);
-                let list = notations.entry((sdef.id.as_str(), len, nasal)).or_default();
+                let key = (sdef.id.as_str(), len, nasal);
                 let n = seg.notation.as_str();
-                if !list.contains(&n) {
-                    list.push(n);
+                if !notations.contains(&(key, n)) {
+                    notations.push((key, n));
                 }
                 if len == default_len && nasal == default_nasal {
-                    let base_list = base_notations.entry(sdef.id.as_str()).or_default();
-                    if !base_list.contains(&n) {
-                        base_list.push(n);
+                    let bkey = (sdef.id.as_str(), n);
+                    if !base_notations.contains(&bkey) {
+                        base_notations.push(bkey);
                     }
                 }
             }
@@ -630,14 +630,14 @@ impl<'a> Inverter<'a> {
                     .as_ref()
                     .and_then(|f| f.nasal)
                     .unwrap_or(default_nasal);
+                let key = (sdef.id.as_str(), len, nasal);
                 let n = seg.notation.as_str();
-                let list = notations.entry((sdef.id.as_str(), len, nasal)).or_default();
-                if list.is_empty() {
-                    list.push(n);
+                if !notations.iter().any(|(k, _)| *k == key) {
+                    notations.push((key, n));
                 }
-                let base_list = base_notations.entry(sdef.id.as_str()).or_default();
-                if base_list.is_empty() {
-                    base_list.push(n);
+                let sid = sdef.id.as_str();
+                if !base_notations.iter().any(|(s, _)| *s == sid) {
+                    base_notations.push((sid, n));
                 }
             }
         }
@@ -1234,24 +1234,14 @@ impl<'a> Inverter<'a> {
 
         // Generate subsets of size 0, 1, and 2 (matching `expand_word`'s <= 2 toggled groups cap).
         let mut out = Vec::new();
-        let make_set = |enabled_indices: &[usize]| -> BTreeSet<&'a str> {
-            let mut set = disabled.clone();
-            for (idx, (def_id, v)) in ambiguous_pairs.iter().enumerate() {
-                if enabled_indices.contains(&idx) {
-                    set.insert(*def_id);
-                } else {
-                    set.insert(v.id.as_str());
-                }
-            }
-            set
-        };
-        out.push(make_set(&[]));
-        for i in 0..ambiguous_pairs.len() {
-            out.push(make_set(&[i]));
+        let n = ambiguous_pairs.len();
+        push_mode_set(&mut out, &disabled, &ambiguous_pairs, &[]);
+        for i in 0..n {
+            push_mode_set(&mut out, &disabled, &ambiguous_pairs, &[i]);
         }
-        for i in 0..ambiguous_pairs.len() {
-            for j in (i + 1)..ambiguous_pairs.len() {
-                out.push(make_set(&[i, j]));
+        for i in 0..n {
+            for j in (i + 1)..n {
+                push_mode_set(&mut out, &disabled, &ambiguous_pairs, &[i, j]);
             }
         }
         out
@@ -1821,7 +1811,7 @@ impl<'a> Inverter<'a> {
             let can_lengthen = self.vowel_length_rule(&base.id);
             let can_nasalize = self.vowel_nasal_rule();
 
-            for (&(sid, len, nasal), notations) in &self.notations {
+            for &((sid, len, nasal), notation) in &self.notations {
                 if sid != base.id {
                     continue;
                 }
@@ -1851,24 +1841,22 @@ impl<'a> Inverter<'a> {
                         continue;
                     }
                 }
-                for &notation in notations {
-                    let step_cost = assumps.len()
-                        + extra_cost
-                        + if self.proposed_notations.contains(notation) {
-                            3
-                        } else {
-                            0
-                        };
-                    record(
-                        notation.to_owned(),
-                        step_cost,
-                        assumps.clone(),
-                        None,
-                        None,
-                        false,
-                        None,
-                    );
-                }
+                let step_cost = assumps.len()
+                    + extra_cost
+                    + if self.proposed_notations.contains(notation) {
+                        3
+                    } else {
+                        0
+                    };
+                record(
+                    notation.to_owned(),
+                    step_cost,
+                    assumps,
+                    None,
+                    None,
+                    false,
+                    None,
+                );
             }
         } else {
             let gem_ortho = self.consonant_geminate_rule();
@@ -1915,8 +1903,8 @@ impl<'a> Inverter<'a> {
                 }
             };
 
-            if let Some(base_nots) = self.base_notations.get(base.id.as_str()) {
-                for &base_not in base_nots {
+            for &(sid, base_not) in &self.base_notations {
+                if sid == base.id {
                     push_stem(
                         base_not,
                         0,
@@ -1927,8 +1915,8 @@ impl<'a> Inverter<'a> {
                 }
             }
             for (src_sid, rule_id) in self.phon_replace_sources(&base.id, right_sound_ids) {
-                if let Some(src_nots) = self.base_notations.get(src_sid) {
-                    for &src_not in src_nots {
+                for &(sid, src_not) in &self.base_notations {
+                    if sid == src_sid {
                         push_stem(
                             src_not,
                             1,
@@ -1957,30 +1945,31 @@ impl<'a> Inverter<'a> {
                     None,
                 );
                 for (nasal_sid, del_rule_id, place_penalty) in &omitted_nasals {
-                    if let Some(nasal_nots) = self.base_notations.get(nasal_sid) {
-                        for &nasal_not in nasal_nots {
-                            let mut prefixed = String::with_capacity(nasal_not.len() + stem.len());
-                            prefixed.push_str(nasal_not);
-                            prefixed.push_str(&stem);
-                            let mut a = stem_assumps.clone();
-                            if !a.iter().any(|x| x == del_rule_id) {
-                                a.push((*del_rule_id).to_owned());
-                            }
-                            let prop_cost = if self.proposed_notations.contains(nasal_not) {
-                                3
-                            } else {
-                                0
-                            };
-                            record(
-                                prefixed,
-                                stem_cost + 1 + place_penalty + post_cons_nasal_penalty + prop_cost,
-                                a,
-                                Some(*nasal_sid),
-                                Some(stem_sid),
-                                stem_doubled,
-                                Some(*nasal_sid),
-                            );
+                    for &(sid, nasal_not) in &self.base_notations {
+                        if sid != *nasal_sid {
+                            continue;
                         }
+                        let mut prefixed = String::with_capacity(nasal_not.len() + stem.len());
+                        prefixed.push_str(nasal_not);
+                        prefixed.push_str(&stem);
+                        let mut a = stem_assumps.clone();
+                        if !a.iter().any(|x| x == del_rule_id) {
+                            a.push((*del_rule_id).to_owned());
+                        }
+                        let prop_cost = if self.proposed_notations.contains(nasal_not) {
+                            3
+                        } else {
+                            0
+                        };
+                        record(
+                            prefixed,
+                            stem_cost + 1 + place_penalty + post_cons_nasal_penalty + prop_cost,
+                            a,
+                            Some(*nasal_sid),
+                            Some(stem_sid),
+                            stem_doubled,
+                            Some(*nasal_sid),
+                        );
                     }
                 }
             }
@@ -2216,14 +2205,16 @@ impl<'a> Inverter<'a> {
     }
 
     fn proposed_only_without_phon_context(&self, sound_id: &str, right_sound_ids: &[&str]) -> bool {
-        let Some(base_nots) = self.base_notations.get(sound_id) else {
-            return false;
-        };
-        if base_nots.is_empty()
-            || !base_nots
-                .iter()
-                .all(|n| self.proposed_notations.contains(n))
-        {
+        let mut saw_any = false;
+        for &(sid, n) in &self.base_notations {
+            if sid == sound_id {
+                saw_any = true;
+                if !self.proposed_notations.contains(n) {
+                    return false;
+                }
+            }
+        }
+        if !saw_any {
             return false;
         }
         // If this sound only exists as a `proposed` direct notation and can arise from a
@@ -2572,6 +2563,23 @@ const fn source_tier(source: CandidateSource) -> u8 {
         CandidateSource::Known => 1,
         CandidateSource::Unknown => 0,
     }
+}
+
+fn push_mode_set<'a>(
+    out: &mut Vec<BTreeSet<&'a str>>,
+    disabled: &BTreeSet<&'a str>,
+    ambiguous_pairs: &[(&'a str, &'a RuleDef)],
+    enabled_indices: &[usize],
+) {
+    let mut set = disabled.clone();
+    for (idx, (def_id, v)) in ambiguous_pairs.iter().enumerate() {
+        if enabled_indices.contains(&idx) {
+            set.insert(*def_id);
+        } else {
+            set.insert(v.id.as_str());
+        }
+    }
+    out.push(set);
 }
 
 fn compute_display_score(source: CandidateSource, weight: u32, prior_cost: usize) -> u32 {
