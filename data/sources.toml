@@ -114,10 +114,10 @@ note = "Confirms staveless runes are omitted from Unicode as allographs of Young
 [[source]]
 id = "babelstone-staveless"
 title = "BabelStone Runic Staveless"
-authors = ["Andrew West"]
+authors = ["A. West"]
 year = 2022
 url = "https://babelstone.co.uk/Fonts/StavelessRunes.html"
-reference = "Andrew West, BabelStone Runic Staveless v. 3.002, 2022, SIL Open Font License 1.1, https://babelstone.co.uk/Fonts/StavelessRunes.html"
+reference = "A. West, BabelStone Runic Staveless v. 3.002, 2022, SIL Open Font License 1.1, https://babelstone.co.uk/Fonts/StavelessRunes.html"
 note = "Accessed 2026-12-24; maps m to U+16D8 and R to U+16E6, and the remaining 14 runes to short-twig code points"
 
 [[source]]
