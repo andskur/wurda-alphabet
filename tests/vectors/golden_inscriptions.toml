@@ -472,3 +472,1024 @@ expected_main_runes = "ᚺᛁᛚᛞᛁᛉ"
 expected_main_transliteration = "hildiz"
 expected_read_target = "hildiz"
 expected_trace_rules = ["eld.z", "eld.letters"]
+
+# =============================================================================
+# Viking Age Younger Futhark golden inscriptions (official Rundata 3.1, srd2014.zip)
+# Short quoted words with signum only; no full ODbL records copied.
+# Match-rate script and report live in andskur/wurda-inscriptions (old-norse branch):
+#   scripts/eval_younger_futhark.py
+#   reports/younger-futhark-match-rate.md
+# =============================================================================
+
+[[inscription]]
+id = "dr-42-jelling"
+name = "Jelling 2 stone (short excerpt)"
+corpus_id = "DR 42"
+edition = "Rundata 3.1 (srd2014.zip), DR 42"
+date = "Viking Age (Jelling)"
+sources = ["rundata"]
+pairing = "non.younger-futhark.long-branch"
+script = "younger-futhark.long-branch"
+runes = "ᚼᛅᚱᛅᛚᛏᚱ ᚴᚢᚾᚢᚴᛦ ᚠᛅᚦᚢᚱ ᛘᚢᚦᚢᚱ ᛋᛁᚾᛅ"
+expected_transliteration = "haraltr kunukR faþur muþur sina"
+separator = "space"
+note = "Short excerpt from Rundata 3.1 DR 42 (Jelling 2, Jelling sn; Runtyper: (unspecified)). Classic long-branch Danish Viking Age inscription."
+
+[[inscription.words]]
+runes = "ᚼᛅᚱᛅᛚᛏᚱ"
+transliteration = "haraltr"
+write_input = "Haraldr"
+expected_read = "Haraldr"
+mode = "bidirectional"
+note = "d->t, g/d/b devoicing; exact match."
+
+[[inscription.words]]
+runes = "ᚴᚢᚾᚢᚴᛦ"
+transliteration = "kunukR"
+write_input = "konungʀ"
+expected_read = "konungʀ"
+mode = "bidirectional"
+note = "o->u, n omitted before g, g->k, explicit ʀ->R; exact match."
+
+[[inscription.words]]
+runes = "ᚠᛅᚦᚢᚱ"
+transliteration = "faþur"
+write_input = "fǫður"
+expected_write_runes = "ᚠᚢᚦᚢᚱ"
+mode = "documented_deviation"
+note = "Rundata writes a for u-umlaut ǫ (faþur); engine predicts fuþur."
+
+[[inscription.words]]
+runes = "ᛘᚢᚦᚢᚱ"
+transliteration = "muþur"
+write_input = "móður"
+expected_read = "móður"
+mode = "bidirectional"
+note = "ó->u, ð->þ; exact match."
+
+[[inscription.words]]
+runes = "ᛋᛁᚾᛅ"
+transliteration = "sina"
+write_input = "sína"
+expected_read = "sína"
+mode = "bidirectional"
+note = "Vowel length omitted; exact match."
+
+[[inscription]]
+id = "u-778-svinnegarn"
+name = "Svinnegarns kyrka stone (short excerpt)"
+corpus_id = "U 778"
+edition = "Rundata 3.1 (srd2014.zip), U 778"
+date = "Viking Age"
+sources = ["rundata"]
+pairing = "non.younger-futhark.long-branch"
+script = "younger-futhark.long-branch"
+runes = "ᛋᚴᛁᛒ ᛅᚢᛋᛏᚱ ᚱᛅᛁᛋᛅ ᛋᛏᛅᛁᚾᛅ ᛁᚴᚢᛅᚱᛋ"
+expected_transliteration = "skib austr raisa staina ikuars"
+separator = "space"
+note = "Short excerpt from Rundata 3.1 U 778 (Svinnegarns kyrka, Svinnegarns sn; Runtyper: (unspecified)). Famous Ingvarr stone."
+
+[[inscription.words]]
+runes = "ᛋᚴᛁᛒ"
+transliteration = "skib"
+write_input = "skip"
+expected_read = "skip"
+mode = "bidirectional"
+note = "p->b; exact match."
+
+[[inscription.words]]
+runes = "ᛅᚢᛋᛏᚱ"
+transliteration = "austr"
+write_input = "austr"
+expected_read = "austr"
+mode = "bidirectional"
+note = "austr uses r (reið) rather than R; exact match."
+
+[[inscription.words]]
+runes = "ᚱᛅᛁᛋᛅ"
+transliteration = "raisa"
+write_input = "reisa"
+expected_read = "reisa"
+mode = "bidirectional"
+note = "ei->ai; exact match."
+
+[[inscription.words]]
+runes = "ᛋᛏᛅᛁᚾᛅ"
+transliteration = "staina"
+write_input = "steina"
+expected_read = "steina"
+mode = "bidirectional"
+note = "ei->ai; exact match."
+
+[[inscription.words]]
+runes = "ᛁᚴᚢᛅᚱᛋ"
+transliteration = "ikuars"
+write_input = "Ingvars"
+expected_read = "Ingvars"
+expect_rune_key_read = true
+mode = "bidirectional"
+note = "Velar nasal n omitted before g, g->k, v->u; exact match."
+
+[[inscription]]
+id = "so-151-lovsund"
+name = "Lövsund stone (short excerpt)"
+corpus_id = "Sö 151"
+edition = "Rundata 3.1 (srd2014.zip), Sö 151"
+date = "Viking Age"
+sources = ["rundata"]
+pairing = "non.younger-futhark.long-branch"
+script = "younger-futhark.long-branch"
+runes = "ᛋᚢᚾ ᛒᚱᚢᚦᚢᚱ ᚦᛁᚴᚾ ᛋᛁᚾ"
+expected_transliteration = "sun bruþur þikn sin"
+separator = "space"
+note = "Short excerpt from Rundata 3.1 Sö 151 (Lövsund, Runtuna sn; Runtyper: långkvist och lönnrunor (kvistrunor)). Cipher rune section omitted."
+
+[[inscription.words]]
+runes = "ᛋᚢᚾ"
+transliteration = "sun"
+write_input = "son"
+expected_read = "son"
+mode = "bidirectional"
+note = "o->u; exact match."
+
+[[inscription.words]]
+runes = "ᛒᚱᚢᚦᚢᚱ"
+transliteration = "bruþur"
+write_input = "bróður"
+expected_read = "bróður"
+mode = "bidirectional"
+note = "ó->u, ð->þ; exact match."
+
+[[inscription.words]]
+runes = "ᚦᛁᚴᚾ"
+transliteration = "þikn"
+write_input = "þegn"
+expected_read = "þegn"
+mode = "bidirectional"
+note = "e->i, g->k; exact match."
+
+[[inscription.words]]
+runes = "ᛋᛁᚾ"
+transliteration = "sin"
+write_input = "sinn"
+expected_read = "sinn"
+mode = "bidirectional"
+note = "Double n written once; exact match."
+
+[[inscription]]
+id = "so-167-landshammar"
+name = "Landshammar stone (short excerpt)"
+corpus_id = "Sö 167"
+edition = "Rundata 3.1 (srd2014.zip), Sö 167"
+date = "Viking Age"
+sources = ["rundata"]
+pairing = "non.younger-futhark.long-branch"
+script = "younger-futhark.long-branch"
+runes = "ᛋᛏᛅᛁᚾ ᚴᚢᚦᛘᚢᚾᛏ ᛋᚢᚾ ᛋᛁᚾ"
+expected_transliteration = "stain kuþmunt sun sin"
+separator = "space"
+note = "Short excerpt from Rundata 3.1 Sö 167 (Landshammar, Spelviks sn; Runtyper: långkvist och lönnrunor (kvistrunor)). Cipher rune section omitted."
+
+[[inscription.words]]
+runes = "ᛋᛏᛅᛁᚾ"
+transliteration = "stain"
+write_input = "stein"
+expected_read = "stein"
+mode = "bidirectional"
+note = "ei->ai; exact match."
+
+[[inscription.words]]
+runes = "ᚴᚢᚦᛘᚢᚾᛏ"
+transliteration = "kuþmunt"
+write_input = "Guðmund"
+expected_read = "Guðmund"
+mode = "bidirectional"
+note = "Non-velar nasal n written before d (split nasal-stop rule); exact match."
+
+[[inscription.words]]
+runes = "ᛋᚢᚾ"
+transliteration = "sun"
+write_input = "son"
+expected_read = "son"
+mode = "bidirectional"
+note = "o->u; exact match."
+
+[[inscription.words]]
+runes = "ᛋᛁᚾ"
+transliteration = "sin"
+write_input = "sinn"
+expected_read = "sinn"
+mode = "bidirectional"
+note = "Double n written once; exact match."
+
+[[inscription]]
+id = "so-170-nalberga"
+name = "Nälberga stone (short excerpt)"
+corpus_id = "Sö 170"
+edition = "Rundata 3.1 (srd2014.zip), Sö 170"
+date = "Viking Age"
+sources = ["rundata"]
+pairing = "non.younger-futhark.long-branch"
+script = "younger-futhark.long-branch"
+runes = "ᛋᛏᛅᛁᚾ ᛋᛁᚾ ᚠᛅᚦᚢᚱ ᚦᛅᛁᛦ"
+expected_transliteration = "stain sin faþur þaiR"
+separator = "space"
+note = "Short excerpt from Rundata 3.1 Sö 170 (Nälberga, Svärta sn; Runtyper: långkvist och lönnrunor (kvistrunor)). Cipher rune section omitted."
+
+[[inscription.words]]
+runes = "ᛋᛏᛅᛁᚾ"
+transliteration = "stain"
+write_input = "stein"
+expected_read = "stein"
+mode = "bidirectional"
+note = "ei->ai; exact match."
+
+[[inscription.words]]
+runes = "ᛋᛁᚾ"
+transliteration = "sin"
+write_input = "sinn"
+expected_read = "sinn"
+mode = "bidirectional"
+note = "Double n written once; exact match."
+
+[[inscription.words]]
+runes = "ᚠᛅᚦᚢᚱ"
+transliteration = "faþur"
+write_input = "fǫður"
+expected_write_runes = "ᚠᚢᚦᚢᚱ"
+mode = "documented_deviation"
+note = "Rundata writes a for u-umlaut ǫ (faþur); engine predicts fuþur."
+
+[[inscription.words]]
+runes = "ᚦᛅᛁᛦ"
+transliteration = "þaiR"
+write_input = "þeir"
+expected_read = "þeir"
+mode = "bidirectional"
+note = "ei->ai and non-initial r->R alternative via yf.r-yr; exact match with alternative."
+
+[[inscription]]
+id = "n-61-alstad"
+name = "Alstad stone (short excerpt)"
+corpus_id = "N 61"
+edition = "Rundata 3.1 (srd2014.zip), N 61"
+date = "Viking Age"
+sources = ["rundata"]
+pairing = "non.younger-futhark.long-branch"
+script = "younger-futhark.long-branch"
+runes = "ᚼᛅᚾᛅ ᚠᚢᚱᚦᛁ ᛅᚠ ᚼᚱᛁᚴᛅᚱᛁᚴᛁ ᛅᚢᚴ"
+expected_transliteration = "hana furþi af hrikariki auk"
+separator = "space"
+note = "Short excerpt from Rundata 3.1 N 61 (Alstad, Hof sn; Runtyper: långkvist)."
+
+[[inscription.words]]
+runes = "ᚼᛅᚾᛅ"
+transliteration = "hana"
+write_input = "hana"
+expected_read = "hana"
+mode = "bidirectional"
+note = "Direct 1-to-1 spelling; exact match."
+
+[[inscription.words]]
+runes = "ᚠᚢᚱᚦᛁ"
+transliteration = "furþi"
+write_input = "fœrði"
+expected_read = "fœrði"
+mode = "bidirectional"
+note = "œ->u, ð->þ; exact match."
+
+[[inscription.words]]
+runes = "ᛅᚠ"
+transliteration = "af"
+write_input = "af"
+expected_read = "af"
+mode = "bidirectional"
+note = "Direct 1-to-1 spelling; exact match."
+
+[[inscription.words]]
+runes = "ᚼᚱᛁᚴᛅᚱᛁᚴᛁ"
+transliteration = "hrikariki"
+write_input = "Hringaríki"
+expected_read = "Hringaríki"
+expect_rune_key_read = true
+mode = "bidirectional"
+note = "Velar nasal n omitted before g, g->k; exact match."
+
+[[inscription.words]]
+runes = "ᛅᚢᚴ"
+transliteration = "auk"
+write_input = "ok"
+expected_write_runes = "ᚢᚴ"
+mode = "documented_deviation"
+note = "Inscriptions widely write East/Viking Norse auk for normalised ok; engine writes uk."
+
+[[inscription]]
+id = "og-136-rok"
+name = "Rök stone (short excerpt)"
+corpus_id = "Ög 136"
+edition = "Rundata 3.1 (srd2014.zip), Ög 136"
+date = "Viking Age (9th century)"
+sources = ["rundata"]
+pairing = "non.younger-futhark.short-twig"
+script = "younger-futhark.short-twig"
+runes = "ᚱᚢᚿᛆᛧ ᚠᛆᚦᛁᛧ ᚴᚢᚿᚢᚴᛆᛧ ᛌᛁᚿᚢᛙ ᛆᚠᛐ"
+expected_transliteration = "runaR faþiR kunukaR sinum aft"
+separator = "space"
+note = "Short excerpt from Rundata 3.1 Ög 136 (Röks kyrkogård, Röks sn; Runtyper: kortkvist; Period: V 800-t)."
+
+[[inscription.words]]
+runes = "ᚱᚢᚿᛆᛧ"
+transliteration = "runaR"
+write_input = "rúnaʀ"
+expected_read = "rúnaʀ"
+mode = "bidirectional"
+note = "Explicit ʀ->R (yr rune); exact match."
+
+[[inscription.words]]
+runes = "ᚠᛆᚦᛁᛧ"
+transliteration = "faþiR"
+write_input = "faðiʀ"
+expected_read = "faðiʀ"
+mode = "bidirectional"
+note = "ð->þ, explicit ʀ->R; exact match."
+
+[[inscription.words]]
+runes = "ᚴᚢᚿᚢᚴᛆᛧ"
+transliteration = "kunukaR"
+write_input = "konungaʀ"
+expected_read = "konungaʀ"
+expect_rune_key_read = true
+mode = "bidirectional"
+note = "o->u, n omitted before g, g->k, explicit ʀ->R; exact match."
+
+[[inscription.words]]
+runes = "ᛌᛁᚿᚢᛙ"
+transliteration = "sinum"
+write_input = "sínum"
+expected_read = "sínum"
+mode = "bidirectional"
+note = "Long í shortened; exact match."
+
+[[inscription.words]]
+runes = "ᛆᚠᛐ"
+transliteration = "aft"
+write_input = "ept"
+expected_write_runes = "ᛁᛓᛐ"
+mode = "documented_deviation"
+note = "Early/East Norse aft preserves un-umlauted a before t; engine writes ibt."
+
+[[inscription]]
+id = "og-38-boberg"
+name = "Boberg stone"
+corpus_id = "Ög 38"
+edition = "Rundata 3.1 (srd2014.zip), Ög 38"
+date = "Viking Age (10th century)"
+sources = ["rundata"]
+pairing = "non.younger-futhark.short-twig"
+script = "younger-futhark.short-twig"
+runes = "ᛁᚴᚢᛆᚱ ᛌᛆᛐᛁ ᛌᛐᛆᛁᚿ"
+expected_transliteration = "ikuar sati stain"
+separator = "space"
+note = "Full text of Rundata 3.1 Ög 38 (Boberg, Fornåsa sn; Runtyper: kortkvist; Period: V 900-t)."
+
+[[inscription.words]]
+runes = "ᛁᚴᚢᛆᚱ"
+transliteration = "ikuar"
+write_input = "Ingvarr"
+expected_read = "Ingvarr"
+expect_rune_key_read = true
+mode = "bidirectional"
+note = "Velar nasal n omitted before g, g->k, v->u, rr->r; exact match."
+
+[[inscription.words]]
+runes = "ᛌᛆᛐᛁ"
+transliteration = "sati"
+write_input = "setti"
+expected_write_runes = "ᛌᛁᛐᛁ"
+mode = "documented_deviation"
+note = "Stone writes a for umlauted e in setti; engine writes siti."
+
+[[inscription.words]]
+runes = "ᛌᛐᛆᛁᚿ"
+transliteration = "stain"
+write_input = "stein"
+expected_read = "stein"
+mode = "bidirectional"
+note = "ei->ai; exact match."
+
+[[inscription]]
+id = "og-8-kalvesten"
+name = "Kälvesten stone (short excerpt)"
+corpus_id = "Ög 8"
+edition = "Rundata 3.1 (srd2014.zip), Ög 8"
+date = "Viking Age"
+sources = ["rundata"]
+pairing = "non.younger-futhark.short-twig"
+script = "younger-futhark.short-twig"
+runes = "ᛆᚢᛌᛐᚱ ᛌᚢᚿᚢ ᛌᛁᚿ ᚴᛆᚱᚦᛁ"
+expected_transliteration = "austr sunu sin karþi"
+separator = "space"
+note = "Short excerpt from Rundata 3.1 Ög 8 (Västra Stenby kyrka, Kälvestenstenen, Västra Stenby sn; Runtyper: kortkvist)."
+
+[[inscription.words]]
+runes = "ᛆᚢᛌᛐᚱ"
+transliteration = "austr"
+write_input = "austr"
+expected_read = "austr"
+mode = "bidirectional"
+note = "Short-twig spelling of austr; exact match."
+
+[[inscription.words]]
+runes = "ᛌᚢᚿᚢ"
+transliteration = "sunu"
+write_input = "sonu"
+expected_read = "sonu"
+mode = "bidirectional"
+note = "o->u; exact match."
+
+[[inscription.words]]
+runes = "ᛌᛁᚿ"
+transliteration = "sin"
+write_input = "sinn"
+expected_read = "sinn"
+mode = "bidirectional"
+note = "Double n written once; exact match."
+
+[[inscription.words]]
+runes = "ᚴᛆᚱᚦᛁ"
+transliteration = "karþi"
+write_input = "gerði"
+expected_write_runes = "ᚴᛁᚱᚦᛁ"
+mode = "documented_deviation"
+note = "Stone writes a for e in gerði; engine writes kirþi."
+
+[[inscription]]
+id = "n-29-norstebo"
+name = "Nørstebø stone (short excerpt)"
+corpus_id = "N 29"
+edition = "Rundata 3.1 (srd2014.zip), N 29"
+date = "Viking Age (late 11th century)"
+sources = ["rundata"]
+pairing = "non.younger-futhark.short-twig"
+script = "younger-futhark.short-twig"
+runes = "ᚠᛁᚿᚱ ᛌᚴᚭᚠᛐᛁ ᛌᛁᚿᚢᛙ ᛚᛆᚿᛐᚭᛙ"
+expected_transliteration = "finr skofti sinum lantom"
+separator = "space"
+note = "Short excerpt from Rundata 3.1 N 29 (Nørstebø, Lesja sn; Runtyper: kortkvist; Period: V andra hälften av 1000-t)."
+
+[[inscription.words]]
+runes = "ᚠᛁᚿᚱ"
+transliteration = "finr"
+write_input = "Finnr"
+expected_read = "Finnr"
+mode = "bidirectional"
+note = "Double n written once; exact match."
+
+[[inscription.words]]
+runes = "ᛌᚴᚭᚠᛐᛁ"
+transliteration = "skofti"
+write_input = "Skopti"
+expected_write_runes = "ᛌᚴᚢᛓᛐᛁ"
+mode = "documented_deviation"
+note = "Stone writes f (fricative) for p before t and o rune; engine writes skubti (or skobti via yf.o-ass)."
+
+[[inscription.words]]
+runes = "ᛌᛁᚿᚢᛙ"
+transliteration = "sinum"
+write_input = "sínum"
+expected_read = "sínum"
+mode = "bidirectional"
+note = "Long í shortened; exact match."
+
+[[inscription.words]]
+runes = "ᛚᛆᚿᛐᚭᛙ"
+transliteration = "lantom"
+write_input = "lǫndum"
+expected_write_runes = "ᛚᚢᚿᛐᚢᛙ"
+mode = "documented_deviation"
+note = "Stone writes a for ǫ and o rune in final syllable; engine writes luntum."
+
+[[inscription]]
+id = "n-84-vang"
+name = "Vang stone (short excerpt)"
+corpus_id = "N 84"
+edition = "Rundata 3.1 (srd2014.zip), N 84"
+date = "Viking Age (early 11th century)"
+sources = ["rundata"]
+pairing = "non.younger-futhark.short-twig"
+script = "younger-futhark.short-twig"
+runes = "ᛌᚢᚿᛁᚱ ᚱᛁᛌᛐᚢ ᚴᚢᚿᛆᚱ ᛓᚱᚢᚦᚢᚱᛌᚢᚿ"
+expected_transliteration = "sunir ristu kunar bruþursun"
+separator = "space"
+note = "Short excerpt from Rundata 3.1 N 84 (Vang, Vang sn; Runtyper: kortkvist; Period: V första hälften av 1000-t)."
+
+[[inscription.words]]
+runes = "ᛌᚢᚿᛁᚱ"
+transliteration = "sunir"
+write_input = "synir"
+expected_read = "synir"
+mode = "bidirectional"
+note = "y->u; exact match."
+
+[[inscription.words]]
+runes = "ᚱᛁᛌᛐᚢ"
+transliteration = "ristu"
+write_input = "reistu"
+expected_read = "reistu"
+mode = "bidirectional"
+note = "ei->i via yf.ei-i variant; exact match with alternative."
+
+[[inscription.words]]
+runes = "ᚴᚢᚿᛆᚱ"
+transliteration = "kunar"
+write_input = "Gunnar"
+expected_read = "Gunnar"
+mode = "bidirectional"
+note = "g->k, nn->n; exact match."
+
+[[inscription.words]]
+runes = "ᛓᚱᚢᚦᚢᚱᛌᚢᚿ"
+transliteration = "bruþursun"
+write_input = "bróðurson"
+expected_read = "bróðurson"
+expect_rune_key_read = true
+mode = "bidirectional"
+note = "ó->u, ð->þ, o->u; exact match."
+
+[[inscription]]
+id = "hs-12-hog"
+name = "Hög church stone (short excerpt)"
+corpus_id = "Hs 12"
+edition = "Rundata 3.1 (srd2014.zip), Hs 12"
+date = "Viking Age"
+sources = ["rundata"]
+pairing = "non.younger-futhark.staveless"
+script = "younger-futhark.staveless"
+runes = "ᚴᚢᚦᚿᛁᚢᛐᚱ ᛌᚢᚿ ᛌᛐᛁᚿ ᛓᚱᚢ ᛆᛌᛓᛁᚢᚱᚿ"
+expected_transliteration = "kuþniutr sun stin bru asbiurn"
+separator = "space"
+note = "Short excerpt from Rundata 3.1 Hs 12 (Högs kyrka, Högs sn; Runtyper: stavlösa). Output uses BabelStone Runic Staveless code points (m = U+16D8, R = U+16E6)."
+
+[[inscription.words]]
+runes = "ᚴᚢᚦᚿᛁᚢᛐᚱ"
+transliteration = "kuþniutr"
+write_input = "Guðnjótr"
+expected_read = "Guðnjótr"
+expect_rune_key_read = true
+mode = "bidirectional"
+note = "g->k, ð->þ, j->i, ó->u; exact match."
+
+[[inscription.words]]
+runes = "ᛌᚢᚿ"
+transliteration = "sun"
+write_input = "son"
+expected_read = "son"
+mode = "bidirectional"
+note = "o->u; exact match."
+
+[[inscription.words]]
+runes = "ᛌᛐᛁᚿ"
+transliteration = "stin"
+write_input = "stein"
+expected_read = "stein"
+mode = "bidirectional"
+note = "ei->i via yf.ei-i variant; exact match with alternative."
+
+[[inscription.words]]
+runes = "ᛓᚱᚢ"
+transliteration = "bru"
+write_input = "brú"
+expected_read = "brú"
+mode = "bidirectional"
+note = "Long ú shortened; exact match."
+
+[[inscription.words]]
+runes = "ᛆᛌᛓᛁᚢᚱᚿ"
+transliteration = "asbiurn"
+write_input = "Ásbjǫrn"
+expected_read = "Ásbjǫrn"
+mode = "bidirectional"
+note = "Long á shortened, j->i, ǫ->u; exact match."
+
+[[inscription]]
+id = "hs-14-malsta"
+name = "Malsta stone (short excerpt)"
+corpus_id = "Hs 14"
+edition = "Rundata 3.1 (srd2014.zip), Hs 14"
+date = "Viking Age"
+sources = ["rundata"]
+pairing = "non.younger-futhark.staveless"
+script = "younger-futhark.staveless"
+runes = "ᛓᚱᛁᛌᛁ ᛌᚢᚿ ᚴᚱᚢᛆ ᚴᚢᚦᚱᚢᚿ ᚽᚱᚢᛘᚢᚿᛐᚱ"
+expected_transliteration = "brisi sun krua kuþrun hrumuntr"
+separator = "space"
+note = "Short excerpt from Rundata 3.1 Hs 14 (Malsta, Backa by, Rogsta sn; Runtyper: stavlösa). Output uses BabelStone Runic Staveless code points (m = U+16D8, R = U+16E6)."
+
+[[inscription.words]]
+runes = "ᛓᚱᛁᛌᛁ"
+transliteration = "brisi"
+write_input = "Brísi"
+expected_read = "Brísi"
+mode = "bidirectional"
+note = "Long í shortened; exact match."
+
+[[inscription.words]]
+runes = "ᛌᚢᚿ"
+transliteration = "sun"
+write_input = "son"
+expected_read = "son"
+mode = "bidirectional"
+note = "o->u; exact match."
+
+[[inscription.words]]
+runes = "ᚴᚱᚢᛆ"
+transliteration = "krua"
+write_input = "Gróa"
+expected_read = "Gróa"
+mode = "bidirectional"
+note = "g->k, ó->u; exact match."
+
+[[inscription.words]]
+runes = "ᚴᚢᚦᚱᚢᚿ"
+transliteration = "kuþrun"
+write_input = "Guðrún"
+expected_read = "Guðrún"
+mode = "bidirectional"
+note = "g->k, ð->þ, long ú shortened; exact match."
+
+[[inscription.words]]
+runes = "ᚽᚱᚢᛘᚢᚿᛐᚱ"
+transliteration = "hrumuntr"
+write_input = "Hróðmundr"
+expected_write_runes = "ᚽᚱᚢᚦᛘᚢᚿᛐᚱ"
+mode = "documented_deviation"
+note = "Stone omits ð before m; engine writes hruþmuntr."
+
+[[inscription]]
+id = "hs-15-sunna"
+name = "Sunnå stone (short excerpt)"
+corpus_id = "Hs 15"
+edition = "Rundata 3.1 (srd2014.zip), Hs 15"
+date = "Viking Age"
+sources = ["rundata"]
+pairing = "non.younger-futhark.staveless"
+script = "younger-futhark.staveless"
+runes = "ᛌᚢᚿ ᛌᛐᛆᛁᚿ ᚽᚱᚢᛘᚢᚿᛐᚱ ᚦᚢᚱᛘᚢᚿᛐ"
+expected_transliteration = "sun stain hrumuntr þurmunt"
+separator = "space"
+note = "Short excerpt from Rundata 3.1 Hs 15 (Sunnå kvarndamm, Rogsta sn; Runtyper: stavlösa). Output uses BabelStone Runic Staveless code points (m = U+16D8, R = U+16E6)."
+
+[[inscription.words]]
+runes = "ᛌᚢᚿ"
+transliteration = "sun"
+write_input = "son"
+expected_read = "son"
+mode = "bidirectional"
+note = "o->u; exact match."
+
+[[inscription.words]]
+runes = "ᛌᛐᛆᛁᚿ"
+transliteration = "stain"
+write_input = "stein"
+expected_read = "stein"
+mode = "bidirectional"
+note = "ei->ai; exact match."
+
+[[inscription.words]]
+runes = "ᚽᚱᚢᛘᚢᚿᛐᚱ"
+transliteration = "hrumuntr"
+write_input = "Hróðmundr"
+expected_write_runes = "ᚽᚱᚢᚦᛘᚢᚿᛐᚱ"
+mode = "documented_deviation"
+note = "Stone omits ð before m; engine writes hruþmuntr."
+
+[[inscription.words]]
+runes = "ᚦᚢᚱᛘᚢᚿᛐ"
+transliteration = "þurmunt"
+write_input = "Þormundr"
+expected_write_runes = "ᚦᚢᚱᛘᚢᚿᛐᚱ"
+mode = "documented_deviation"
+note = "Stone omits final nominative -r; engine writes þurmuntr."
+
+[[inscription]]
+id = "so-154-skarpaker"
+name = "Skarpåker stone (short excerpt)"
+corpus_id = "Sö 154"
+edition = "Rundata 3.1 (srd2014.zip), Sö 154"
+date = "Viking Age"
+sources = ["rundata"]
+pairing = "non.younger-futhark.staveless"
+script = "younger-futhark.staveless"
+runes = "ᚴᚢᚿᛆᚱ ᛌᛐᛆᛁᚿ ᛌᚢᚿ ᛌᛁᚿ ᚢᛓᚽᛁᛘᛁᚿ ᚱᛆᛁᛌᚦᛁ"
+expected_transliteration = "kunar stain sun sin ubhimin raisþi"
+separator = "space"
+note = "Short excerpt from Rundata 3.1 Sö 154 (Skarpåker, Runtuna sn; Runtyper: långkvist och stavlösa). Rundata also transcribes lyþbiurn with y outside the 16-rune set (omitted here). Output uses BabelStone Runic Staveless code points."
+
+[[inscription.words]]
+runes = "ᚴᚢᚿᛆᚱ"
+transliteration = "kunar"
+write_input = "Gunnarr"
+expected_read = "Gunnarr"
+mode = "bidirectional"
+note = "g->k, nn->n, rr->r; exact match."
+
+[[inscription.words]]
+runes = "ᛌᛐᛆᛁᚿ"
+transliteration = "stain"
+write_input = "stein"
+expected_read = "stein"
+mode = "bidirectional"
+note = "ei->ai; exact match."
+
+[[inscription.words]]
+runes = "ᛌᚢᚿ"
+transliteration = "sun"
+write_input = "son"
+expected_read = "son"
+mode = "bidirectional"
+note = "o->u; exact match."
+
+[[inscription.words]]
+runes = "ᛌᛁᚿ"
+transliteration = "sin"
+write_input = "sinn"
+expected_read = "sinn"
+mode = "bidirectional"
+note = "Double n written once; exact match."
+
+[[inscription.words]]
+runes = "ᚢᛓᚽᛁᛘᛁᚿ"
+transliteration = "ubhimin"
+write_input = "upphiminn"
+expected_read = "upphiminn"
+mode = "bidirectional"
+note = "pp->b, nn->n; exact match."
+
+[[inscription.words]]
+runes = "ᚱᛆᛁᛌᚦᛁ"
+transliteration = "raisþi"
+write_input = "reisti"
+expected_write_runes = "ᚱᛆᛁᛌᛐᛁ"
+mode = "documented_deviation"
+note = "Stone writes þ instead of t in raisþi; engine writes raisti."
+
+[[inscription]]
+id = "so-148-innberga"
+name = "Innberga stone (short excerpt)"
+corpus_id = "Sö 148"
+edition = "Rundata 3.1 (srd2014.zip), Sö 148"
+date = "Viking Age"
+sources = ["rundata"]
+pairing = "non.younger-futhark.staveless"
+script = "younger-futhark.staveless"
+runes = "ᚦᛁᚢᚦᚢᛚᚠᛦ ᛓᚢᛁ ᚦᛆᛁᛦ ᛌᛐᛆᛁᚿ ᛆᚢᛌᛐᚱ ᚠᛆᚦᚢᚱ"
+expected_transliteration = "þiuþulfR bui þaiR stain austr faþur"
+separator = "space"
+note = "Short excerpt from Rundata 3.1 Sö 148 (Innberga, Runtuna sn; Runtyper: långkvist och stavlösa). Output uses BabelStone Runic Staveless code points."
+
+[[inscription.words]]
+runes = "ᚦᛁᚢᚦᚢᛚᚠᛦ"
+transliteration = "þiuþulfR"
+write_input = "Þjóðulfʀ"
+expected_read = "Þjóðulfʀ"
+expect_rune_key_read = true
+mode = "bidirectional"
+note = "j->i, ó->u, ð->þ, explicit ʀ->R; exact match."
+
+[[inscription.words]]
+runes = "ᛓᚢᛁ"
+transliteration = "bui"
+write_input = "Búi"
+expected_read = "Búi"
+mode = "bidirectional"
+note = "Long ú shortened; exact match."
+
+[[inscription.words]]
+runes = "ᚦᛆᛁᛦ"
+transliteration = "þaiR"
+write_input = "þeiʀ"
+expected_read = "þeiʀ"
+mode = "bidirectional"
+note = "ei->ai, explicit ʀ->R; exact match."
+
+[[inscription.words]]
+runes = "ᛌᛐᛆᛁᚿ"
+transliteration = "stain"
+write_input = "stein"
+expected_read = "stein"
+mode = "bidirectional"
+note = "ei->ai; exact match."
+
+[[inscription.words]]
+runes = "ᛆᚢᛌᛐᚱ"
+transliteration = "austr"
+write_input = "austr"
+expected_read = "austr"
+mode = "bidirectional"
+note = "austr uses r (reið); exact match."
+
+[[inscription.words]]
+runes = "ᚠᛆᚦᚢᚱ"
+transliteration = "faþur"
+write_input = "fǫður"
+expected_write_runes = "ᚠᚢᚦᚢᚱ"
+mode = "documented_deviation"
+note = "Rundata writes a for u-umlaut ǫ (faþur); engine predicts fuþur."
+
+[[rule_example]]
+rule_id = "yf.yr"
+status = "attested"
+check = "pending"
+sources = ["rundata"]
+edition = "Rundata 3.1 (non.younger-futhark.long-branch)"
+pairing = "non.younger-futhark.long-branch"
+input = "konungʀ"
+expected_main_runes = "ᚴᚢᚾᚢᚴᛦ"
+expected_main_transliteration = "kunukR"
+expected_read_target = "konungʀ"
+expected_trace_rules = ["yf.o-u", "yf.nasal-velar-stop", "yf.g-k", "yf.yr"]
+
+[[rule_example]]
+rule_id = "yf.yr"
+status = "attested"
+check = "pending"
+sources = ["rundata"]
+edition = "Rundata 3.1 (non.younger-futhark.short-twig)"
+pairing = "non.younger-futhark.short-twig"
+input = "konungʀ"
+expected_main_runes = "ᚴᚢᚿᚢᚴᛧ"
+expected_main_transliteration = "kunukR"
+expected_read_target = "konungʀ"
+expected_trace_rules = ["yf.o-u", "yf.nasal-velar-stop", "yf.g-k", "yf.yr"]
+
+[[rule_example]]
+rule_id = "yf.yr"
+status = "attested"
+check = "pending"
+sources = ["rundata"]
+edition = "Rundata 3.1 (non.younger-futhark.staveless)"
+pairing = "non.younger-futhark.staveless"
+input = "konungʀ"
+expected_main_runes = "ᚴᚢᚿᚢᚴᛦ"
+expected_main_transliteration = "kunukR"
+expected_read_target = "konungʀ"
+expected_trace_rules = ["yf.o-u", "yf.nasal-velar-stop", "yf.g-k", "yf.yr"]
+
+[[rule_example]]
+rule_id = "yf.d-t"
+status = "attested"
+check = "pending"
+sources = ["rundata"]
+edition = "Rundata 3.1 (non.younger-futhark.long-branch)"
+pairing = "non.younger-futhark.long-branch"
+input = "Haraldr"
+expected_main_runes = "ᚼᛅᚱᛅᛚᛏᚱ"
+expected_main_transliteration = "haraltr"
+expected_read_target = "Haraldr"
+expected_trace_rules = ["yf.d-t", "yf.r"]
+
+[[rule_example.alternatives]]
+runes = "ᚼᛅᛦᛅᛚᛏᛦ"
+transliteration = "haRaltR"
+toggled_rule = "yf.r-yr"
+status = "attested"
+check = "pending"
+
+[[rule_example]]
+rule_id = "yf.e-j-i"
+status = "attested"
+check = "pending"
+sources = ["rundata"]
+edition = "Rundata 3.1 (non.younger-futhark.long-branch)"
+pairing = "non.younger-futhark.long-branch"
+input = "þegn"
+expected_main_runes = "ᚦᛁᚴᚾ"
+expected_main_transliteration = "þikn"
+expected_read_target = "þegn"
+expected_trace_rules = ["yf.e-j-i", "yf.g-k"]
+
+[[rule_example]]
+rule_id = "yf.p-b"
+status = "attested"
+check = "pending"
+sources = ["rundata"]
+edition = "Rundata 3.1 (non.younger-futhark.long-branch)"
+pairing = "non.younger-futhark.long-branch"
+input = "skip"
+expected_main_runes = "ᛋᚴᛁᛒ"
+expected_main_transliteration = "skib"
+expected_read_target = "skip"
+expected_trace_rules = ["yf.p-b"]
+
+[[rule_example]]
+rule_id = "yf.ei"
+status = "attested"
+check = "pending"
+sources = ["rundata"]
+edition = "Rundata 3.1 (non.younger-futhark.long-branch)"
+pairing = "non.younger-futhark.long-branch"
+input = "steinn"
+expected_main_runes = "ᛋᛏᛅᛁᚾ"
+expected_main_transliteration = "stain"
+expected_read_target = "steinn"
+expected_trace_rules = ["yf.geminate", "yf.ei"]
+
+[[rule_example.alternatives]]
+runes = "ᛋᛏᛁᚾ"
+transliteration = "stin"
+toggled_rule = "yf.ei-i"
+status = "attested"
+check = "pending"
+
+[[rule_example]]
+rule_id = "yf.r"
+status = "attested"
+check = "pending"
+sources = ["rundata"]
+edition = "Rundata 3.1 (non.younger-futhark.long-branch)"
+pairing = "non.younger-futhark.long-branch"
+input = "rúnar"
+expected_main_runes = "ᚱᚢᚾᛅᚱ"
+expected_main_transliteration = "runar"
+expected_read_target = "rúnar"
+expected_trace_rules = ["yf.length", "yf.r"]
+
+[[rule_example.alternatives]]
+runes = "ᚱᚢᚾᛅᛦ"
+transliteration = "runaR"
+toggled_rule = "yf.r-yr"
+status = "attested"
+check = "pending"
+
+[[rule_example]]
+rule_id = "yf.ey"
+status = "attested"
+check = "pending"
+sources = ["rundata"]
+edition = "Rundata 3.1 (non.younger-futhark.long-branch)"
+pairing = "non.younger-futhark.long-branch"
+input = "Eysteinn"
+expected_main_runes = "ᛅᚢᛋᛏᛅᛁᚾ"
+expected_main_transliteration = "austain"
+expected_read_target = "Eysteinn"
+expected_trace_rules = ["yf.ey", "yf.ei"]
+
+[[rule_example.alternatives]]
+runes = "ᚢᛋᛏᛅᛁᚾ"
+transliteration = "ustain"
+toggled_rule = "yf.ey-u"
+status = "attested"
+check = "pending"
+
+[[rule_example]]
+rule_id = "yf.nasal-nonvelar-stop"
+status = "attested"
+check = "pending"
+sources = ["rundata"]
+edition = "Rundata 3.1 (non.younger-futhark.long-branch)"
+pairing = "non.younger-futhark.long-branch"
+input = "ǫnd"
+expected_main_runes = "ᚢᚾᛏ"
+expected_main_transliteration = "unt"
+expected_read_target = "ǫnd"
+expected_trace_rules = ["yf.nasal-nonvelar-stop", "yf.round-u"]
+
+[[rule_example.alternatives]]
+runes = "ᚢᛏ"
+transliteration = "ut"
+toggled_rule = "yf.nasal-nonvelar-stop-omitted"
+status = "attested"
+check = "pending"
+
+[[rule_example]]
+rule_id = "yf.o-u"
+status = "attested"
+check = "pending"
+sources = ["rundata"]
+edition = "Rundata 3.1 (non.younger-futhark.long-branch)"
+pairing = "non.younger-futhark.long-branch"
+input = "móður"
+expected_main_runes = "ᛘᚢᚦᚢᚱ"
+expected_main_transliteration = "muþur"
+expected_read_target = "móður"
+expected_trace_rules = ["yf.length", "yf.o-u", "yf.r"]
+
+[[rule_example.alternatives]]
+runes = "ᛘᚬᚦᚢᚱ"
+transliteration = "moþur"
+toggled_rule = "yf.o-ass"
+status = "attested"
+check = "pending"
+
+[[rule_example]]
+rule_id = "yf.z"
+status = "attested"
+check = "pending"
+sources = ["rundata"]
+edition = "Rundata 3.1 (non.younger-futhark.long-branch)"
+pairing = "non.younger-futhark.long-branch"
+input = "ǫzurr"
+expected_main_runes = "ᚢᛏᛋᚢᚱ"
+expected_main_transliteration = "utsur"
+expected_read_target = "ǫzurr"
+expected_trace_rules = ["yf.geminate", "yf.z", "yf.round-u", "yf.r"]
