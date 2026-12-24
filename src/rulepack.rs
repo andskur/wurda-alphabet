@@ -445,6 +445,10 @@ pub(crate) fn validate_indexed_payload(
         require_format_version(script.format_version, file, "format_version")?;
         require_non_empty(&script.id, file, "id")?;
         require_non_empty(&script.name, file, "name")?;
+        if let Some(font_note) = &script.font_note {
+            require_non_empty(font_note, file, "font_note")?;
+            require_nfc(font_note, file, "font_note")?;
+        }
         if script_symbols.contains_key(script.id.as_str()) {
             return Err((
                 file.to_owned(),
@@ -1129,6 +1133,10 @@ fn validate_rules(
     for (r_idx, rule) in rules.iter().enumerate() {
         require_non_empty(&rule.id, file, &format!("rule[{r_idx}].id"))?;
         require_non_empty(&rule.note, file, &format!("rule[{r_idx}].note"))?;
+        if let Some(warning) = &rule.warning {
+            require_non_empty(warning, file, &format!("rule[{r_idx}].warning"))?;
+            require_nfc(warning, file, &format!("rule[{r_idx}].warning"))?;
+        }
         if !rule_ids.insert(rule.id.as_str()) {
             return Err((
                 file.to_owned(),

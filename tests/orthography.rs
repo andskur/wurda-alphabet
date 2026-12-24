@@ -176,7 +176,7 @@ fn hildiz_returns_runes_glyphs_trace_basis_and_profile_versions() {
     assert!(res.warnings.is_empty());
 
     assert_eq!(res.rule_pack_version, alpha.rule_pack_version());
-    assert_eq!(res.rule_pack_version, "2026.12.6");
+    assert_eq!(res.rule_pack_version, "2026.12.7");
     assert_eq!(res.pairing.id, "gem-pro.elder-futhark");
     assert_eq!(
         res.pairing.phonology,
@@ -579,7 +579,16 @@ fn elder_futhark_early_toml_validates_against_schema_and_rejects_broken_replaces
     const VALID_PHONOLOGY: &str = include_str!("../data/phonology/gem-pro.wiktionary.toml");
     const VALID_ORTHOGRAPHY: &str = include_str!("../data/orthography/elder-futhark.early.toml");
     const VALID_TRANSLIT: &str = include_str!("../data/translit/elder-futhark.standard.toml");
-    const VALID_PAIRINGS: &str = include_str!("../data/pairings.toml");
+    const VALID_PAIRINGS: &str = r#"
+format_version = 1
+[[pairing]]
+id = "gem-pro.elder-futhark"
+phonology = "gem-pro.wiktionary"
+orthography = "elder-futhark.early"
+transliteration = "elder-futhark.standard"
+basis = { kind = "convention", text_id = "basis.gem-pro.elder-futhark" }
+defaults = { separator = "none", direction = "ltr", max_alternatives = 4 }
+"#;
 
     validate_toml_against_schema(
         FileKind::Orthography,

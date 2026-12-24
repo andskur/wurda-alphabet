@@ -1,0 +1,239 @@
+# Old Norse phonology profile in normalised Wiktionary notation.
+# Accepts Modern Icelandic ö as ǫ, explicit nasal ą, and explicit palatal rhotic ʀ.
+
+format_version = 1
+id = "non.wiktionary"
+version = "1.0.0"
+language = "non"
+notation = "wiktionary"
+sources = ["wiktionary-non", "rundata"]
+
+[normalise]
+unicode = "nfc"
+lowercase = true
+strip_leading_asterisk = true
+
+[[normalise.substitutions]]
+from = "ö"
+to = "ǫ"
+sources = ["wiktionary-non"]
+note = "Modern Icelandic ö read as Old Norse ǫ"
+
+[[normalise.substitutions]]
+from = "x"
+to = "ks"
+sources = ["rundata"]
+note = "Old Norse x represents ks (saxa as saksa, oxsi as uksi in Rundata)"
+
+[[normalise.substitutions]]
+from = "-"
+to = "+"
+between_elements = true
+sources = ["wiktionary-non"]
+note = "Element boundary hyphen in compounds"
+
+# Longest-match-first segmentation table (all notations in NFC).
+
+[[segment]]
+notation = "a"
+sound = "a"
+features = { length = "short", nasal = "no" }
+
+[[segment]]
+notation = "á"
+sound = "a"
+features = { length = "long", nasal = "no" }
+
+[[segment]]
+notation = "ą"
+sound = "a"
+features = { length = "short", nasal = "yes" }
+
+[[segment]]
+notation = "ą́"
+sound = "a"
+features = { length = "long", nasal = "yes" }
+
+[[segment]]
+notation = "æ"
+sound = "ɛ"
+features = { length = "short", nasal = "no" }
+
+[[segment]]
+notation = "ǽ"
+sound = "ɛ"
+features = { length = "long", nasal = "no" }
+
+[[segment]]
+notation = "e"
+sound = "e"
+features = { length = "short", nasal = "no" }
+
+[[segment]]
+notation = "é"
+sound = "e"
+features = { length = "long", nasal = "no" }
+
+[[segment]]
+notation = "i"
+sound = "i"
+features = { length = "short", nasal = "no" }
+
+[[segment]]
+notation = "í"
+sound = "i"
+features = { length = "long", nasal = "no" }
+
+[[segment]]
+notation = "o"
+sound = "o"
+features = { length = "short", nasal = "no" }
+
+[[segment]]
+notation = "ó"
+sound = "o"
+features = { length = "long", nasal = "no" }
+
+[[segment]]
+notation = "u"
+sound = "u"
+features = { length = "short", nasal = "no" }
+
+[[segment]]
+notation = "ú"
+sound = "u"
+features = { length = "long", nasal = "no" }
+
+[[segment]]
+notation = "y"
+sound = "y"
+features = { length = "short", nasal = "no" }
+
+[[segment]]
+notation = "ý"
+sound = "y"
+features = { length = "long", nasal = "no" }
+
+[[segment]]
+notation = "ø"
+sound = "ø"
+features = { length = "short", nasal = "no" }
+
+[[segment]]
+notation = "ǿ"
+sound = "ø"
+features = { length = "long", nasal = "no" }
+
+[[segment]]
+notation = "œ"
+sound = "ø"
+features = { length = "long", nasal = "no" }
+
+[[segment]]
+notation = "ǫ"
+sound = "ɔ"
+features = { length = "short", nasal = "no" }
+
+[[segment]]
+notation = "ǫ́"
+sound = "ɔ"
+features = { length = "long", nasal = "no" }
+
+[[segment]]
+notation = "p"
+sound = "p"
+
+[[segment]]
+notation = "b"
+sound = "b"
+
+[[segment]]
+notation = "t"
+sound = "t"
+
+[[segment]]
+notation = "d"
+sound = "d"
+
+[[segment]]
+notation = "k"
+sound = "k"
+
+[[segment]]
+notation = "g"
+sound = "g"
+
+[[segment]]
+notation = "f"
+sound = "f"
+
+[[segment]]
+notation = "v"
+sound = "w"
+
+[[segment]]
+notation = "þ"
+sound = "θ"
+
+[[segment]]
+notation = "ð"
+sound = "θ"
+
+[[segment]]
+notation = "h"
+sound = "x"
+
+[[segment]]
+notation = "s"
+sound = "s"
+
+[[segment]]
+notation = "z"
+sound = "z"
+
+[[segment]]
+notation = "m"
+sound = "m"
+
+[[segment]]
+notation = "n"
+sound = "n"
+
+[[segment]]
+notation = "l"
+sound = "l"
+
+[[segment]]
+notation = "r"
+sound = "r"
+
+[[segment]]
+notation = "ʀ"
+sound = "ʀ"
+
+[[segment]]
+notation = "j"
+sound = "j"
+
+[[segment]]
+notation = " "
+sound = "#"
+
+[[segment]]
+notation = "+"
+sound = "+"
+
+# Phonology rules.
+
+[[rule]]
+id = "non.gemination"
+stage = "phonology"
+note = "Two identical consonants merge into one long consonant."
+match = [{ class = "consonant", length = "short" }, { same_as = 0 }]
+action = { merge = { length = "long" } }
+mode = "always"
+status = "to_confirm"
+check = "pending"
+sources = ["rundata", "wiktionary-non"]
+examples = ["steinn -> s t e i n:long", "sinn -> s i n:long"]
+since = "1.0.0"

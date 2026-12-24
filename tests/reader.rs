@@ -840,7 +840,19 @@ fn profile_without_always_geminate_rule_reads_adjacent_identical_consonants() {
             "translit/elder-futhark.standard.toml",
             include_str!("../data/translit/elder-futhark.standard.toml"),
         )],
-        pairings: ("pairings.toml", include_str!("../data/pairings.toml")),
+        pairings: (
+            "pairings.toml",
+            r#"
+format_version = 1
+[[pairing]]
+id = "gem-pro.elder-futhark"
+phonology = "gem-pro.wiktionary"
+orthography = "elder-futhark.early"
+transliteration = "elder-futhark.standard"
+basis = { kind = "convention", text_id = "basis.gem-pro.elder-futhark" }
+defaults = { separator = "none", direction = "ltr", max_alternatives = 4 }
+"#,
+        ),
     };
     let bytes = compile_rule_pack_from_inputs("2026.12.5", &inputs).unwrap();
     let custom = Alphabet::from_rule_pack(&bytes).unwrap();

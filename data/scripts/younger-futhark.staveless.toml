@@ -1,0 +1,196 @@
+# Younger Futhark, staveless (Hälsinge runes) script definition.
+# Unicode has no separate code points for staveless runes (L2/24-129).
+# Code points match BabelStone Runic Staveless v. 3.002 (OFL 1.1), which draws
+# m at U+16D8 (ᛘ) and R at U+16E6 (ᛦ), and the remaining 14 letters at short-twig code points.
+
+format_version = 1
+id = "younger-futhark.staveless"
+name = "Younger Futhark, staveless (Hälsinge runes)"
+font_note = "Staveless runes have no separate Unicode code points (L2/24-129). Install BabelStone Runic Staveless (OFL 1.1, which maps m to U+16D8 and R to U+16E6) or another compatible staveless font to display staveless shapes."
+
+[row_orders]
+standard = [
+  "yf-sl.fe",
+  "yf-sl.ur",
+  "yf-sl.thurs",
+  "yf-sl.ass",
+  "yf-sl.reid",
+  "yf-sl.kaun",
+  "yf-sl.hagall",
+  "yf-sl.naudr",
+  "yf-sl.iss",
+  "yf-sl.ar",
+  "yf-sl.sol",
+  "yf-sl.tyr",
+  "yf-sl.bjork",
+  "yf-sl.madr",
+  "yf-sl.logr",
+  "yf-sl.yr",
+]
+
+[[separator]]
+id = "single-dot"
+char = "᛫"
+name = "Runic single punctuation"
+
+[[separator]]
+id = "double-dot"
+char = "᛬"
+name = "Runic multiple punctuation"
+
+[[separator]]
+id = "cross"
+char = "᛭"
+name = "Runic cross punctuation"
+
+# Aett 1
+
+[[letter]]
+id = "yf-sl.fe"
+char = "ᚠ"
+translit = "f"
+sounds = ["f"]
+aett = 1
+names = [{ name = "fé", language = "non", source = "wikipedia-younger-futhark" }]
+sources = ["babelstone-staveless", "unicode-l2-24-129", "wikipedia-younger-futhark"]
+
+[[letter]]
+id = "yf-sl.ur"
+char = "ᚢ"
+translit = "u"
+sounds = ["u"]
+aett = 1
+names = [{ name = "úr", language = "non", source = "wikipedia-younger-futhark" }]
+sources = ["babelstone-staveless", "unicode-l2-24-129", "wikipedia-younger-futhark"]
+
+[[letter]]
+id = "yf-sl.thurs"
+char = "ᚦ"
+translit = "þ"
+sounds = ["θ"]
+aett = 1
+names = [{ name = "þurs", language = "non", source = "wikipedia-younger-futhark" }]
+sources = ["babelstone-staveless", "unicode-l2-24-129", "wikipedia-younger-futhark"]
+
+[[letter]]
+id = "yf-sl.ass"
+char = "ᚭ"
+translit = "o"
+accepted_translit = ["ą"]
+sounds = ["o"]
+aett = 1
+names = [{ name = "áss", language = "non", source = "wikipedia-younger-futhark" }]
+sources = ["babelstone-staveless", "unicode-l2-24-129", "wikipedia-younger-futhark"]
+
+[[letter]]
+id = "yf-sl.reid"
+char = "ᚱ"
+translit = "r"
+sounds = ["r"]
+aett = 1
+names = [{ name = "reið", language = "non", source = "wikipedia-younger-futhark" }]
+sources = ["babelstone-staveless", "unicode-l2-24-129", "wikipedia-younger-futhark"]
+
+[[letter]]
+id = "yf-sl.kaun"
+char = "ᚴ"
+translit = "k"
+sounds = ["k"]
+aett = 1
+names = [{ name = "kaun", language = "non", source = "wikipedia-younger-futhark" }]
+sources = ["babelstone-staveless", "unicode-l2-24-129", "wikipedia-younger-futhark"]
+
+# Aett 2
+
+[[letter]]
+id = "yf-sl.hagall"
+char = "ᚽ"
+translit = "h"
+sounds = ["x"]
+aett = 2
+names = [{ name = "hagall", language = "non", source = "wikipedia-younger-futhark" }]
+sources = ["babelstone-staveless", "unicode-l2-24-129", "wikipedia-younger-futhark"]
+
+[[letter]]
+id = "yf-sl.naudr"
+char = "ᚿ"
+translit = "n"
+sounds = ["n"]
+aett = 2
+names = [{ name = "nauðr", language = "non", source = "wikipedia-younger-futhark" }]
+sources = ["babelstone-staveless", "unicode-l2-24-129", "wikipedia-younger-futhark"]
+
+[[letter]]
+id = "yf-sl.iss"
+char = "ᛁ"
+translit = "i"
+sounds = ["i"]
+aett = 2
+names = [{ name = "íss", language = "non", source = "wikipedia-younger-futhark" }]
+sources = ["babelstone-staveless", "unicode-l2-24-129", "wikipedia-younger-futhark"]
+
+[[letter]]
+id = "yf-sl.ar"
+char = "ᛆ"
+translit = "a"
+sounds = ["a"]
+aett = 2
+names = [{ name = "ár", language = "non", source = "wikipedia-younger-futhark" }]
+sources = ["babelstone-staveless", "unicode-l2-24-129", "wikipedia-younger-futhark"]
+
+[[letter]]
+id = "yf-sl.sol"
+char = "ᛌ"
+translit = "s"
+sounds = ["s"]
+aett = 2
+names = [{ name = "sól", language = "non", source = "wikipedia-younger-futhark" }]
+sources = ["babelstone-staveless", "unicode-l2-24-129", "wikipedia-younger-futhark"]
+
+# Aett 3
+
+[[letter]]
+id = "yf-sl.tyr"
+char = "ᛐ"
+translit = "t"
+sounds = ["t"]
+aett = 3
+names = [{ name = "týr", language = "non", source = "wikipedia-younger-futhark" }]
+sources = ["babelstone-staveless", "unicode-l2-24-129", "wikipedia-younger-futhark"]
+
+[[letter]]
+id = "yf-sl.bjork"
+char = "ᛓ"
+translit = "b"
+sounds = ["b"]
+aett = 3
+names = [{ name = "bjǫrk", language = "non", source = "wikipedia-younger-futhark" }]
+sources = ["babelstone-staveless", "unicode-l2-24-129", "wikipedia-younger-futhark"]
+
+[[letter]]
+id = "yf-sl.madr"
+char = "ᛘ"
+translit = "m"
+sounds = ["m"]
+aett = 3
+names = [{ name = "maðr", language = "non", source = "wikipedia-younger-futhark" }]
+sources = ["babelstone-staveless", "unicode-l2-24-129", "wikipedia-younger-futhark"]
+
+[[letter]]
+id = "yf-sl.logr"
+char = "ᛚ"
+translit = "l"
+sounds = ["l"]
+aett = 3
+names = [{ name = "lǫgr", language = "non", source = "wikipedia-younger-futhark" }]
+sources = ["babelstone-staveless", "unicode-l2-24-129", "wikipedia-younger-futhark"]
+
+[[letter]]
+id = "yf-sl.yr"
+char = "ᛦ"
+translit = "R"
+accepted_translit = ["ʀ"]
+sounds = ["ʀ"]
+aett = 3
+names = [{ name = "ýr", language = "non", source = "wikipedia-younger-futhark" }]
+sources = ["babelstone-staveless", "unicode-l2-24-129", "wikipedia-younger-futhark"]
