@@ -633,6 +633,9 @@ pub struct RuleDef {
     /// Optional `default` rule identifier replaced when this `variant` rule is enabled.
     #[serde(default)]
     pub replaces: Option<String>,
+    /// Optional sound identifiers; when present anywhere in a word, this rule is skipped for that word.
+    #[serde(default)]
+    pub skip_if_word_has: Vec<String>,
     /// Epistemic status (`attested`, `convention`, or `to_confirm`).
     pub status: RuleStatus,
     /// Optional qualifier on `status` (for example `"from about 400"`).

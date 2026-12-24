@@ -131,8 +131,14 @@ fn core_words_render_across_all_three_variants_with_expected_warnings_and_altern
         ("austr", "ᛅᚢᛋᛏᚱ", "ᛆᚢᛌᛐᚱ", "ᛆᚢᛌᛐᚱ", "austr", true),
         ("ey", "ᛅᚢ", "ᛆᚢ", "ᛆᚢ", "au", false),
         ("ą", "ᚬ", "ᚭ", "ᚭ", "o", false),
-        ("ǫnd", "ᚢᚾᛏ", "ᚢᚿᛐ", "ᚢᚿᛐ", "unt", false),
-        ("önd", "ᚢᚾᛏ", "ᚢᚿᛐ", "ᚢᚿᛐ", "unt", false),
+        ("ǫnd", "ᛅᚾᛏ", "ᛆᚿᛐ", "ᛆᚿᛐ", "ant", false),
+        ("önd", "ᛅᚾᛏ", "ᛆᚿᛐ", "ᛆᚿᛐ", "ant", false),
+        ("fǫður", "ᚠᛅᚦᚢᚱ", "ᚠᛆᚦᚢᚱ", "ᚠᛆᚦᚢᚱ", "faþur", true),
+        ("hǫggva", "ᚼᛅᚴᚢᛅ", "ᚽᛆᚴᚢᛆ", "ᚽᛆᚴᚢᛆ", "hakua", false),
+        ("ok", "ᛅᚢᚴ", "ᛆᚢᚴ", "ᛆᚢᚴ", "auk", false),
+        ("þriʀ", "ᚦᚱᛁᛦ", "ᚦᚱᛁᛧ", "ᚦᚱᛁᛦ", "þriR", false),
+        ("armr", "ᛅᚱᛘᚱ", "ᛆᚱᛙᚱ", "ᛆᚱᛘᚱ", "armr", true),
+        ("bróðir", "ᛒᚱᚢᚦᛁᚱ", "ᛓᚱᚢᚦᛁᚱ", "ᛓᚱᚢᚦᛁᚱ", "bruþir", true),
         ("x", "ᚴᛋ", "ᚴᛌ", "ᚴᛌ", "ks", false),
         ("z", "ᛏᛋ", "ᛐᛌ", "ᛐᛌ", "ts", false),
     ];
@@ -224,7 +230,9 @@ fn core_words_render_across_all_three_variants_with_expected_warnings_and_altern
             trace: false,
         })
         .unwrap();
-    assert!(ond.alternatives.iter().any(|a| a.transliteration == "ut"));
+    assert!(ond.alternatives.iter().any(|a| a.transliteration == "at"));
+    assert!(ond.alternatives.iter().any(|a| a.transliteration == "ont"));
+    assert!(ond.alternatives.iter().any(|a| a.transliteration == "unt"));
 
     let runar = alpha
         .write(&WriteRequest {
@@ -357,12 +365,10 @@ fn all_normalised_old_norse_vowels_and_consonants_segment_and_write() {
 fn non_initial_r_fires_after_rewritten_neighbours_across_variants() {
     let alpha = Alphabet::builtin();
     let cases = [
-        ("bjǫrn", "biurn", "biuRn"),
         ("agmundr", "akmuntr", "akmuntR"),
-        ("auðbjǫrn", "auþbiurn", "auþbiuRn"),
         ("alfgeir", "alfkair", "alfkaiR"),
-        ("arnbjǫrn", "arnbiurn", "aRnbiuRn"),
-        ("auðgerðr", "auþkirþr", "auþkiRþR"),
+        ("auðgerðr", "auþkirþr", "auþkirþR"),
+        ("fǫður", "faþur", "faþuR"),
     ];
 
     for pairing in [
@@ -405,7 +411,8 @@ fn non_initial_r_fires_after_rewritten_neighbours_across_variants() {
         }
     }
 
-    // Long vowel followed by short vowel does not collapse as a consonant geminate.
+    // Long vowel followed by short vowel does not collapse as a consonant geminate,
+    // and non-final r stays reið (no R alternative, no yf.r warning).
     let vraa = alpha
         .write(&WriteRequest {
             text: "vráa",
@@ -420,8 +427,118 @@ fn non_initial_r_fires_after_rewritten_neighbours_across_variants() {
     assert!(
         vraa.alternatives
             .iter()
-            .any(|a| a.transliteration == "uRaa")
+            .all(|a| a.transliteration != "uRaa")
     );
+    assert!(
+        vraa.warnings
+            .iter()
+            .all(|w| w.kind != WarningKind::RuleNote)
+    );
+
+    // Word-final r gets R alternative only on the final r, never medial or post-consonantal.
+    for (input, exp_main, exp_yr_alt, forbidden_alt) in [
+        ("armr", "armr", "armR", "aRmR"),
+        ("bróðir", "bruþir", "bruþiR", "bRuþiR"),
+        ("Haraldr", "haraltr", "haraltR", "haRaltR"),
+    ] {
+        let res = alpha
+            .write(&WriteRequest {
+                text: input,
+                pairing: "non.younger-futhark.long-branch",
+                separator: Some(Separator::None),
+                direction: None,
+                max_alternatives: 16,
+                trace: false,
+            })
+            .unwrap();
+        assert_eq!(res.transliteration, exp_main, "{input}");
+        assert!(
+            res.alternatives
+                .iter()
+                .any(|a| a.transliteration == exp_yr_alt),
+            "{input}: expected {exp_yr_alt} in {:?}",
+            res.alternatives
+        );
+        assert!(
+            res.alternatives
+                .iter()
+                .all(|a| a.transliteration != forbidden_alt),
+            "{input}: forbidden {forbidden_alt} appeared"
+        );
+    }
+
+    // Explicit ʀ suppresses yf.r warning and R alternative only for that word.
+    let mixed = alpha
+        .write(&WriteRequest {
+            text: "rúnaʀ rúnar",
+            pairing: "non.younger-futhark.long-branch",
+            separator: Some(Separator::Space),
+            direction: None,
+            max_alternatives: 16,
+            trace: true,
+        })
+        .unwrap();
+    assert_eq!(mixed.transliteration, "runaR runar");
+    assert!(
+        mixed
+            .warnings
+            .iter()
+            .any(|w| w.subject.as_deref() == Some("yf.r"))
+    );
+    assert_eq!(
+        mixed.trace.iter().filter(|t| t.rule == "yf.r").count(),
+        1,
+        "only the second word (without ʀ) should fire yf.r"
+    );
+
+    // Phrase whole-word ok -> auk with uk and ok alternatives.
+    let phrase = alpha
+        .write(&WriteRequest {
+            text: "fǫður ok bróður",
+            pairing: "non.younger-futhark.long-branch",
+            separator: Some(Separator::Space),
+            direction: None,
+            max_alternatives: 16,
+            trace: false,
+        })
+        .unwrap();
+    assert_eq!(phrase.transliteration, "faþur auk bruþur");
+    assert!(
+        phrase
+            .alternatives
+            .iter()
+            .any(|a| a.transliteration == "faþur uk bruþur")
+    );
+    assert!(
+        phrase
+            .alternatives
+            .iter()
+            .any(|a| a.transliteration == "faþur ok bruþur")
+    );
+
+    // Reader round-trips ok, fǫður, and ǫnd from their new default rune spellings.
+    let lex = MockOldNorseLexicon::from_words(&["ok", "fǫður", "ǫnd"]);
+    for (runes, expected) in [("ᛅᚢᚴ", "ok"), ("ᚠᛅᚦᚢᚱ", "fǫður"), ("ᛅᚾᛏ", "ǫnd")]
+    {
+        let reading = alpha
+            .read(
+                &ReadRequest {
+                    runes,
+                    pairing: Some("non.younger-futhark.long-branch"),
+                    max_candidates: 20,
+                },
+                Some(&lex),
+            )
+            .unwrap();
+        assert!(
+            reading.words[0]
+                .candidates
+                .iter()
+                .any(|c| c.text == expected),
+            "read({runes}) missing {expected}: {:?}",
+            reading.words[0].candidates
+        );
+    }
 }
 
 #[test]

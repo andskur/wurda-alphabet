@@ -45,7 +45,48 @@ status = "attested"
 check = "pending"
 sources = ["rundata"]
 
-# 2. Cluster rules (z, diphthongs, nasals before stops)
+# 2. Cluster rules (whole words, z, final r, diphthongs, nasals before stops)
+
+[[rule]]
+id = "yf.ok-uk"
+stage = "cluster"
+note = "Whole word ok written uk instead of the more frequent auk."
+left = ["#"]
+match = [{ sound = "o" }, { sound = "k" }]
+right = ["#"]
+action = { replace = { letters = ["yf-sl.ur", "yf-sl.kaun"] } }
+mode = "variant"
+replaces = "yf.ok-auk"
+status = "attested"
+check = "pending"
+sources = ["rundata"]
+
+[[rule]]
+id = "yf.ok-ok"
+stage = "cluster"
+note = "Whole word ok written ok (ass + kaun) instead of the more frequent auk."
+left = ["#"]
+match = [{ sound = "o" }, { sound = "k" }]
+right = ["#"]
+action = { replace = { letters = ["yf-sl.ass", "yf-sl.kaun"] } }
+mode = "variant"
+replaces = "yf.ok-auk"
+status = "attested"
+check = "pending"
+sources = ["rundata"]
+
+[[rule]]
+id = "yf.ok-auk"
+stage = "cluster"
+note = "Whole word ok is written auk."
+left = ["#"]
+match = [{ sound = "o" }, { sound = "k" }]
+right = ["#"]
+action = { replace = { letters = ["yf-sl.ar", "yf-sl.ur", "yf-sl.kaun"] } }
+mode = "default"
+status = "attested"
+check = "pending"
+sources = ["rundata"]
 
 [[rule]]
 id = "yf.z"
@@ -61,9 +102,11 @@ sources = ["rundata"]
 [[rule]]
 id = "yf.r-yr"
 stage = "cluster"
-note = "Non-initial r written with the yr rune (R) for palatal ʀ."
+note = "Word-final r written with the yr rune (R) for palatal ʀ."
 left = [{ class = ["vowel", "consonant"] }]
 match = [{ sound = "r" }]
+right = ["#"]
+skip_if_word_has = ["ʀ"]
 action = { replace = { letters = ["yf-sl.yr"] } }
 mode = "variant"
 replaces = "yf.r"
@@ -74,10 +117,12 @@ sources = ["rundata"]
 [[rule]]
 id = "yf.r"
 stage = "cluster"
-note = "Non-initial normalised r is written with the r rune (reið); type ʀ for the yr rune (R)."
-warning = "Normalised Old Norse r covers both the r rune and the palatal R (yr) rune. This uses r; type ʀ where the word had R."
+note = "Word-final normalised r is written with the r rune (reið); type ʀ for the yr rune (R)."
+warning = "Normalised Old Norse final r covers both the r rune and the palatal R (yr) rune. This uses r; type ʀ where the word had R."
 left = [{ class = ["vowel", "consonant"] }]
 match = [{ sound = "r" }]
+right = ["#"]
+skip_if_word_has = ["ʀ"]
 action = { replace = { letters = ["yf-sl.reid"] } }
 mode = "default"
 status = "attested"
@@ -228,10 +273,45 @@ check = "pending"
 sources = ["rundata"]
 
 [[rule]]
+id = "yf.o-ogonek-o"
+stage = "letter"
+note = "ǫ written with the fourth rune (áss) instead of ár."
+match = [{ sound = "ɔ" }]
+action = { replace = { letters = ["yf-sl.ass"] } }
+mode = "variant"
+replaces = "yf.o-ogonek-a"
+status = "attested"
+check = "pending"
+sources = ["rundata"]
+
+[[rule]]
+id = "yf.o-ogonek-u"
+stage = "letter"
+note = "ǫ written with the u rune (úr) instead of ár."
+match = [{ sound = "ɔ" }]
+action = { replace = { letters = ["yf-sl.ur"] } }
+mode = "variant"
+replaces = "yf.o-ogonek-a"
+status = "attested"
+check = "pending"
+sources = ["rundata"]
+
+[[rule]]
+id = "yf.o-ogonek-a"
+stage = "letter"
+note = "ǫ is written with the a rune (ár)."
+match = [{ sound = "ɔ" }]
+action = { replace = { letters = ["yf-sl.ar"] } }
+mode = "default"
+status = "attested"
+check = "pending"
+sources = ["rundata"]
+
+[[rule]]
 id = "yf.round-u"
 stage = "letter"
-note = "y, ø, œ, ǫ, and v are written with the u rune (úr)."
-match = [{ sound = ["y", "ø", "ɔ", "w"] }]
+note = "y, ø, œ, and v are written with the u rune (úr)."
+match = [{ sound = ["y", "ø", "w"] }]
 action = { replace = { letters = ["yf-sl.ur"] } }
 mode = "always"
 status = "attested"

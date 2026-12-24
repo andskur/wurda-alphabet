@@ -729,6 +729,8 @@ struct TomlRuleDef {
     mode: RuleMode,
     #[serde(default)]
     replaces: Option<String>,
+    #[serde(default)]
+    skip_if_word_has: Vec<String>,
     status: RuleStatus,
     status_note: Option<String>,
     check: RuleCheck,
@@ -765,6 +767,7 @@ impl TomlRuleDef {
             action: self.action,
             mode: self.mode,
             replaces: self.replaces,
+            skip_if_word_has: self.skip_if_word_has,
             status: self.status,
             status_note: self.status_note,
             check: self.check,
