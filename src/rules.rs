@@ -801,6 +801,7 @@ mod tests {
             id: id.to_owned(),
             stage,
             note: format!("Note for {id}"),
+            warning: None,
             r#match,
             left: Vec::new(),
             right: Vec::new(),

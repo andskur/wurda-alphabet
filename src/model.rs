@@ -321,6 +321,9 @@ pub struct ScriptFile {
     pub id: String,
     /// Display name of the script.
     pub name: String,
+    /// Optional font requirement note (for variants that share Unicode code points).
+    #[serde(default)]
+    pub font_note: Option<String>,
     /// Named letter sequences representing historical row orders.
     #[serde(default)]
     pub row_orders: BTreeMap<String, Vec<String>>,
@@ -614,6 +617,9 @@ pub struct RuleDef {
     pub stage: RuleStage,
     /// Plain-English description logged in traces.
     pub note: String,
+    /// Optional non-fatal warning emitted when this rule fires in the main rendering.
+    #[serde(default)]
+    pub warning: Option<String>,
     /// Target segment sequence (1 to 4 patterns).
     pub r#match: Vec<SegmentPattern>,
     /// Optional left context patterns (0 to 4).
@@ -851,6 +857,8 @@ pub struct ScriptInfo {
     pub id: String,
     /// Display name of the script.
     pub name: String,
+    /// Optional font requirement note (for variants that share Unicode code points).
+    pub font_note: Option<String>,
     /// Letters defined for the script.
     pub letters: Vec<LetterDef>,
     /// Historical row orders keyed by order name.

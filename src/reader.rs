@@ -207,7 +207,7 @@ pub(crate) fn read(
         let script = resolve_default_script(alphabet, req.runes)?;
         let transliterator = alphabet.transliterator(&script.id)?;
         let (full_tr, parsed_words) = parse_runic_words(req.runes, script, transliterator)?;
-        let warnings = collect_read_warnings(&parsed_words, None);
+        let warnings = collect_read_warnings(&parsed_words, Some(script), None);
         return Ok(Reading {
             transliteration: full_tr,
             words: Vec::new(),
@@ -249,7 +249,7 @@ pub(crate) fn read(
     let transliterator = alphabet.transliterator(&script.id)?;
 
     let (full_tr, parsed_words) = parse_runic_words(req.runes, script, transliterator)?;
-    let warnings = collect_read_warnings(&parsed_words, Some(ortho));
+    let warnings = collect_read_warnings(&parsed_words, Some(script), Some(ortho));
     let major = ortho.version.split('.').next().unwrap_or("1");
     let inverter = Inverter::new(alphabet, script, alphabet.sounds(), phon, ortho)?;
 
@@ -320,7 +320,7 @@ fn resolve_default_script<'a>(
         .filter_map(|s| alphabet.transliterator(&s.id).ok().map(|tr| (s, tr)))
         .collect();
     for (script, tr) in &translits {
-        if runes.chars().all(|ch| tr.char_target(ch).is_some()) {
+        if script.font_note.is_none() && runes.chars().all(|ch| tr.char_target(ch).is_some()) {
             return Ok(script);
         }
     }
@@ -442,11 +442,23 @@ fn parse_runic_words<'a>(
 
 fn collect_read_warnings(
     words: &[ParsedWord<'_>],
+    script: Option<&ScriptFile>,
     ortho: Option<&OrthographyProfile>,
 ) -> Vec<Warning> {
     let mut warnings = Vec::new();
     let mut warned_unattested = BTreeSet::new();
     let mut warned_disputed = BTreeSet::new();
+
+    if let Some(s) = script
+        && let Some(font_note) = &s.font_note
+    {
+        warnings.push(Warning {
+            kind: WarningKind::FontRequired,
+            message: font_note.clone(),
+            subject: Some(s.id.clone()),
+            span: None,
+        });
+    }
 
     for word in words {
         for (def, span) in &word.letters {
@@ -797,9 +809,9 @@ impl<'a> Inverter<'a> {
                 let mut prior = 0usize;
                 let mut saw_gem = false;
                 for step in phon_trace.iter().chain(ortho_trace.iter()) {
-                    if step.rule == "eld.letters"
+                    if step.rule.ends_with(".letters")
                         || step.rule == "eld.diphthong"
-                        || step.rule == "eld.separator"
+                        || step.rule.ends_with(".separator")
                         || step.rule.starts_with("eld.labiovelar.")
                     {
                         continue;
@@ -807,7 +819,7 @@ impl<'a> Inverter<'a> {
                     if !assumps.contains(&step.rule) {
                         assumps.push(step.rule.clone());
                     }
-                    if step.rule == "eld.geminate" || step.rule == "gem.gemination" {
+                    if step.rule.ends_with(".geminate") || step.rule.ends_with(".gemination") {
                         if !saw_gem {
                             prior += 1;
                             saw_gem = true;
@@ -3365,6 +3377,7 @@ mod tests {
             id: "gem.variant-a-to-o".to_owned(),
             stage: RuleStage::Phonology,
             note: "Inactive variant test rule turning a into o.".to_owned(),
+            warning: None,
             left: Vec::new(),
             r#match: vec![SegmentPattern::Spec(Box::new(SegmentPatternSpec {
                 sound: vec!["a".to_owned()],
@@ -3452,6 +3465,7 @@ mod tests {
             id: "test.bad-sound".to_owned(),
             stage: RuleStage::Cluster,
             note: "bad sound".to_owned(),
+            warning: None,
             left: Vec::new(),
             r#match: Vec::new(),
             right: Vec::new(),
@@ -3482,6 +3496,7 @@ mod tests {
             id: "test.bad-letter".to_owned(),
             stage: RuleStage::Letter,
             note: "bad letter".to_owned(),
+            warning: None,
             left: Vec::new(),
             r#match: Vec::new(),
             right: Vec::new(),

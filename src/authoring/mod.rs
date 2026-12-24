@@ -717,6 +717,8 @@ struct TomlRuleDef {
     id: String,
     stage: RuleStage,
     note: String,
+    #[serde(default)]
+    warning: Option<String>,
     r#match: Vec<TomlSegmentPattern>,
     #[serde(default)]
     left: Vec<TomlSegmentPattern>,
@@ -743,6 +745,7 @@ impl TomlRuleDef {
             id: self.id,
             stage: self.stage,
             note: self.note,
+            warning: self.warning,
             r#match: self
                 .r#match
                 .into_iter()

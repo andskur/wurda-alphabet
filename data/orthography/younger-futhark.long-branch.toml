@@ -1,0 +1,356 @@
+# Long-branch Younger Futhark orthography profile for normalised Old Norse (Viking Age).
+# Empirical rule choices checked against Rundata 3.1 (srd2014.zip, 3,667 Viking Age records).
+# Rules stay check = "pending" awaiting expert handbook review.
+
+format_version = 1
+id = "younger-futhark.long-branch"
+version = "1.0.0"
+script = "younger-futhark.long-branch"
+period = { from = 750, to = 1100, proposed = true }
+sources = ["rundata", "unicode-runic", "unicode-l2-24-129"]
+
+[direction]
+id = "yf.direction"
+default = "ltr"
+supported = ["ltr", "rtl", "boustrophedon"]
+mode = "default"
+status = "attested"
+status_note = "left to right by default; right to left and boustrophedon also occur"
+check = "pending"
+note = "Left to right by default; right to left and boustrophedon on request."
+sources = ["rundata"]
+
+# 1. Feature rules (vowel length and geminate consonants)
+
+[[rule]]
+id = "yf.length"
+stage = "feature"
+note = "Long vowels are written like short ones."
+match = [{ class = "vowel", length = ["long", "overlong"] }]
+action = { set = { length = "short" } }
+mode = "always"
+status = "attested"
+check = "pending"
+sources = ["rundata"]
+examples = ["steinn -> stain", "rúnar -> runaR"]
+
+[[rule]]
+id = "yf.geminate"
+stage = "feature"
+note = "A double consonant is written once."
+match = [{ class = "consonant", length = "long" }]
+action = { set = { length = "short" } }
+mode = "always"
+status = "attested"
+check = "pending"
+sources = ["rundata"]
+examples = ["steinn -> stain", "sinn -> sin"]
+
+# 2. Cluster rules (z, diphthongs, nasals before stops)
+
+[[rule]]
+id = "yf.z"
+stage = "cluster"
+note = "Old Norse z is written ts."
+match = [{ sound = "z" }]
+action = { replace = { sounds = ["t", "s"] } }
+mode = "always"
+status = "attested"
+status_note = "Rundata ǫzurr appears as atsor (3), atsur (1), atsir (1), and also as asur (7), osur (3)"
+check = "pending"
+sources = ["rundata"]
+examples = ["ǫzurr -> atsur"]
+
+[[rule]]
+id = "yf.ei-i"
+stage = "cluster"
+note = "Diphthong ei written as a single i rune (monophthongised or abbreviated spelling)."
+match = [{ sound = "e" }, { sound = "i" }]
+action = { replace = { letters = ["yf-lb.iss"] } }
+mode = "variant"
+replaces = "yf.ei"
+status = "attested"
+status_note = "Rundata Viking Age tokens: stein appears as stain 529 times and stin 476 times"
+check = "pending"
+sources = ["rundata"]
+examples = ["steinn -> stin"]
+
+[[rule]]
+id = "yf.ei"
+stage = "cluster"
+note = "Diphthong ei is written ai."
+match = [{ sound = "e" }, { sound = "i" }]
+action = { replace = { letters = ["yf-lb.ar", "yf-lb.iss"] } }
+mode = "default"
+status = "attested"
+status_note = "Rundata Viking Age tokens: stein appears as stain 529 times and stin 476 times"
+check = "pending"
+sources = ["rundata"]
+examples = ["steinn -> stain", "reisti -> raisti"]
+
+[[rule]]
+id = "yf.ey-u"
+stage = "cluster"
+note = "Diphthong ey written as a single u rune."
+match = [{ sound = "e" }, { sound = "y" }]
+action = { replace = { letters = ["yf-lb.ur"] } }
+mode = "variant"
+replaces = "yf.ey"
+status = "attested"
+status_note = "Rundata aligned Viking Age ey tokens: au 15 times, u 11 times (for example freystein as frustin)"
+check = "pending"
+sources = ["rundata"]
+examples = ["Freysteinn -> frustin"]
+
+[[rule]]
+id = "yf.ey"
+stage = "cluster"
+note = "Diphthong ey is written au."
+match = [{ sound = "e" }, { sound = "y" }]
+action = { replace = { letters = ["yf-lb.ar", "yf-lb.ur"] } }
+mode = "default"
+status = "attested"
+status_note = "Rundata aligned Viking Age ey tokens: au 15 times, u 11 times (for example eysteinn as austain)"
+check = "pending"
+sources = ["rundata"]
+examples = ["Eysteinn -> austain"]
+
+[[rule]]
+id = "yf.nasal-velar-stop-written"
+stage = "cluster"
+note = "n before k or g written explicitly."
+match = [{ sound = "n" }]
+right = [{ sound = ["k", "g"] }]
+action = { replace = { from_letter_table = true } }
+mode = "variant"
+replaces = "yf.nasal-velar-stop"
+status = "attested"
+status_note = "Rundata aligned Viking Age ng tokens: omitted 99 times (71.7%), written 39 times (28.3%)"
+check = "pending"
+sources = ["rundata"]
+examples = ["Ingvarr -> inkuar", "Ingjaldr -> inkialtr"]
+
+[[rule]]
+id = "yf.nasal-velar-stop"
+stage = "cluster"
+note = "n before k or g is omitted."
+match = [{ sound = "n" }]
+right = [{ sound = ["k", "g"] }]
+action = "delete"
+mode = "default"
+status = "attested"
+status_note = "Rundata aligned Viking Age ng tokens: omitted 99 times (71.7%), written 39 times (28.3%)"
+check = "pending"
+sources = ["rundata"]
+examples = ["konungʀ -> kunukR (DR 42)", "drengr -> trikR", "Ingvarr -> ikuar"]
+
+[[rule]]
+id = "yf.nasal-nonvelar-stop-omitted"
+stage = "cluster"
+note = "m or n before p, b, t, or d omitted."
+match = [{ sound = ["m", "n"] }]
+right = [{ sound = ["p", "b", "t", "d"] }]
+action = "delete"
+mode = "variant"
+replaces = "yf.nasal-nonvelar-stop"
+status = "attested"
+status_note = "Rundata aligned Viking Age tokens: nd omitted 98 (30.6%), written 222 (69.4%); mb omitted 2 (33.3%), written 4 (66.7%)"
+check = "pending"
+sources = ["rundata"]
+examples = ["ǫnd -> at/ot", "bónda -> buta"]
+
+[[rule]]
+id = "yf.nasal-nonvelar-stop"
+stage = "cluster"
+note = "m or n before p, b, t, or d is written."
+match = [{ sound = ["m", "n"] }]
+right = [{ sound = ["p", "b", "t", "d"] }]
+action = { replace = { from_letter_table = true } }
+mode = "default"
+status = "attested"
+status_note = "Rundata aligned Viking Age tokens: nd written 222 (69.4%), omitted 98 (30.6%); mb written 4 (66.7%), omitted 2 (33.3%)"
+check = "pending"
+sources = ["rundata"]
+examples = ["ǫnd -> ant", "bónda -> bonta", "Guðmundr -> kuþmuntr"]
+
+# 3. Letter rules
+
+[[rule]]
+id = "yf.nasal-a"
+stage = "letter"
+note = "Nasal vowel ą is written with the fourth rune (áss)."
+match = [{ sound = "a", nasal = "yes" }]
+action = { replace = { letters = ["yf-lb.ass"] } }
+mode = "always"
+status = "attested"
+check = "pending"
+sources = ["rundata", "wikipedia-younger-futhark"]
+examples = ["ą -> o rune"]
+
+[[rule]]
+id = "yf.o-ass"
+stage = "letter"
+note = "Oral o written with the fourth rune (áss) instead of úr."
+match = [{ sound = "o" }]
+action = { replace = { letters = ["yf-lb.ass"] } }
+mode = "variant"
+replaces = "yf.o-u"
+status = "attested"
+status_note = "Rundata aligned Viking Age oral o/ó tokens (excluding ok/auk and ǫ): u 829, o 197"
+check = "pending"
+sources = ["rundata"]
+examples = ["móður -> moþur", "bróður -> broþur"]
+
+[[rule]]
+id = "yf.o-u"
+stage = "letter"
+note = "Oral o is written with the u rune (úr)."
+match = [{ sound = "o" }]
+action = { replace = { letters = ["yf-lb.ur"] } }
+mode = "default"
+status = "attested"
+status_note = "Rundata aligned Viking Age oral o/ó tokens (excluding ok/auk and ǫ): u 829, o 197"
+check = "pending"
+sources = ["rundata"]
+examples = ["son -> sun", "bróður -> bruþur", "konungʀ -> kunukR (DR 42)"]
+
+[[rule]]
+id = "yf.ae-a"
+stage = "letter"
+note = "æ is written with the a rune (ár)."
+match = [{ sound = "ɛ" }]
+action = { replace = { letters = ["yf-lb.ar"] } }
+mode = "always"
+status = "attested"
+check = "pending"
+sources = ["rundata"]
+examples = ["mælti -> malti"]
+
+[[rule]]
+id = "yf.round-u"
+stage = "letter"
+note = "y, ø, œ, ǫ, and v are written with the u rune (úr)."
+match = [{ sound = ["y", "ø", "ɔ", "w"] }]
+action = { replace = { letters = ["yf-lb.ur"] } }
+mode = "always"
+status = "attested"
+status_note = "Rundata aligned initial v is u 176/176 and non-initial v is u 242/243; ǫ varies with a/o in inscriptions"
+check = "pending"
+sources = ["rundata"]
+examples = ["Lýðbjǫrn -> lyþbiurn", "varð -> uarþ"]
+
+[[rule]]
+id = "yf.e-j-i"
+stage = "letter"
+note = "e and j are written with the i rune (íss)."
+match = [{ sound = ["e", "j"] }]
+action = { replace = { letters = ["yf-lb.iss"] } }
+mode = "always"
+status = "attested"
+check = "pending"
+sources = ["rundata"]
+examples = ["þegn -> þikn (Sö 151)", "jarl -> iarl"]
+
+[[rule]]
+id = "yf.p-b"
+stage = "letter"
+note = "p is written with the b rune (bjǫrk)."
+match = [{ sound = "p" }]
+action = { replace = { letters = ["yf-lb.bjork"] } }
+mode = "always"
+status = "attested"
+check = "pending"
+sources = ["rundata"]
+examples = ["skip -> skib (U 778)"]
+
+[[rule]]
+id = "yf.d-t"
+stage = "letter"
+note = "d is written with the t rune (týr)."
+match = [{ sound = "d" }]
+action = { replace = { letters = ["yf-lb.tyr"] } }
+mode = "always"
+status = "attested"
+check = "pending"
+sources = ["rundata"]
+examples = ["Haraldr -> haraltr (DR 42)"]
+
+[[rule]]
+id = "yf.g-k"
+stage = "letter"
+note = "g is written with the k rune (kaun)."
+match = [{ sound = "g" }]
+action = { replace = { letters = ["yf-lb.kaun"] } }
+mode = "always"
+status = "attested"
+check = "pending"
+sources = ["rundata"]
+examples = ["konungʀ -> kunukR (DR 42)", "þegn -> þikn (Sö 151)"]
+
+[[rule]]
+id = "yf.r-yr"
+stage = "letter"
+note = "Non-initial r written with the yr rune (R) for palatal ʀ."
+left = [{ class = ["vowel", "consonant"] }]
+match = [{ sound = "r" }]
+action = { replace = { letters = ["yf-lb.yr"] } }
+mode = "variant"
+replaces = "yf.r"
+status = "attested"
+status_note = "In Rundata Viking Age RUNTEXT, runaR occurs 68 times and runar 24 times; austr occurs 23 times and austR once"
+check = "pending"
+sources = ["rundata"]
+examples = ["rúnar -> runaR (final r is palatal ʀ)"]
+
+[[rule]]
+id = "yf.r"
+stage = "letter"
+note = "Non-initial normalised r is written with the r rune (reið); type ʀ for the yr rune (R)."
+warning = "Normalised Old Norse r covers both the r rune and the palatal R (yr) rune. This uses r; type ʀ where the word had R."
+left = [{ class = ["vowel", "consonant"] }]
+match = [{ sound = "r" }]
+action = { replace = { letters = ["yf-lb.reid"] } }
+mode = "default"
+status = "attested"
+status_note = "In Rundata Viking Age RUNTEXT, runaR occurs 68 times and runar 24 times; austr occurs 23 times and austR once"
+check = "pending"
+sources = ["rundata"]
+examples = ["Haraldr -> haraltr (DR 42)", "austr -> austr (U 778)"]
+
+[[rule]]
+id = "yf.yr"
+stage = "letter"
+note = "Typed ʀ is written with the yr rune (R)."
+match = [{ sound = "ʀ" }]
+action = { replace = { letters = ["yf-lb.yr"] } }
+mode = "always"
+status = "attested"
+check = "pending"
+sources = ["rundata"]
+examples = ["konungʀ -> kunukR (DR 42)"]
+
+[[rule]]
+id = "yf.letters"
+stage = "letter"
+note = "Every remaining sound maps to its rune by the script letter table."
+match = [{ class = ["vowel", "consonant"] }]
+action = { replace = { from_letter_table = true } }
+mode = "always"
+status = "attested"
+check = "pending"
+sources = ["wikipedia-younger-futhark"]
+examples = ["faðir -> faþir"]
+
+# 4. Separator rules
+
+[[rule]]
+id = "yf.separator"
+stage = "separator"
+note = "Words run together by default; dividers or space are applied on request."
+match = ["#"]
+action = { replace = { separator = "none" } }
+mode = "default"
+status = "attested"
+check = "pending"
+sources = ["rundata"]
+examples = ["skip austr -> skibaustr"]

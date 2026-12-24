@@ -291,3 +291,50 @@ manner = "approximant"
 voice = "yes"
 length = "short"
 sources = ["ipa-handbook-1999"]
+
+[[sound]]
+id = "y"
+ipa = "y"
+class = "vowel"
+height = "high"
+backness = "front"
+round = "yes"
+length = "short"
+nasal = "no"
+note = "Old Norse close front rounded vowel (ý is y with length long)"
+sources = ["ipa-handbook-1999"]
+
+[[sound]]
+id = "ø"
+ipa = "ø"
+class = "vowel"
+height = "mid"
+backness = "front"
+round = "yes"
+length = "short"
+nasal = "no"
+note = "Old Norse mid front rounded vowel (œ and ǿ are ø with length long)"
+sources = ["ipa-handbook-1999"]
+
+[[sound]]
+id = "ɔ"
+ipa = "ɔ"
+class = "vowel"
+height = "mid"
+backness = "back"
+round = "yes"
+length = "short"
+nasal = "no"
+note = "Old Norse open-mid back rounded vowel ǫ (ǫ́ is ɔ with length long; Modern Icelandic ö maps here)"
+sources = ["ipa-handbook-1999"]
+
+[[sound]]
+id = "ʀ"
+ipa = "r"
+class = "consonant"
+place = "palatal"
+manner = "rhotic"
+voice = "yes"
+length = "short"
+note = "Viking Age palatal rhotic reflex of Proto-Germanic *z, written with the yr rune (ᛦ/ᛧ)"
+sources = ["rundata", "wikipedia-younger-futhark"]

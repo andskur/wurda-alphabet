@@ -94,3 +94,35 @@ year = 2013
 publisher = "Brill"
 reference = "Guus Kroonen, Etymological Dictionary of Proto-Germanic, Brill, 2013"
 note = "Leiden Indo-European Etymological Dictionary Series, Volume 11"
+
+[[source]]
+id = "wikipedia-younger-futhark"
+title = "Younger Futhark"
+url = "https://en.wikipedia.org/wiki/Younger_Futhark"
+reference = "Wikipedia, Younger Futhark (letter names and overview pending handbook check)"
+note = "Accessed 2026-12-24; lists the 16 rune names from the Icelandic and Norwegian rune poems"
+
+[[source]]
+id = "unicode-l2-24-129"
+title = "(R)Unicode: Encoding and Sustainability Issues in Runology"
+authors = ["Elisabeth Maria Magin", "Marcus Smith"]
+year = 2024
+url = "https://unicode.org/L2/L2024/24129-runology.pdf"
+reference = "Elisabeth Maria Magin and Marcus Smith, (R)Unicode: Encoding and Sustainability Issues in Runology, Unicode L2/24-129 (DHNB2023, pp. 121-136), 2024"
+note = "Confirms staveless runes are omitted from Unicode as allographs of Younger Futhark short-twig runes"
+
+[[source]]
+id = "babelstone-staveless"
+title = "BabelStone Runic Staveless"
+authors = ["Andrew West"]
+year = 2022
+url = "https://babelstone.co.uk/Fonts/StavelessRunes.html"
+reference = "Andrew West, BabelStone Runic Staveless v. 3.002, 2022, SIL Open Font License 1.1, https://babelstone.co.uk/Fonts/StavelessRunes.html"
+note = "Accessed 2026-12-24; maps m to U+16D8 and R to U+16E6, and the remaining 14 runes to short-twig code points"
+
+[[source]]
+id = "wiktionary-non"
+title = "Old Norse language (normalised orthography)"
+publisher = "Wiktionary"
+url = "https://en.wiktionary.org/wiki/Category:Old_Norse_language"
+reference = "Wiktionary, Old Norse normalised spelling convention, https://en.wiktionary.org/wiki/Category:Old_Norse_language"

@@ -6,9 +6,10 @@ use wurda_alphabet::{Alphabet, RulePackPayload, SegmentLength, YesNo};
 fn builtin_pack_exposes_complete_gem_pro_wiktionary_profile() {
     let alpha = Alphabet::builtin();
     let profiles = alpha.phonology_profiles();
-    assert_eq!(profiles.len(), 1);
-
-    let profile = &profiles[0];
+    let profile = profiles
+        .iter()
+        .find(|p| p.id == "gem-pro.wiktionary")
+        .expect("gem-pro.wiktionary profile");
     assert_eq!(profile.id, "gem-pro.wiktionary");
     assert_eq!(profile.language, "gem-pro");
     assert_eq!(profile.notation, "wiktionary");
@@ -232,7 +233,16 @@ mod authoring_tests {
     const VALID_PHONOLOGY: &str = include_str!("../data/phonology/gem-pro.wiktionary.toml");
     const VALID_ORTHOGRAPHY: &str = include_str!("../data/orthography/elder-futhark.early.toml");
     const VALID_TRANSLIT: &str = include_str!("../data/translit/elder-futhark.standard.toml");
-    const VALID_PAIRINGS: &str = include_str!("../data/pairings.toml");
+    const VALID_PAIRINGS: &str = r#"
+format_version = 1
+[[pairing]]
+id = "gem-pro.elder-futhark"
+phonology = "gem-pro.wiktionary"
+orthography = "elder-futhark.early"
+transliteration = "elder-futhark.standard"
+basis = { kind = "convention", text_id = "basis.gem-pro.elder-futhark" }
+defaults = { separator = "none", direction = "ltr", max_alternatives = 4 }
+"#;
 
     #[test]
     fn phonology_toml_validates_against_schema_and_compiles() {

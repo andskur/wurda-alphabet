@@ -92,6 +92,7 @@ impl Alphabet {
             .map(|s| ScriptInfo {
                 id: s.id.clone(),
                 name: s.name.clone(),
+                font_note: s.font_note.clone(),
                 letters: s.letter.clone(),
                 row_orders: s.row_orders.clone(),
                 separators: s.separator.clone(),
