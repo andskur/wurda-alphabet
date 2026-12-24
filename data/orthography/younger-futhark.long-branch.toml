@@ -4,6 +4,7 @@
 
 format_version = 1
 id = "younger-futhark.long-branch"
+key_family = "younger-futhark"
 version = "1.0.0"
 script = "younger-futhark.long-branch"
 period = { from = 750, to = 1100, proposed = true }

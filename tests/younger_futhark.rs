@@ -423,3 +423,121 @@ fn non_initial_r_fires_after_rewritten_neighbours_across_variants() {
             .any(|a| a.transliteration == "uRaa")
     );
 }
+
+#[test]
+fn shared_key_family_produces_identical_rune_keys_across_variants_and_preserves_pgmc() {
+    struct RuneKeyOnlyLexicon {
+        by_key: BTreeMap<String, Vec<LexiconHit>>,
+    }
+
+    impl Lexicon for RuneKeyOnlyLexicon {
+        fn by_rune_key(&self, key: &RuneKey) -> Vec<LexiconHit> {
+            self.by_key.get(key.as_str()).cloned().unwrap_or_default()
+        }
+
+        fn known(&self, _language: &str, _candidates: &[&str]) -> Vec<LexiconHit> {
+            Vec::new()
+        }
+    }
+
+    let alpha = Alphabet::builtin();
+    let variants = [
+        "non.younger-futhark.long-branch",
+        "non.younger-futhark.short-twig",
+        "non.younger-futhark.staveless",
+    ];
+    let core_words = ["konungʀ", "Haraldr", "þegn", "skip", "steinn"];
+
+    for word in core_words {
+        let lb_keys = alpha
+            .rune_keys("non.younger-futhark.long-branch", word)
+            .unwrap();
+        assert!(!lb_keys.is_empty(), "{word} produced no rune keys");
+        assert!(
+            lb_keys
+                .iter()
+                .all(|k| k.orthography() == Some("younger-futhark") && k.major() == Some("1")),
+            "{word} keys should use younger-futhark@1:, got {lb_keys:?}"
+        );
+        for pairing in variants {
+            let keys = alpha.rune_keys(pairing, word).unwrap();
+            assert_eq!(
+                keys, lb_keys,
+                "{pairing} rune keys for {word} must match long-branch"
+            );
+        }
+    }
+
+    // Cross-variant reader lookup using only shared younger-futhark@1:... keys.
+    let mut by_key = BTreeMap::new();
+    for (tr, lemma) in [
+        ("kunukR", "konungʀ"),
+        ("haraltr", "Haraldr"),
+        ("þikn", "þegn"),
+        ("skib", "skip"),
+        ("stain", "steinn"),
+    ] {
+        by_key.insert(
+            format!("younger-futhark@1:{tr}"),
+            vec![LexiconHit {
+                candidate: lemma.to_owned(),
+                entry_id: format!("non/{}", lemma.to_lowercase()),
+                detail: None,
+                kind: HitKind::Lemma,
+                weight: 100,
+            }],
+        );
+    }
+    let key_lex = RuneKeyOnlyLexicon { by_key };
+
+    for (pairing, runes, expected) in [
+        ("non.younger-futhark.long-branch", "ᚴᚢᚾᚢᚴᛦ", "konungʀ"),
+        ("non.younger-futhark.short-twig", "ᚴᚢᚿᚢᚴᛧ", "konungʀ"),
+        ("non.younger-futhark.staveless", "ᚴᚢᚿᚢᚴᛦ", "konungʀ"),
+        ("non.younger-futhark.long-branch", "ᚼᛅᚱᛅᛚᛏᚱ", "Haraldr"),
+        ("non.younger-futhark.short-twig", "ᚽᛆᚱᛆᛚᛐᚱ", "Haraldr"),
+        ("non.younger-futhark.staveless", "ᚽᛆᚱᛆᛚᛐᚱ", "Haraldr"),
+        ("non.younger-futhark.long-branch", "ᚦᛁᚴᚾ", "þegn"),
+        ("non.younger-futhark.short-twig", "ᚦᛁᚴᚿ", "þegn"),
+        ("non.younger-futhark.staveless", "ᚦᛁᚴᚿ", "þegn"),
+        ("non.younger-futhark.long-branch", "ᛋᚴᛁᛒ", "skip"),
+        ("non.younger-futhark.short-twig", "ᛌᚴᛁᛓ", "skip"),
+        ("non.younger-futhark.staveless", "ᛌᚴᛁᛓ", "skip"),
+        ("non.younger-futhark.long-branch", "ᛋᛏᛅᛁᚾ", "steinn"),
+        ("non.younger-futhark.short-twig", "ᛌᛐᛆᛁᚿ", "steinn"),
+        ("non.younger-futhark.staveless", "ᛌᛐᛆᛁᚿ", "steinn"),
+    ] {
+        let reading = alpha
+            .read(
+                &ReadRequest {
+                    runes,
+                    pairing: Some(pairing),
+                    max_candidates: 20,
+                },
+                Some(&key_lex),
+            )
+            .unwrap();
+        assert_eq!(
+            reading.words[0].candidates[0].text, expected,
+            "{pairing} {runes}"
+        );
+        assert!(
+            reading.words[0]
+                .rune_key
+                .as_str()
+                .starts_with("younger-futhark@1:"),
+            "{pairing} {runes}: got {}",
+            reading.words[0].rune_key
+        );
+    }
+
+    // Proto-Germanic keys remain byte-for-byte unchanged under elder-futhark.early@1:.
+    let pgmc_keys = alpha.rune_keys("gem-pro.elder-futhark", "*hundaz").unwrap();
+    assert!(
+        pgmc_keys
+            .iter()
+            .all(|k| k.as_str().starts_with("elder-futhark.early@1:")),
+        "PGmc keys changed: {pgmc_keys:?}"
+    );
+    assert_eq!(pgmc_keys[0].as_str(), "elder-futhark.early@1:hudaz");
+}

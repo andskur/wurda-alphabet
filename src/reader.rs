@@ -263,7 +263,7 @@ pub(crate) fn read(
 
     let mut words = Vec::with_capacity(parsed_words.len());
     for parsed in parsed_words {
-        let rune_key = RuneKey::from_parts(&ortho.id, major, &parsed.transliteration);
+        let rune_key = RuneKey::from_parts(ortho.key_namespace(), major, &parsed.transliteration);
         let letter_refs: Vec<&LetterDef> = parsed.letters.iter().map(|(def, _)| *def).collect();
 
         let (expanded, probes, expansion_truncated) = inverter.expand_word(

@@ -716,6 +716,9 @@ pub struct OrthographyProfile {
     pub format_version: u32,
     /// Stable profile identifier.
     pub id: String,
+    /// Optional shared rune-key namespace across variants (defaults to `id`).
+    #[serde(default)]
+    pub key_family: Option<String>,
     /// Semantic version string (`major.minor.patch`).
     pub version: String,
     /// Target script identifier.
@@ -729,6 +732,13 @@ pub struct OrthographyProfile {
     pub direction: Option<OrthographyDirection>,
     /// Ordered orthographic rules.
     pub rule: Vec<RuleDef>,
+}
+
+impl OrthographyProfile {
+    /// Returns the rune-key namespace for this profile (`key_family` if set, otherwise `id`).
+    pub fn key_namespace(&self) -> &str {
+        self.key_family.as_deref().unwrap_or(&self.id)
+    }
 }
 
 /// Letter transliteration mapping in `translit/*.toml`.

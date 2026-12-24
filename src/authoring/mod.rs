@@ -301,6 +301,7 @@ pub fn parse_orthography(
     Ok(OrthographyProfile {
         format_version: raw.format_version,
         id: raw.id,
+        key_family: raw.key_family,
         version: raw.version,
         script: raw.script,
         period: raw.period,
@@ -794,6 +795,8 @@ struct TomlPhonologyFile {
 struct TomlOrthographyFile {
     format_version: u32,
     id: String,
+    #[serde(default)]
+    key_family: Option<String>,
     version: String,
     script: String,
     period: PeriodRange,

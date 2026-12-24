@@ -737,12 +737,33 @@ pub(crate) fn validate_indexed_payload(
     }
 
     let mut ortho_by_id: BTreeMap<&str, &OrthographyProfile> = BTreeMap::new();
+    let mut family_majors: BTreeMap<&str, (&str, &str)> = BTreeMap::new();
     for entry in indexed.orthography {
         let ortho = entry.item;
         let file = entry.file;
         require_format_version(ortho.format_version, file, "format_version")?;
         require_non_empty(&ortho.id, file, "id")?;
         require_semver(&ortho.version, file, "version")?;
+        if let Some(family) = &ortho.key_family {
+            require_non_empty(family, file, "key_family")?;
+            require_nfc(family, file, "key_family")?;
+            require_id_pattern(family, file, "key_family")?;
+            let major = ortho.version.split('.').next().unwrap_or("1");
+            if let Some(&(prev_major, prev_id)) = family_majors.get(family.as_str()) {
+                if prev_major != major {
+                    return Err((
+                        file.to_owned(),
+                        "key_family".to_owned(),
+                        format!(
+                            "orthography profiles in key_family '{family}' must share the same major version (saw '{prev_major}' in '{prev_id}' and '{major}' in '{}')",
+                            ortho.id
+                        ),
+                    ));
+                }
+            } else {
+                family_majors.insert(family.as_str(), (major, ortho.id.as_str()));
+            }
+        }
         if ortho_by_id.insert(ortho.id.as_str(), ortho).is_some() {
             return Err((
                 file.to_owned(),
@@ -837,6 +858,23 @@ pub(crate) fn validate_indexed_payload(
             &sounds,
             Some(&syms.letters),
         )?;
+    }
+
+    for entry in indexed.orthography {
+        let ortho = entry.item;
+        if let Some(family) = &ortho.key_family
+            && let Some(other) = ortho_by_id.get(family.as_str())
+            && other.key_family.as_deref() != Some(family.as_str())
+        {
+            return Err((
+                entry.file.to_owned(),
+                "key_family".to_owned(),
+                format!(
+                    "key_family '{family}' collides with orthography profile id '{}' that does not share this key_family",
+                    other.id
+                ),
+            ));
+        }
     }
 
     let mut translit_ids = BTreeSet::new();
@@ -1650,6 +1688,27 @@ fn require_non_empty(value: &str, file: &str, field: &str) -> Result<(), (String
             file.to_owned(),
             field.to_owned(),
             "value must not be empty".to_owned(),
+        ));
+    }
+    Ok(())
+}
+
+fn require_id_pattern(
+    value: &str,
+    file: &str,
+    field: &str,
+) -> Result<(), (String, String, String)> {
+    let mut chars = value.chars();
+    let valid = matches!(
+        chars.next(),
+        Some(c) if c.is_ascii_lowercase() || c.is_ascii_digit()
+    ) && chars
+        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '.' || c == '_' || c == '-');
+    if !valid {
+        return Err((
+            file.to_owned(),
+            field.to_owned(),
+            format!("expected identifier matching ^[a-z0-9][a-z0-9._-]*$, got '{value}'"),
         ));
     }
     Ok(())
