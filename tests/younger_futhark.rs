@@ -352,3 +352,74 @@ fn all_normalised_old_norse_vowels_and_consonants_segment_and_write() {
         assert!(!res.text.is_empty());
     }
 }
+
+#[test]
+fn non_initial_r_fires_after_rewritten_neighbours_across_variants() {
+    let alpha = Alphabet::builtin();
+    let cases = [
+        ("bjǫrn", "biurn", "biuRn"),
+        ("agmundr", "akmuntr", "akmuntR"),
+        ("auðbjǫrn", "auþbiurn", "auþbiuRn"),
+        ("alfgeir", "alfkair", "alfkaiR"),
+        ("arnbjǫrn", "arnbiurn", "aRnbiuRn"),
+        ("auðgerðr", "auþkirþr", "auþkiRþR"),
+    ];
+
+    for pairing in [
+        "non.younger-futhark.long-branch",
+        "non.younger-futhark.short-twig",
+        "non.younger-futhark.staveless",
+    ] {
+        for (input, expected_main, expected_yr_alt) in cases {
+            let res = alpha
+                .write(&WriteRequest {
+                    text: input,
+                    pairing,
+                    separator: Some(Separator::None),
+                    direction: None,
+                    max_alternatives: 16,
+                    trace: true,
+                })
+                .unwrap();
+            assert_eq!(res.transliteration, expected_main, "{pairing} {input}");
+            assert!(
+                res.alternatives
+                    .iter()
+                    .any(|a| a.transliteration == expected_yr_alt),
+                "{pairing} {input}: expected {expected_yr_alt} in {:?}",
+                res.alternatives
+                    .iter()
+                    .map(|a| a.transliteration.as_str())
+                    .collect::<Vec<_>>()
+            );
+            assert!(
+                res.warnings.iter().any(
+                    |w| w.kind == WarningKind::RuleNote && w.subject.as_deref() == Some("yf.r")
+                ),
+                "{pairing} {input}: expected RuleNote warning for yf.r"
+            );
+            assert!(
+                res.trace.iter().any(|s| s.rule == "yf.r"),
+                "{pairing} {input}: expected yf.r in trace"
+            );
+        }
+    }
+
+    // Long vowel followed by short vowel does not collapse as a consonant geminate.
+    let vraa = alpha
+        .write(&WriteRequest {
+            text: "vráa",
+            pairing: "non.younger-futhark.long-branch",
+            separator: Some(Separator::None),
+            direction: None,
+            max_alternatives: 16,
+            trace: false,
+        })
+        .unwrap();
+    assert_eq!(vraa.transliteration, "uraa");
+    assert!(
+        vraa.alternatives
+            .iter()
+            .any(|a| a.transliteration == "uRaa")
+    );
+}

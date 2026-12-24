@@ -62,6 +62,36 @@ sources = ["rundata"]
 examples = ["ǫzurr -> atsur"]
 
 [[rule]]
+id = "yf.r-yr"
+stage = "cluster"
+note = "Non-initial r written with the yr rune (R) for palatal ʀ."
+left = [{ class = ["vowel", "consonant"] }]
+match = [{ sound = "r" }]
+action = { replace = { letters = ["yf-sl.yr"] } }
+mode = "variant"
+replaces = "yf.r"
+status = "attested"
+status_note = "In Rundata Viking Age RUNTEXT, runaR occurs 67 times and runar 24 times; austr occurs 23 times and austR once"
+check = "pending"
+sources = ["rundata"]
+examples = ["rúnar -> runaR (final r is palatal ʀ)"]
+
+[[rule]]
+id = "yf.r"
+stage = "cluster"
+note = "Non-initial normalised r is written with the r rune (reið); type ʀ for the yr rune (R)."
+warning = "Normalised Old Norse r covers both the r rune and the palatal R (yr) rune. This uses r; type ʀ where the word had R."
+left = [{ class = ["vowel", "consonant"] }]
+match = [{ sound = "r" }]
+action = { replace = { letters = ["yf-sl.reid"] } }
+mode = "default"
+status = "attested"
+status_note = "In Rundata Viking Age RUNTEXT, runaR occurs 67 times and runar 24 times; austr occurs 23 times and austR once"
+check = "pending"
+sources = ["rundata"]
+examples = ["Haraldr -> haraltr (DR 42)", "austr -> austr (U 778)"]
+
+[[rule]]
 id = "yf.ei-i"
 stage = "cluster"
 note = "Diphthong ei written as a single i rune (monophthongised or abbreviated spelling)."
@@ -237,7 +267,7 @@ status = "attested"
 status_note = "Rundata aligned initial v is u 176/176 and non-initial v is u 242/243; ǫ varies with a/o in inscriptions"
 check = "pending"
 sources = ["rundata"]
-examples = ["Lýðbjǫrn -> lyþbiurn", "varð -> uarþ"]
+examples = ["Lýðbjǫrn -> luþbiurn", "varð -> uarþ"]
 
 [[rule]]
 id = "yf.e-j-i"
@@ -286,36 +316,6 @@ status = "attested"
 check = "pending"
 sources = ["rundata"]
 examples = ["konungʀ -> kunukR (DR 42)", "þegn -> þikn (Sö 151)"]
-
-[[rule]]
-id = "yf.r-yr"
-stage = "letter"
-note = "Non-initial r written with the yr rune (R) for palatal ʀ."
-left = [{ class = ["vowel", "consonant"] }]
-match = [{ sound = "r" }]
-action = { replace = { letters = ["yf-sl.yr"] } }
-mode = "variant"
-replaces = "yf.r"
-status = "attested"
-status_note = "In Rundata Viking Age RUNTEXT, runaR occurs 68 times and runar 24 times; austr occurs 23 times and austR once"
-check = "pending"
-sources = ["rundata"]
-examples = ["rúnar -> runaR (final r is palatal ʀ)"]
-
-[[rule]]
-id = "yf.r"
-stage = "letter"
-note = "Non-initial normalised r is written with the r rune (reið); type ʀ for the yr rune (R)."
-warning = "Normalised Old Norse r covers both the r rune and the palatal R (yr) rune. This uses r; type ʀ where the word had R."
-left = [{ class = ["vowel", "consonant"] }]
-match = [{ sound = "r" }]
-action = { replace = { letters = ["yf-sl.reid"] } }
-mode = "default"
-status = "attested"
-status_note = "In Rundata Viking Age RUNTEXT, runaR occurs 68 times and runar 24 times; austr occurs 23 times and austR once"
-check = "pending"
-sources = ["rundata"]
-examples = ["Haraldr -> haraltr (DR 42)", "austr -> austr (U 778)"]
 
 [[rule]]
 id = "yf.yr"
