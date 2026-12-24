@@ -352,7 +352,7 @@ fn runtime_from_rule_pack_rejects_broken_payloads_with_valid_sha256() {
     assert!(err.to_string().contains("rule[0].match[0]"), "{err}");
 
     // 19. Merge action whose pattern can match a non-sound is rejected at load time.
-    let mut bad_merge_pat = base;
+    let mut bad_merge_pat = base.clone();
     bad_merge_pat.orthography[0].rule[0].r#match = vec![
         SegmentPattern::Spec(Box::new(SegmentPatternSpec {
             letter: vec!["elder.ansuz".into()],
@@ -367,6 +367,16 @@ fn runtime_from_rule_pack_rejects_broken_payloads_with_valid_sha256() {
     let err =
         Alphabet::from_rule_pack(&build_test_pack_bytes("2026.12.5", &bad_merge_pat)).unwrap_err();
     assert!(err.to_string().contains("rule[0].match[0]"), "{err}");
+
+    // 20. Unknown sound ID in skip_if_word_has is rejected at load time.
+    let mut bad_skip_sound = base;
+    bad_skip_sound.orthography[0].rule[0].skip_if_word_has = vec!["no-such-sound".into()];
+    let err =
+        Alphabet::from_rule_pack(&build_test_pack_bytes("2026.12.5", &bad_skip_sound)).unwrap_err();
+    assert!(
+        err.to_string().contains("rule[0].skip_if_word_has[0]"),
+        "{err}"
+    );
 }
 
 #[test]

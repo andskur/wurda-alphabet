@@ -515,9 +515,9 @@ note = "o->u, n omitted before g, g->k, explicit ʀ->R; exact match."
 runes = "ᚠᛅᚦᚢᚱ"
 transliteration = "faþur"
 write_input = "fǫður"
-expected_write_runes = "ᚠᚢᚦᚢᚱ"
-mode = "documented_deviation"
-note = "Rundata writes a for u-umlaut ǫ (faþur); engine predicts fuþur."
+expected_read = "fǫður"
+mode = "bidirectional"
+note = "Default ǫ -> a (ár) matches carved faþur."
 
 [[inscription.words]]
 runes = "ᛘᚢᚦᚢᚱ"
@@ -716,9 +716,9 @@ note = "Double n written once; exact match."
 runes = "ᚠᛅᚦᚢᚱ"
 transliteration = "faþur"
 write_input = "fǫður"
-expected_write_runes = "ᚠᚢᚦᚢᚱ"
-mode = "documented_deviation"
-note = "Rundata writes a for u-umlaut ǫ (faþur); engine predicts fuþur."
+expected_read = "fǫður"
+mode = "bidirectional"
+note = "Default ǫ -> a (ár) matches carved faþur."
 
 [[inscription.words]]
 runes = "ᚦᛅᛁᛦ"
@@ -779,9 +779,9 @@ note = "Velar nasal n omitted before g, g->k; exact match."
 runes = "ᛅᚢᚴ"
 transliteration = "auk"
 write_input = "ok"
-expected_write_runes = "ᚢᚴ"
-mode = "documented_deviation"
-note = "Inscriptions widely write East/Viking Norse auk for normalised ok; engine writes uk."
+expected_read = "ok"
+mode = "bidirectional"
+note = "Whole-word rule yf.ok-auk matches carved auk (402 of 642 aligned Viking Age ok tokens in Rundata)."
 
 [[inscription]]
 id = "og-136-rok"
@@ -965,9 +965,9 @@ note = "Long í shortened; exact match."
 runes = "ᛚᛆᚿᛐᚭᛙ"
 transliteration = "lantom"
 write_input = "lǫndum"
-expected_write_runes = "ᛚᚢᚿᛐᚢᛙ"
+expected_write_runes = "ᛚᛆᚿᛐᚢᛙ"
 mode = "documented_deviation"
-note = "Stone writes a for ǫ and o rune in final syllable; engine writes luntum."
+note = "Stone writes o rune in final syllable; engine writes lantum (default ǫ -> a matches carved a)."
 
 [[inscription]]
 id = "n-84-vang"
@@ -1067,9 +1067,9 @@ note = "Long ú shortened; exact match."
 runes = "ᛆᛌᛓᛁᚢᚱᚿ"
 transliteration = "asbiurn"
 write_input = "Ásbjǫrn"
-expected_read = "Ásbjǫrn"
-mode = "bidirectional"
-note = "Long á shortened, j->i, ǫ->u; exact match."
+expected_write_runes = "ᛆᛌᛓᛁᛆᚱᚿ"
+mode = "documented_deviation"
+note = "Carving writes u for jǫ (asbiurn); engine writes asbiarn by default with asbiurn as the yf.o-ogonek-u alternative."
 
 [[inscription]]
 id = "hs-14-malsta"
@@ -1292,9 +1292,9 @@ note = "austr uses r (reið); exact match."
 runes = "ᚠᛆᚦᚢᚱ"
 transliteration = "faþur"
 write_input = "fǫður"
-expected_write_runes = "ᚠᚢᚦᚢᚱ"
-mode = "documented_deviation"
-note = "Rundata writes a for u-umlaut ǫ (faþur); engine predicts fuþur."
+expected_read = "fǫður"
+mode = "bidirectional"
+note = "Default ǫ -> a (ár) matches carved faþur."
 
 [[rule_example]]
 rule_id = "yf.yr"
@@ -1349,8 +1349,8 @@ expected_read_target = "Haraldr"
 expected_trace_rules = ["yf.d-t", "yf.r"]
 
 [[rule_example.alternatives]]
-runes = "ᚼᛅᛦᛅᛚᛏᛦ"
-transliteration = "haRaltR"
+runes = "ᚼᛅᚱᛅᛚᛏᛦ"
+transliteration = "haraltR"
 toggled_rule = "yf.r-yr"
 status = "attested"
 check = "pending"
@@ -1449,15 +1449,56 @@ sources = ["rundata"]
 edition = "Rundata 3.1 (non.younger-futhark.long-branch)"
 pairing = "non.younger-futhark.long-branch"
 input = "ǫnd"
-expected_main_runes = "ᚢᚾᛏ"
-expected_main_transliteration = "unt"
+expected_main_runes = "ᛅᚾᛏ"
+expected_main_transliteration = "ant"
 expected_read_target = "ǫnd"
-expected_trace_rules = ["yf.nasal-nonvelar-stop", "yf.round-u"]
+expected_trace_rules = ["yf.nasal-nonvelar-stop", "yf.o-ogonek-a"]
 
 [[rule_example.alternatives]]
-runes = "ᚢᛏ"
-transliteration = "ut"
+runes = "ᛅᛏ"
+transliteration = "at"
 toggled_rule = "yf.nasal-nonvelar-stop-omitted"
+status = "attested"
+check = "pending"
+
+[[rule_example.alternatives]]
+runes = "ᚬᚾᛏ"
+transliteration = "ont"
+toggled_rule = "yf.o-ogonek-o"
+status = "attested"
+check = "pending"
+
+[[rule_example.alternatives]]
+runes = "ᚢᚾᛏ"
+transliteration = "unt"
+toggled_rule = "yf.o-ogonek-u"
+status = "attested"
+check = "pending"
+
+[[rule_example]]
+rule_id = "yf.ok-auk"
+status = "attested"
+check = "pending"
+sources = ["rundata"]
+edition = "Rundata 3.1 (non.younger-futhark.long-branch)"
+pairing = "non.younger-futhark.long-branch"
+input = "ok"
+expected_main_runes = "ᛅᚢᚴ"
+expected_main_transliteration = "auk"
+expected_read_target = "ok"
+expected_trace_rules = ["yf.ok-auk"]
+
+[[rule_example.alternatives]]
+runes = "ᚢᚴ"
+transliteration = "uk"
+toggled_rule = "yf.ok-uk"
+status = "attested"
+check = "pending"
+
+[[rule_example.alternatives]]
+runes = "ᚬᚴ"
+transliteration = "ok"
+toggled_rule = "yf.ok-ok"
 status = "attested"
 check = "pending"
 
@@ -1489,7 +1530,7 @@ sources = ["rundata"]
 edition = "Rundata 3.1 (non.younger-futhark.long-branch)"
 pairing = "non.younger-futhark.long-branch"
 input = "ǫzurr"
-expected_main_runes = "ᚢᛏᛋᚢᚱ"
-expected_main_transliteration = "utsur"
+expected_main_runes = "ᛅᛏᛋᚢᚱ"
+expected_main_transliteration = "atsur"
 expected_read_target = "ǫzurr"
-expected_trace_rules = ["yf.geminate", "yf.z", "yf.round-u", "yf.r"]
+expected_trace_rules = ["yf.geminate", "yf.z", "yf.o-ogonek-a", "yf.r"]

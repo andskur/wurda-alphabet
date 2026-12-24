@@ -459,14 +459,17 @@ fn generate_alternatives(
         return Ok(Vec::new());
     }
 
-    let mut candidates: Vec<Vec<RuleToggle>> = Vec::new();
+    let mut candidates: Vec<(Option<&str>, Vec<RuleToggle>)> = Vec::new();
     for rule in &ortho.rule {
         match rule.mode {
             RuleMode::Variant => {
-                candidates.push(vec![RuleToggle {
-                    rule: rule.id.clone(),
-                    active: true,
-                }]);
+                candidates.push((
+                    rule.replaces.as_deref(),
+                    vec![RuleToggle {
+                        rule: rule.id.clone(),
+                        active: true,
+                    }],
+                ));
             }
             RuleMode::Default => {
                 // Switching a default rule off also switches on every variant rule that explicitly
@@ -488,7 +491,7 @@ fn generate_alternatives(
                     rule: rule.id.clone(),
                     active: false,
                 });
-                candidates.push(group);
+                candidates.push((Some(rule.id.as_str()), group));
             }
             RuleMode::Always => {}
         }
@@ -499,7 +502,7 @@ fn generate_alternatives(
     let mut alternatives = Vec::new();
 
     // 1. Toggle one choice at a time in rule order.
-    for group in &candidates {
+    for (_, group) in &candidates {
         if alternatives.len() >= limit {
             break;
         }
@@ -527,8 +530,11 @@ fn generate_alternatives(
             if alternatives.len() >= limit {
                 break;
             }
-            let group_a = &candidates[i];
-            let group_b = &candidates[j];
+            let (rep_a, group_a) = &candidates[i];
+            let (rep_b, group_b) = &candidates[j];
+            if rep_a.is_some() && rep_a == rep_b {
+                continue;
+            }
             if group_a
                 .iter()
                 .any(|ta| group_b.iter().any(|tb| tb.rule == ta.rule))

@@ -1243,6 +1243,20 @@ fn validate_rules(
                 ));
             }
         }
+        for (s_idx, sid) in rule.skip_if_word_has.iter().enumerate() {
+            require_non_empty(
+                sid,
+                file,
+                &format!("rule[{r_idx}].skip_if_word_has[{s_idx}]"),
+            )?;
+            if !sounds.contains(sid.as_str()) {
+                return Err((
+                    file.to_owned(),
+                    format!("rule[{r_idx}].skip_if_word_has[{s_idx}]"),
+                    format!("unknown sound id '{sid}' in skip_if_word_has"),
+                ));
+            }
+        }
         if let Some(since) = &rule.since {
             require_semver(since, file, &format!("rule[{r_idx}].since"))?;
         }

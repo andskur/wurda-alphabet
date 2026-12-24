@@ -121,6 +121,14 @@ reference = "A. West, BabelStone Runic Staveless v. 3.002, 2022, SIL Open Font L
 note = "Accessed 2026-12-24; maps m to U+16D8 and R to U+16E6, and the remaining 14 runes to short-twig code points"
 
 [[source]]
+id = "menota-hb4-ch18"
+title = "The Menota Handbook v. 4.0 beta, Chapter 18: Runic inscriptions"
+authors = ["Odd Einar Haugen"]
+url = "https://www.menota.org/handbook/v4/ch18"
+reference = "Odd Einar Haugen, The Menota Handbook v. 4.0 beta, Chapter 18: Runic inscriptions, https://www.menota.org/handbook/v4/ch18"
+note = "Opened 2026-12-24; covers Norwegian transitional runes (early 11th century) and medieval runes (late 11th century onward)"
+
+[[source]]
 id = "wiktionary-non"
 title = "Old Norse language (normalised orthography)"
 publisher = "Wiktionary"
