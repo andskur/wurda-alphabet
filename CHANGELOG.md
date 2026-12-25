@@ -5,6 +5,20 @@ All notable changes to `wurda-alphabet` are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-25
+
+### Added
+
+- Younger Futhark rune variants (`long-branch`, `short-twig`, and `staveless`) and Old Norse spelling rules, including `o`-ogonek, word-final `R`, explicit `R` guard, and whole-word `ok` handling.
+- Medieval dotted runes script, transliteration, and conversion rules.
+- Shared `key_family` support across script variants for shared rune keys.
+- `font_note` metadata on script profiles and rule warning metadata (`WarningKind::FontRequired`, `WarningKind::RuleNote`).
+- 16 Younger Futhark golden inscription tests and reader inversion fixes.
+
+### Changed
+
+- Reduced Younger Futhark wasm footprint in reader and variant tables.
+
 ## [0.1.0] - 2026-12-19
 
 ### Added
