@@ -134,3 +134,38 @@ title = "Old Norse language (normalised orthography)"
 publisher = "Wiktionary"
 url = "https://en.wiktionary.org/wiki/Category:Old_Norse_language"
 reference = "Wiktionary, Old Norse normalised spelling convention, https://en.wiktionary.org/wiki/Category:Old_Norse_language"
+
+[[source]]
+id = "braune-1883"
+title = "A Gothic Grammar, with selections for reading and a glossary"
+authors = ["Wilhelm Braune"]
+year = 1883
+url = "https://www.gutenberg.org/ebooks/50336"
+reference = "Wilhelm Braune, A Gothic Grammar, translated by G. H. Balg, 1883, Project Gutenberg 50336"
+note = "Sections 1 and 2 give the letters, their order, sounds and numeric values"
+
+[[source]]
+id = "wikipedia-gothic-alphabet"
+title = "Gothic alphabet"
+url = "https://en.wikipedia.org/wiki/Gothic_alphabet"
+reference = "Wikipedia, Gothic alphabet (letter names of Codex Vindobonensis 795; pending handbook check)"
+
+[[source]]
+id = "unicode-gothic"
+title = "Unicode Gothic block (U+10330 to U+1034F)"
+publisher = "Unicode Consortium"
+reference = "Unicode Standard, Gothic block, U+10330 to U+1034F"
+
+[[source]]
+id = "wiktionary-got"
+title = "Gothic language (Latin transliteration)"
+publisher = "Wiktionary"
+url = "https://en.wiktionary.org/wiki/Category:Gothic_language"
+reference = "Wiktionary, Gothic transliteration convention, https://en.wiktionary.org/wiki/Category:Gothic_language"
+
+[[source]]
+id = "runes-lido-2025"
+title = "RuneS find data (LIDO)"
+publisher = "Göttingen Academy of Sciences and Humanities in Lower Saxony"
+url = "https://zenodo.org/records/17531311"
+reference = "RuneS, Runic writing in the Germanic languages, find data, https://zenodo.org/records/17531311 (CC BY-SA 4.0)"

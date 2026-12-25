@@ -338,3 +338,14 @@ voice = "yes"
 length = "short"
 note = "Viking Age palatal rhotic reflex of Proto-Germanic *z, written with the yr rune (ᛦ/ᛧ)"
 sources = ["rundata", "wikipedia-younger-futhark"]
+
+[[sound]]
+id = "kʰ"
+ipa = "kʰ"
+class = "consonant"
+place = "velar"
+manner = "stop"
+voice = "no"
+length = "short"
+note = "Greek chi, kept in Gothic only in Greek loanwords, mostly in the name of Christ; Braune (1883), section 2, calls it no Gothic sound, and it was probably spoken as k"
+sources = ["ipa-handbook-1999", "braune-1883"]

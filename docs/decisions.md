@@ -164,3 +164,22 @@ This log records engineering and linguistic choices made while building `wurda-a
   5. **Trace formatting:** Kept `SegmentKind::Letter` trace values as letter IDs in `wurda-alphabet` so Proto-Germanic SDK conformance vectors (`elder.*`) remain unchanged; human-readable rune rendering belongs in the CLI formatter.
 - **Reason:** Matches official Viking Age Rundata counts without breaking Proto-Germanic compatibility or conformance vectors.
 - **Spec section:** Orthography profiles, Rule engine, Writer, Reader, Sources
+
+## 2026-12-25: Gothic alphabet and Gothic in the Elder Futhark
+
+- **Question:** How should Gothic be written, in its own alphabet and in runes, and how should the runic spelling be labelled?
+- **Options:**
+  1. Offer only the Gothic alphabet, or also the Elder Futhark.
+  2. Share the rune keys of the Proto-Germanic Elder Futhark profile, or give Gothic its own.
+  3. Turn typed `th` and `hw` into `þ` and `ƕ` in the phonology profile, or leave that to the caller.
+- **Choice:**
+  1. Offer both. `got.gothic` comes first for the language and is its default. `got.elder-futhark` is marked as a convention of Wurda in its basis text, because only three runic finds are widely accepted as Gothic or East Germanic.
+  2. The Gothic Elder Futhark profile `elder-futhark.gothic` has its own key namespace. It spells letter by letter (doubled letters stay doubled, final `s` is ᛊ), so its keys would not mean the same as those of `elder-futhark.early`.
+  3. Leave it to the caller. Real words have `t` + `h` and `d` + `h` across a seam (`athaban`, `andhafjan`), so a rule in the profile would misspell them.
+  4. Add the optional letter field `number`. Every Gothic letter is also a numeral, and the signs for 90 and 900 are numerals only, so they have no sounds. They transliterate as `[90]` and `[900]`.
+  5. Vowel length is not written. `ï` is read as `i`, and the plain `𐌹` is written, with the note in the basis text that manuscripts often have the diaeresis at the start of a word or syllable.
+  6. `x` (𐍇) gets its own sound `kʰ`, because it occurs only in Greek loanwords and must read back as `x`. In runes it is written ᚲ.
+- **Measured:** Of 95,971 pairs of Latin and Gothic spellings in the English Wiktionary extract (dump 2026-10-01), 95,951 come out the same. The others are one page with `ï` written out, two suffixes with a hyphen, and one form with a question mark.
+- **Checked against finds:** The rune values agree with the readings of the three finds in the RuneS data: Dahmsdorf `ranja`, Kovel `tilarids`, Pietroasele `gutani` and `hailag`. The disputed eighth rune of the Pietroasele ring is left out.
+- **Sources opened:** Braune, A Gothic Grammar (1883, Project Gutenberg 50336), sections 1 and 2; Wikipedia, Gothic alphabet; the Unicode Gothic block; the RuneS find data (CC BY-SA 4.0). Letter names from Codex Vindobonensis 795 come from Wikipedia and stay marked as uncertain until a handbook is checked.
+- **Spec section:** Scripts, Phonology profiles, Orthography profiles, Pairings

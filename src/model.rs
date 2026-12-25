@@ -301,6 +301,9 @@ pub struct LetterDef {
     pub disputed: bool,
     /// Optional ætt or group index.
     pub aett: Option<u8>,
+    /// Optional numeric value of the letter (for example 1 to 900 in the Gothic alphabet).
+    #[serde(default)]
+    pub number: Option<u16>,
     /// Optional approximate earliest attestation year.
     pub first_attested: Option<i32>,
     /// Known or reconstructed letter names with sources.
