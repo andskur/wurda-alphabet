@@ -51,7 +51,7 @@ fn builtin_pack_loads_under_5ms_and_exposes_starter_metadata() {
 
     let alpha = Alphabet::builtin();
     assert_eq!(&decoded, alpha);
-    assert_eq!(alpha.rule_pack_version(), "2026.12.9");
+    assert_eq!(alpha.rule_pack_version(), "2026.12.10");
     assert_eq!(alpha.format_version(), (RULE_PACK_FORMAT_MAJOR, 0));
 
     let scripts = alpha.scripts();
@@ -488,7 +488,7 @@ defaults = { separator = "none", direction = "ltr", max_alternatives = 4 }
     fn all_starter_data_files_validate_and_parse() {
         assert_eq!(
             parse_pack("pack.toml", VALID_PACK).unwrap().content_version,
-            "2026.12.9"
+            "2026.12.10"
         );
         assert_eq!(
             parse_sources("sources.toml", VALID_SOURCES)
