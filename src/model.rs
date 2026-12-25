@@ -10,6 +10,16 @@ use std::collections::BTreeMap;
 /// Expected file format version for v0.1 TOML data files.
 pub const DATA_FORMAT_VERSION: u32 = 1;
 
+/// Builds a map one entry at a time. `collect` sorts first, and the compiler writes a whole sort
+/// for every kind of iterator, which made up a large part of the WebAssembly build.
+pub(crate) fn map_of<K: Ord, V>(entries: impl Iterator<Item = (K, V)>) -> BTreeMap<K, V> {
+    let mut map = BTreeMap::new();
+    for (key, value) in entries {
+        map.insert(key, value);
+    }
+    map
+}
+
 /// Broad articulatory class of a sound.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

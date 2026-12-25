@@ -65,26 +65,30 @@ impl Alphabet {
         let decoded = decode_rule_pack(bytes)?;
         let payload = decoded.payload;
 
-        let phon_versions: BTreeMap<&str, &str> = payload
-            .phonology
-            .iter()
-            .map(|p| (p.id.as_str(), p.version.as_str()))
-            .collect();
-        let ortho_versions: BTreeMap<&str, &str> = payload
-            .orthography
-            .iter()
-            .map(|o| (o.id.as_str(), o.version.as_str()))
-            .collect();
-        let translit_versions: BTreeMap<&str, &str> = payload
-            .transliteration
-            .iter()
-            .map(|t| (t.id.as_str(), t.version.as_str()))
-            .collect();
-        let basis_texts: BTreeMap<&str, &str> = payload
-            .bases
-            .iter()
-            .map(|b| (b.id.as_str(), b.text.as_str()))
-            .collect();
+        let phon_versions: BTreeMap<&str, &str> = crate::model::map_of(
+            payload
+                .phonology
+                .iter()
+                .map(|p| (p.id.as_str(), p.version.as_str())),
+        );
+        let ortho_versions: BTreeMap<&str, &str> = crate::model::map_of(
+            payload
+                .orthography
+                .iter()
+                .map(|o| (o.id.as_str(), o.version.as_str())),
+        );
+        let translit_versions: BTreeMap<&str, &str> = crate::model::map_of(
+            payload
+                .transliteration
+                .iter()
+                .map(|t| (t.id.as_str(), t.version.as_str())),
+        );
+        let basis_texts: BTreeMap<&str, &str> = crate::model::map_of(
+            payload
+                .bases
+                .iter()
+                .map(|b| (b.id.as_str(), b.text.as_str())),
+        );
 
         let scripts = payload
             .scripts
@@ -153,7 +157,7 @@ impl Alphabet {
         }
 
         let scripts_by_id: BTreeMap<&str, &ScriptFile> =
-            payload.scripts.iter().map(|s| (s.id.as_str(), s)).collect();
+            crate::model::map_of(payload.scripts.iter().map(|s| (s.id.as_str(), s)));
 
         let mut phonology_normalisers = BTreeMap::new();
         for phon in &payload.phonology {

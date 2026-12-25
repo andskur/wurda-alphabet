@@ -80,7 +80,7 @@ impl PhonologyNormaliser {
         profile: &PhonologyProfile,
     ) -> Result<Self, AlphabetError> {
         let sound_map: BTreeMap<&str, &SoundDef> =
-            sounds.iter().map(|s| (s.id.as_str(), s)).collect();
+            crate::model::map_of(sounds.iter().map(|s| (s.id.as_str(), s)));
 
         let substitutions = profile
             .normalise
