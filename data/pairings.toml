@@ -1,4 +1,6 @@
 # Pairings connecting phonology, orthography, transliteration, basis, and defaults.
+# The order matters: the first pairing of a language is its default, and bare runes are read in the
+# first script here that has them all.
 
 format_version = 1
 
@@ -32,4 +34,12 @@ phonology = "non.wiktionary"
 orthography = "younger-futhark.staveless"
 transliteration = "younger-futhark.staveless.standard"
 basis = { kind = "inscriptions", text_id = "basis.non.younger-futhark.staveless" }
+defaults = { separator = "none", direction = "ltr", max_alternatives = 4 }
+
+[[pairing]]
+id = "ang.futhorc"
+phonology = "ang.wiktionary"
+orthography = "futhorc.old-english"
+transliteration = "anglo-frisian-futhorc.standard"
+basis = { kind = "inscriptions", text_id = "basis.ang.futhorc" }
 defaults = { separator = "none", direction = "ltr", max_alternatives = 4 }

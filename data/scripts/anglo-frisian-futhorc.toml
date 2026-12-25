@@ -1,0 +1,382 @@
+# Anglo-Saxon and Frisian futhorc (31 runes known from inscriptions).
+# This file holds signs, names, order and transliteration only. It is shared by every language
+# written in the futhorc, so spelling rules belong in the orthography profile of each language.
+# The standard order follows Codex Vindobonensis 795, with the additional runes ᛣ, ᛤ and ᚸ at the end.
+# The runes cweorð (ᛢ) and stan (ᛥ) are left out: they are known only from manuscripts.
+
+format_version = 1
+id = "anglo-frisian-futhorc"
+name = "Anglo-Saxon futhorc"
+
+[row_orders]
+standard = [
+  "fu.feoh",
+  "fu.ur",
+  "fu.thorn",
+  "fu.os",
+  "fu.rad",
+  "fu.cen",
+  "fu.gyfu",
+  "fu.wynn",
+  "fu.haegl",
+  "fu.nyd",
+  "fu.is",
+  "fu.ger",
+  "fu.eoh",
+  "fu.peorth",
+  "fu.eolhx",
+  "fu.sigel",
+  "fu.tir",
+  "fu.beorc",
+  "fu.eh",
+  "fu.mann",
+  "fu.lagu",
+  "fu.ing",
+  "fu.ethel",
+  "fu.daeg",
+  "fu.ac",
+  "fu.aesc",
+  "fu.yr",
+  "fu.ear",
+  "fu.calc",
+  "fu.cealc",
+  "fu.gar",
+]
+# As carved on the Thames sax (OE-GB-52), 28 runes.
+thames = [
+  "fu.feoh",
+  "fu.ur",
+  "fu.thorn",
+  "fu.os",
+  "fu.rad",
+  "fu.cen",
+  "fu.gyfu",
+  "fu.wynn",
+  "fu.haegl",
+  "fu.nyd",
+  "fu.is",
+  "fu.ger",
+  "fu.eoh",
+  "fu.peorth",
+  "fu.eolhx",
+  "fu.sigel",
+  "fu.tir",
+  "fu.beorc",
+  "fu.eh",
+  "fu.ing",
+  "fu.daeg",
+  "fu.lagu",
+  "fu.mann",
+  "fu.ethel",
+  "fu.ac",
+  "fu.aesc",
+  "fu.yr",
+  "fu.ear",
+]
+
+[[separator]]
+id = "single-dot"
+char = "᛫"
+name = "Runic single punctuation"
+
+[[separator]]
+id = "double-dot"
+char = "᛬"
+name = "Runic multiple punctuation"
+
+[[separator]]
+id = "cross"
+char = "᛭"
+name = "Runic cross punctuation"
+
+# Aett 1
+
+[[letter]]
+id = "fu.feoh"
+char = "ᚠ"
+translit = "f"
+sounds = ["f"]
+aett = 1
+names = [{ name = "feoh", language = "ang", source = "wikipedia-anglo-saxon-runes" }]
+sources = ["wikipedia-anglo-saxon-runes", "unicode-runic"]
+
+[[letter]]
+id = "fu.ur"
+char = "ᚢ"
+translit = "u"
+sounds = ["u"]
+aett = 1
+names = [{ name = "ūr", language = "ang", source = "wikipedia-anglo-saxon-runes" }]
+sources = ["wikipedia-anglo-saxon-runes", "unicode-runic"]
+
+[[letter]]
+id = "fu.thorn"
+char = "ᚦ"
+translit = "þ"
+sounds = ["θ"]
+aett = 1
+names = [{ name = "þorn", language = "ang", source = "wikipedia-anglo-saxon-runes" }]
+sources = ["wikipedia-anglo-saxon-runes", "unicode-runic"]
+
+[[letter]]
+id = "fu.os"
+char = "ᚩ"
+translit = "o"
+sounds = ["o"]
+aett = 1
+names = [{ name = "ōs", language = "ang", source = "wikipedia-anglo-saxon-runes" }]
+sources = ["wikipedia-anglo-saxon-runes", "unicode-runic"]
+
+[[letter]]
+id = "fu.rad"
+char = "ᚱ"
+translit = "r"
+sounds = ["r"]
+aett = 1
+names = [{ name = "rād", language = "ang", source = "wikipedia-anglo-saxon-runes" }]
+sources = ["wikipedia-anglo-saxon-runes", "unicode-runic"]
+
+[[letter]]
+id = "fu.cen"
+char = "ᚳ"
+translit = "c"
+sounds = ["k", "tʃ"]
+aett = 1
+names = [{ name = "ċēn", language = "ang", source = "wikipedia-anglo-saxon-runes" }]
+sources = ["wikipedia-anglo-saxon-runes", "unicode-runic"]
+
+[[letter]]
+id = "fu.gyfu"
+char = "ᚷ"
+translit = "g"
+sounds = ["g", "j"]
+aett = 1
+names = [{ name = "ġyfu", language = "ang", source = "wikipedia-anglo-saxon-runes" }]
+sources = ["wikipedia-anglo-saxon-runes", "unicode-runic"]
+
+[[letter]]
+id = "fu.wynn"
+char = "ᚹ"
+translit = "w"
+sounds = ["w"]
+aett = 1
+names = [{ name = "wynn", language = "ang", source = "wikipedia-anglo-saxon-runes" }]
+sources = ["wikipedia-anglo-saxon-runes", "unicode-runic"]
+
+# Aett 2
+
+[[letter]]
+id = "fu.haegl"
+char = "ᚻ"
+translit = "h"
+sounds = ["x"]
+aett = 2
+names = [{ name = "hæġl", language = "ang", source = "wikipedia-anglo-saxon-runes" }]
+sources = ["wikipedia-anglo-saxon-runes", "unicode-runic"]
+variants = [{ id = "fu.haegl.single-bar", char = "ᚺ", description = "Single-bar h, an older shape; the double-bar ᚻ is first dated in 698 (St Cuthbert's coffin)", source = "wikipedia-anglo-saxon-runes" }]
+
+[[letter]]
+id = "fu.nyd"
+char = "ᚾ"
+translit = "n"
+sounds = ["n"]
+aett = 2
+names = [{ name = "nȳd", language = "ang", source = "wikipedia-anglo-saxon-runes" }]
+sources = ["wikipedia-anglo-saxon-runes", "unicode-runic"]
+
+[[letter]]
+id = "fu.is"
+char = "ᛁ"
+translit = "i"
+sounds = ["i"]
+aett = 2
+names = [{ name = "īs", language = "ang", source = "wikipedia-anglo-saxon-runes" }]
+sources = ["wikipedia-anglo-saxon-runes", "unicode-runic"]
+
+# Star-shaped rune, transliterated ᴊ in RuneS: Thornhill 3 (OE-GB-82), Dover (OE-GB-25), Eyke (OE-GB-117).
+[[letter]]
+id = "fu.ger"
+char = "ᛡ"
+translit = "j"
+accepted_translit = ["ᴊ"]
+sounds = []
+aett = 2
+names = [{ name = "ġēar", language = "ang", source = "wikipedia-anglo-saxon-runes" }]
+sources = ["wikipedia-anglo-saxon-runes", "unicode-runic", "runes-find-data"]
+variants = [{ id = "fu.ger.manuscript", char = "ᛄ", description = "Shape known from manuscripts and one inscription (Brandon pin, OE-GB-10); the star shape ᛡ is the usual one on objects", source = "wikipedia-anglo-saxon-runes" }]
+
+[[letter]]
+id = "fu.eoh"
+char = "ᛇ"
+translit = "ï"
+accepted_translit = ["ʜ"]
+sounds = []
+aett = 2
+names = [{ name = "ēoh", language = "ang", source = "wikipedia-anglo-saxon-runes" }]
+sources = ["wikipedia-anglo-saxon-runes", "unicode-runic"]
+
+[[letter]]
+id = "fu.peorth"
+char = "ᛈ"
+translit = "p"
+sounds = ["p"]
+aett = 2
+names = [{ name = "peorð", language = "ang", source = "wikipedia-anglo-saxon-runes" }]
+sources = ["wikipedia-anglo-saxon-runes", "unicode-runic"]
+
+[[letter]]
+id = "fu.eolhx"
+char = "ᛉ"
+translit = "x"
+sounds = []
+aett = 2
+names = [{ name = "eolhx", language = "ang", source = "wikipedia-anglo-saxon-runes" }]
+sources = ["wikipedia-anglo-saxon-runes", "unicode-runic"]
+
+[[letter]]
+id = "fu.sigel"
+char = "ᛋ"
+translit = "s"
+sounds = ["s"]
+aett = 2
+names = [{ name = "siġel", language = "ang", source = "wikipedia-anglo-saxon-runes" }]
+sources = ["wikipedia-anglo-saxon-runes", "unicode-runic"]
+
+# Aett 3
+
+[[letter]]
+id = "fu.tir"
+char = "ᛏ"
+translit = "t"
+sounds = ["t"]
+aett = 3
+names = [{ name = "tīr", language = "ang", source = "wikipedia-anglo-saxon-runes" }]
+sources = ["wikipedia-anglo-saxon-runes", "unicode-runic"]
+
+[[letter]]
+id = "fu.beorc"
+char = "ᛒ"
+translit = "b"
+sounds = ["b"]
+aett = 3
+names = [{ name = "beorc", language = "ang", source = "wikipedia-anglo-saxon-runes" }]
+sources = ["wikipedia-anglo-saxon-runes", "unicode-runic"]
+
+[[letter]]
+id = "fu.eh"
+char = "ᛖ"
+translit = "e"
+sounds = ["e"]
+aett = 3
+names = [{ name = "eh", language = "ang", source = "wikipedia-anglo-saxon-runes" }]
+sources = ["wikipedia-anglo-saxon-runes", "unicode-runic"]
+
+[[letter]]
+id = "fu.mann"
+char = "ᛗ"
+translit = "m"
+sounds = ["m"]
+aett = 3
+names = [{ name = "mann", language = "ang", source = "wikipedia-anglo-saxon-runes" }]
+sources = ["wikipedia-anglo-saxon-runes", "unicode-runic"]
+
+[[letter]]
+id = "fu.lagu"
+char = "ᛚ"
+translit = "l"
+sounds = ["l"]
+aett = 3
+names = [{ name = "lagu", language = "ang", source = "wikipedia-anglo-saxon-runes" }]
+sources = ["wikipedia-anglo-saxon-runes", "unicode-runic"]
+
+[[letter]]
+id = "fu.ing"
+char = "ᛝ"
+translit = "ŋ"
+sounds = ["ŋ"]
+aett = 3
+names = [{ name = "ing", language = "ang", source = "wikipedia-anglo-saxon-runes" }]
+sources = ["wikipedia-anglo-saxon-runes", "unicode-runic"]
+
+[[letter]]
+id = "fu.ethel"
+char = "ᛟ"
+translit = "œ"
+sounds = ["ø"]
+aett = 3
+names = [{ name = "ēþel", language = "ang", source = "wikipedia-anglo-saxon-runes" }]
+sources = ["wikipedia-anglo-saxon-runes", "unicode-runic"]
+
+[[letter]]
+id = "fu.daeg"
+char = "ᛞ"
+translit = "d"
+sounds = ["d"]
+aett = 3
+names = [{ name = "dæġ", language = "ang", source = "wikipedia-anglo-saxon-runes" }]
+sources = ["wikipedia-anglo-saxon-runes", "unicode-runic"]
+
+# Runes added in England and Frisia
+
+[[letter]]
+id = "fu.ac"
+char = "ᚪ"
+translit = "a"
+sounds = ["a"]
+names = [{ name = "āc", language = "ang", source = "wikipedia-anglo-saxon-runes" }]
+sources = ["wikipedia-anglo-saxon-runes", "unicode-runic"]
+
+[[letter]]
+id = "fu.aesc"
+char = "ᚫ"
+translit = "æ"
+sounds = ["ɛ"]
+names = [{ name = "æsċ", language = "ang", source = "wikipedia-anglo-saxon-runes" }]
+sources = ["wikipedia-anglo-saxon-runes", "unicode-runic"]
+
+[[letter]]
+id = "fu.yr"
+char = "ᚣ"
+translit = "y"
+sounds = ["y"]
+names = [{ name = "ȳr", language = "ang", source = "wikipedia-anglo-saxon-runes" }]
+sources = ["wikipedia-anglo-saxon-runes", "unicode-runic"]
+
+# Dickins writes êa. RuneS writes e^a. Plain ea is two runes (ᛖᚪ), so it cannot stand for ᛠ.
+[[letter]]
+id = "fu.ear"
+char = "ᛠ"
+translit = "êa"
+accepted_translit = ["e͡a", "e^a"]
+sounds = []
+names = [{ name = "ēar", language = "ang", source = "wikipedia-anglo-saxon-runes" }]
+sources = ["wikipedia-anglo-saxon-runes", "unicode-runic", "runes-find-data"]
+
+# Bewcastle (OE-GB-5), Thornhill 3 (OE-GB-82), Ruthwell (OE-GB-69).
+[[letter]]
+id = "fu.calc"
+char = "ᛣ"
+translit = "k"
+sounds = []
+names = [{ name = "calc", language = "ang", source = "wikipedia-anglo-saxon-runes" }]
+sources = ["wikipedia-anglo-saxon-runes", "unicode-runic", "runes-find-data"]
+
+# Second k-rune, only on the Ruthwell cross (OE-GB-69), transliterated ᴋ in RuneS. The name is the
+# modern one in Unicode; no source from the period names it.
+[[letter]]
+id = "fu.cealc"
+char = "ᛤ"
+translit = "ᴋ"
+sounds = []
+names = [{ name = "cealc", language = "en", source = "unicode-runic", uncertain = true }]
+sources = ["wikipedia-anglo-saxon-runes", "unicode-runic", "runes-find-data"]
+
+# Ruthwell (OE-GB-69) and Bewcastle (OE-GB-5), transliterated G in RuneS.
+[[letter]]
+id = "fu.gar"
+char = "ᚸ"
+translit = "ḡ"
+accepted_translit = ["G"]
+sounds = []
+names = [{ name = "gār", language = "ang", source = "wikipedia-anglo-saxon-runes" }]
+sources = ["wikipedia-anglo-saxon-runes", "unicode-runic", "runes-find-data"]

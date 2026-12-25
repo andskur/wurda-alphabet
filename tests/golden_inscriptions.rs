@@ -169,7 +169,7 @@ impl Lexicon for GoldenLexicon {
     }
 
     fn known(&self, language: &str, candidates: &[&str]) -> Vec<LexiconHit> {
-        if language != "gem-pro" && language != "non" {
+        if !matches!(language, "gem-pro" | "non" | "ang") {
             return Vec::new();
         }
         let mut out = Vec::new();
@@ -178,7 +178,7 @@ impl Lexicon for GoldenLexicon {
             let folded = trimmed.to_lowercase();
             if let Some(hits) = self.entries.get(&folded) {
                 for hit in hits {
-                    if language == "non" || hit.candidate == trimmed {
+                    if language != "gem-pro" || hit.candidate == trimmed {
                         out.push(hit.clone());
                     }
                 }

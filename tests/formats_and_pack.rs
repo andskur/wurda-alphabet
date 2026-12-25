@@ -42,7 +42,7 @@ fn builtin_pack_loads_under_5ms_and_exposes_starter_metadata() {
     }
     let decoded = decoded.unwrap();
     // Keep the 5 ms decode gate strict in release builds; allow headroom for unoptimised
-    // debug builds on shared CI runners now that the pack carries four scripts.
+    // debug builds on shared CI runners now that the pack carries five scripts.
     let limit_ms = if cfg!(debug_assertions) { 25 } else { 5 };
     assert!(
         min_elapsed.as_millis() < limit_ms,
@@ -51,11 +51,11 @@ fn builtin_pack_loads_under_5ms_and_exposes_starter_metadata() {
 
     let alpha = Alphabet::builtin();
     assert_eq!(&decoded, alpha);
-    assert_eq!(alpha.rule_pack_version(), "2026.12.8");
+    assert_eq!(alpha.rule_pack_version(), "2026.12.9");
     assert_eq!(alpha.format_version(), (RULE_PACK_FORMAT_MAJOR, 0));
 
     let scripts = alpha.scripts();
-    assert_eq!(scripts.len(), 4);
+    assert_eq!(scripts.len(), 5);
     assert_eq!(scripts[0].id, "elder-futhark");
     assert_eq!(scripts[0].name, "Elder Futhark");
     assert_eq!(scripts[0].letters.len(), 24);
@@ -64,7 +64,7 @@ fn builtin_pack_loads_under_5ms_and_exposes_starter_metadata() {
     assert_eq!(scripts[0].letters[8].id, "elder.hagalaz");
 
     let pairings = alpha.pairings();
-    assert_eq!(pairings.len(), 4);
+    assert_eq!(pairings.len(), 5);
     assert_eq!(pairings[0].id, "gem-pro.elder-futhark");
     assert_eq!(pairings[0].phonology.id, "gem-pro.wiktionary");
     assert_eq!(pairings[0].orthography.id, "elder-futhark.early");
@@ -488,7 +488,7 @@ defaults = { separator = "none", direction = "ltr", max_alternatives = 4 }
     fn all_starter_data_files_validate_and_parse() {
         assert_eq!(
             parse_pack("pack.toml", VALID_PACK).unwrap().content_version,
-            "2026.12.8"
+            "2026.12.9"
         );
         assert_eq!(
             parse_sources("sources.toml", VALID_SOURCES)
@@ -1082,7 +1082,7 @@ fn runtime_from_rule_pack_rejects_invalid_key_family_constraints() {
     // 1. Invalid key_family pattern (uppercase / space).
     let mut bad_pattern = base.clone();
     bad_pattern.orthography[1].key_family = Some("Younger Futhark".to_owned());
-    let bytes = build_test_pack_bytes("2026.12.8", &bad_pattern);
+    let bytes = build_test_pack_bytes("2026.12.9", &bad_pattern);
     let err = Alphabet::from_rule_pack(&bytes).unwrap_err();
     assert_eq!(err.code(), "rule_pack");
     assert!(err.to_string().contains("key_family"), "got: {err}");
@@ -1090,7 +1090,7 @@ fn runtime_from_rule_pack_rejects_invalid_key_family_constraints() {
     // 2. Empty key_family.
     let mut empty_fam = base.clone();
     empty_fam.orthography[1].key_family = Some(String::new());
-    let bytes = build_test_pack_bytes("2026.12.8", &empty_fam);
+    let bytes = build_test_pack_bytes("2026.12.9", &empty_fam);
     let err = Alphabet::from_rule_pack(&bytes).unwrap_err();
     assert_eq!(err.code(), "rule_pack");
     assert!(err.to_string().contains("key_family"), "got: {err}");
@@ -1098,7 +1098,7 @@ fn runtime_from_rule_pack_rejects_invalid_key_family_constraints() {
     // 3. Mismatched major version within the same key_family.
     let mut bad_major = base.clone();
     bad_major.orthography[2].version = "2.0.0".to_owned();
-    let bytes = build_test_pack_bytes("2026.12.8", &bad_major);
+    let bytes = build_test_pack_bytes("2026.12.9", &bad_major);
     let err = Alphabet::from_rule_pack(&bytes).unwrap_err();
     assert_eq!(err.code(), "rule_pack");
     assert!(
@@ -1112,7 +1112,7 @@ fn runtime_from_rule_pack_rejects_invalid_key_family_constraints() {
     collision.orthography[1].key_family = Some(elder_id);
     collision.orthography[2].key_family = None;
     collision.orthography[3].key_family = None;
-    let bytes = build_test_pack_bytes("2026.12.8", &collision);
+    let bytes = build_test_pack_bytes("2026.12.9", &collision);
     let err = Alphabet::from_rule_pack(&bytes).unwrap_err();
     assert_eq!(err.code(), "rule_pack");
     assert!(err.to_string().contains("collides"), "got: {err}");

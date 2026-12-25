@@ -17,8 +17,8 @@ fn sounds_inventory_matches_all_27_ipa_entries_and_features() {
         .collect();
     assert_eq!(
         by_id.len(),
-        31,
-        "expected 27 v0.1 + 4 Younger Futhark sounds"
+        32,
+        "expected 27 v0.1 + 4 Younger Futhark sounds + 1 Old English sound"
     );
 
     let expected_vowels: &[(&str, &str, VowelHeight, VowelBackness, YesNo)] = &[
@@ -572,7 +572,7 @@ defaults = { separator = "none", direction = "ltr", max_alternatives = 4 }
         let script = parse_script("scripts/elder-futhark.toml", VALID_SCRIPT).unwrap();
         assert_eq!(script.letter.len(), 24);
         let sounds = parse_sounds("sounds.toml", VALID_SOUNDS).unwrap();
-        assert_eq!(sounds.sound.len(), 31);
+        assert_eq!(sounds.sound.len(), 32);
 
         // 1. Schema rejects missing letter-level `sources`.
         let missing_letter_sources = r#"

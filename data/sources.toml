@@ -134,3 +134,35 @@ title = "Old Norse language (normalised orthography)"
 publisher = "Wiktionary"
 url = "https://en.wiktionary.org/wiki/Category:Old_Norse_language"
 reference = "Wiktionary, Old Norse normalised spelling convention, https://en.wiktionary.org/wiki/Category:Old_Norse_language"
+
+[[source]]
+id = "wiktionary-ang"
+title = "Old English language (normalised orthography)"
+publisher = "Wiktionary"
+url = "https://en.wiktionary.org/wiki/Category:Old_English_language"
+reference = "Wiktionary, Old English normalised spelling, https://en.wiktionary.org/wiki/Category:Old_English_language"
+note = "Macrons mark long vowels; ċ and ġ mark the soft sounds"
+
+[[source]]
+id = "wikipedia-anglo-saxon-runes"
+title = "Anglo-Saxon runes"
+url = "https://en.wikipedia.org/wiki/Anglo-Saxon_runes"
+reference = "Wikipedia, Anglo-Saxon runes (letter names, shapes and overview pending handbook check)"
+note = "Accessed 2026-12-25"
+
+[[source]]
+id = "page-1984"
+title = "On the Transliteration of English Runes"
+authors = ["R. I. Page"]
+year = 1984
+url = "https://www.arild-hauge.com/PDF/On%20the%20Transliteration%20of%20English%20Runes,%20R.I.Page.pdf"
+reference = "R. I. Page, On the Transliteration of English Runes, Medieval Archaeology 28, 1984"
+note = "Opened 2026-12-25; revises the system of Dickins 1932"
+
+[[source]]
+id = "runes-find-data"
+title = "RunesDB.de find data"
+publisher = "Niedersächsische Akademie der Wissenschaften zu Göttingen, project RuneS"
+url = "https://zenodo.org/records/17531311"
+reference = "RunesDB.de find data, Göttingen Academy of Sciences, https://zenodo.org/records/17531311 (CC BY-SA 4.0); finds are cited by OE number"
+note = "Opened 2026-12-25; 93 finds with an OE number"

@@ -1,0 +1,148 @@
+# Standard transliteration profile for the Anglo-Saxon and Frisian futhorc (31 runes, 3 separators).
+# Letters follow Dickins as revised by Page 1984, with ᴋ for the second k-rune as in RuneS.
+# RuneS letters for the same runes are accepted on input.
+
+format_version = 1
+id = "anglo-frisian-futhorc.standard"
+version = "1.0.0"
+script = "anglo-frisian-futhorc"
+
+[[mapping]]
+letter = "fu.feoh"
+output = "f"
+
+[[mapping]]
+letter = "fu.ur"
+output = "u"
+
+[[mapping]]
+letter = "fu.thorn"
+output = "þ"
+
+[[mapping]]
+letter = "fu.os"
+output = "o"
+
+[[mapping]]
+letter = "fu.rad"
+output = "r"
+
+[[mapping]]
+letter = "fu.cen"
+output = "c"
+
+[[mapping]]
+letter = "fu.gyfu"
+output = "g"
+
+[[mapping]]
+letter = "fu.wynn"
+output = "w"
+
+[[mapping]]
+letter = "fu.haegl"
+output = "h"
+
+[[mapping]]
+letter = "fu.nyd"
+output = "n"
+
+[[mapping]]
+letter = "fu.is"
+output = "i"
+
+[[mapping]]
+letter = "fu.ger"
+output = "j"
+accepted = ["ᴊ"]
+
+[[mapping]]
+letter = "fu.eoh"
+output = "ï"
+accepted = ["ʜ"]
+
+[[mapping]]
+letter = "fu.peorth"
+output = "p"
+
+[[mapping]]
+letter = "fu.eolhx"
+output = "x"
+
+[[mapping]]
+letter = "fu.sigel"
+output = "s"
+
+[[mapping]]
+letter = "fu.tir"
+output = "t"
+
+[[mapping]]
+letter = "fu.beorc"
+output = "b"
+
+[[mapping]]
+letter = "fu.eh"
+output = "e"
+
+[[mapping]]
+letter = "fu.mann"
+output = "m"
+
+[[mapping]]
+letter = "fu.lagu"
+output = "l"
+
+[[mapping]]
+letter = "fu.ing"
+output = "ŋ"
+
+[[mapping]]
+letter = "fu.ethel"
+output = "œ"
+
+[[mapping]]
+letter = "fu.daeg"
+output = "d"
+
+[[mapping]]
+letter = "fu.ac"
+output = "a"
+
+[[mapping]]
+letter = "fu.aesc"
+output = "æ"
+
+[[mapping]]
+letter = "fu.yr"
+output = "y"
+
+[[mapping]]
+letter = "fu.ear"
+output = "êa"
+accepted = ["e͡a", "e^a"]
+
+[[mapping]]
+letter = "fu.calc"
+output = "k"
+
+[[mapping]]
+letter = "fu.cealc"
+output = "ᴋ"
+
+[[mapping]]
+letter = "fu.gar"
+output = "ḡ"
+accepted = ["G"]
+
+[[separator]]
+char = "᛫"
+output = "·"
+
+[[separator]]
+char = "᛬"
+output = ":"
+
+[[separator]]
+char = "᛭"
+output = "+"

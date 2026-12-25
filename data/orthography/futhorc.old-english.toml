@@ -1,0 +1,246 @@
+# Old English orthography profile for the futhorc, from finds of the 7th to the 11th century.
+# Rule choices are checked against the 93 finds with an OE number in the RuneS find data (Zenodo 17531311).
+# The spelling of the finds is mostly Northumbrian or Mercian and older than the West Saxon forms of the
+# dictionaries. Such differences belong to the word, not to the use of the runes, and get no rule here.
+# Rules stay check = "pending" awaiting expert review.
+
+format_version = 1
+id = "futhorc.old-english"
+version = "1.0.0"
+script = "anglo-frisian-futhorc"
+period = { from = 600, to = 1100, proposed = true }
+sources = ["runes-find-data", "page-1984"]
+
+[direction]
+id = "fuo.direction"
+default = "ltr"
+supported = ["ltr", "rtl", "boustrophedon"]
+mode = "default"
+status = "attested"
+status_note = "left to right by default; right to left also occurs"
+check = "pending"
+note = "Left to right by default; right to left and boustrophedon on request."
+sources = ["runes-find-data"]
+
+# 1. Feature rules
+
+[[rule]]
+id = "fuo.length"
+stage = "feature"
+note = "Long vowels are written like short ones."
+match = [{ class = "vowel", length = ["long", "overlong"] }]
+action = { set = { length = "short" } }
+mode = "always"
+status = "attested"
+check = "pending"
+sources = ["runes-find-data"]
+examples = ["dēad -> dêad (OE-GB-109)"]
+
+# 2. Cluster rules
+
+[[rule]]
+id = "fuo.ea-two"
+stage = "cluster"
+note = "The diphthong ea written with two runes."
+match = [{ sound = "e" }, { sound = "a" }]
+action = { replace = { letters = ["fu.eh", "fu.ac"] } }
+mode = "variant"
+replaces = "fuo.ea"
+status = "attested"
+status_note = "diphthong ea in the finds: ear rune in Beagnoþ (OE-GB-52), Eadred and Eadþegn (OE-GB-81), Gislheard (OE-GB-25), dead (OE-GB-109), Budheard and -earding (OE-GB-117), heafunæs and fearran (OE-GB-69), Eadbald (OE-I-66, OE-I-67); two runes in Eadruf (OE-GB-115) and giuþeasu (OE-F-3)"
+check = "pending"
+sources = ["runes-find-data"]
+examples = ["Ēadrūf -> eadruf (OE-GB-115)"]
+
+[[rule]]
+id = "fuo.ea"
+stage = "cluster"
+note = "The diphthong ea has its own rune (ēar)."
+match = [{ sound = "e" }, { sound = "a" }]
+action = { replace = { letters = ["fu.ear"] } }
+mode = "default"
+status = "attested"
+status_note = "diphthong ea in the finds: ear rune in Beagnoþ (OE-GB-52), Eadred and Eadþegn (OE-GB-81), Gislheard (OE-GB-25), dead (OE-GB-109), Budheard and -earding (OE-GB-117), heafunæs and fearran (OE-GB-69), Eadbald (OE-I-66, OE-I-67); two runes in Eadruf (OE-GB-115) and giuþeasu (OE-F-3)"
+check = "pending"
+sources = ["runes-find-data"]
+examples = ["Bēagnōþ -> bêagnoþ (OE-GB-52)", "dēad -> dêad (OE-GB-109)"]
+
+[[rule]]
+id = "fuo.ng-two"
+stage = "cluster"
+note = "ng written with two runes."
+match = [{ sound = "n" }, { sound = ["g", "j"] }]
+action = { replace = { letters = ["fu.nyd", "fu.gyfu"] } }
+mode = "variant"
+replaces = "fuo.ng"
+status = "attested"
+status_note = "clear words: one rune in kyniŋc and uŋket (OE-GB-69) and -eardiŋ (OE-GB-117); two runes in hring (OE-GB-89)"
+check = "pending"
+sources = ["runes-find-data"]
+examples = ["hring -> hring (OE-GB-89)"]
+
+[[rule]]
+id = "fuo.ng"
+stage = "cluster"
+note = "ng is written with one rune (ing)."
+match = [{ sound = "n" }, { sound = ["g", "j"] }]
+action = { replace = { letters = ["fu.ing"] } }
+mode = "default"
+status = "attested"
+status_note = "clear words: one rune in kyniŋc and uŋket (OE-GB-69) and -eardiŋ (OE-GB-117); two runes in hring (OE-GB-89)"
+check = "pending"
+sources = ["runes-find-data"]
+examples = ["Bilhearding -> bilhêardiŋ (OE-GB-117)"]
+
+[[rule]]
+id = "fuo.z"
+stage = "cluster"
+note = "z is written ts."
+match = [{ sound = "z" }]
+action = { replace = { sounds = ["t", "s"] } }
+mode = "always"
+status = "convention"
+status_note = "no native word with z in the finds"
+check = "pending"
+sources = ["runes-find-data"]
+examples = ["milts -> milts"]
+
+[[rule]]
+id = "fuo.ht-eoh"
+stage = "letter"
+note = "h before t written with the eoh rune."
+match = [{ sound = "x" }]
+right = [{ sound = "t" }]
+action = { replace = { letters = ["fu.eoh"] } }
+mode = "variant"
+replaces = "fuo.ht"
+status = "attested"
+status_note = "h before t: hægl rune in worohtæ (OE-GB-36), warht (OE-GB-117), berht- (OE-GB-82); eoh rune in almehttig (OE-GB-69) and Torhtred (OE-GB-29)"
+check = "pending"
+sources = ["runes-find-data"]
+examples = ["ælmihtiġ -> almeïttig (OE-GB-69)"]
+
+[[rule]]
+id = "fuo.ht"
+stage = "letter"
+note = "h before t is written with the h rune."
+match = [{ sound = "x" }]
+right = [{ sound = "t" }]
+action = { replace = { from_letter_table = true } }
+mode = "default"
+status = "attested"
+status_note = "h before t: hægl rune in worohtæ (OE-GB-36), warht (OE-GB-117), berht- (OE-GB-82); eoh rune in almehttig (OE-GB-69) and Torhtred (OE-GB-29)"
+check = "pending"
+sources = ["runes-find-data"]
+examples = ["worhte -> worohtæ (OE-GB-36)"]
+
+# 3. Letter rules
+
+[[rule]]
+id = "fuo.k-calc"
+stage = "letter"
+note = "Hard c written with the calc rune."
+match = [{ sound = "k" }]
+action = { replace = { letters = ["fu.calc"] } }
+mode = "variant"
+replaces = "fuo.k"
+status = "attested"
+status_note = "hard c: cen rune in becun (OE-GB-26), Cuþbere(ht) and Cynibalþ (OE-GB-38), folcæ (OE-GB-65), Franks Casket throughout (OE-F-3); calc rune in kyniburuḡ (OE-GB-5), bekun (OE-GB-29, OE-GB-82), Ruthwell (OE-GB-69)"
+check = "pending"
+sources = ["runes-find-data"]
+examples = ["bēacn -> bekun (OE-GB-82)"]
+
+[[rule]]
+id = "fuo.k"
+stage = "letter"
+note = "c is written with the cen rune, whether hard or soft."
+match = [{ sound = "k" }]
+action = { replace = { letters = ["fu.cen"] } }
+mode = "default"
+status = "attested"
+status_note = "hard c: cen rune in becun (OE-GB-26), Cuþbere(ht) and Cynibalþ (OE-GB-38), folcæ (OE-GB-65), Franks Casket throughout (OE-F-3); calc rune in kyniburuḡ (OE-GB-5), bekun (OE-GB-29, OE-GB-82), Ruthwell (OE-GB-69)"
+check = "pending"
+sources = ["runes-find-data"]
+examples = ["bēacn -> becun (OE-GB-26)"]
+
+[[rule]]
+id = "fuo.g-gar"
+stage = "letter"
+note = "Hard g written with the gar rune."
+match = [{ sound = "g" }]
+action = { replace = { letters = ["fu.gar"] } }
+mode = "variant"
+replaces = "fuo.g"
+status = "attested"
+status_note = "hard g: gyfu rune in most finds; gar rune in kyniburuḡ (OE-GB-5) and in part of Ruthwell (OE-GB-69)"
+check = "pending"
+sources = ["runes-find-data"]
+examples = ["god -> ḡod- (OE-GB-69)"]
+
+[[rule]]
+id = "fuo.g"
+stage = "letter"
+note = "Hard g is written with the gyfu rune."
+match = [{ sound = "g" }]
+action = { replace = { letters = ["fu.gyfu"] } }
+mode = "default"
+status = "attested"
+status_note = "hard g: gyfu rune in most finds; gar rune in kyniburuḡ (OE-GB-5) and in part of Ruthwell (OE-GB-69)"
+check = "pending"
+sources = ["runes-find-data"]
+examples = ["gār- -> gar- (OE-F-3)"]
+
+[[rule]]
+id = "fuo.j-ger"
+stage = "letter"
+note = "Soft g at the start of a word written with the star-shaped j rune."
+left = ["#"]
+match = [{ sound = "j" }]
+action = { replace = { letters = ["fu.ger"] } }
+mode = "variant"
+replaces = "fuo.j"
+status = "attested"
+status_note = "soft g before a vowel: gyfu rune in gebiddaþ and its forms (OE-GB-26, OE-GB-29, OE-GB-38, OE-GB-82), gisl (OE-F-3); star rune in Gislheard (OE-GB-25), Gilsuiþ (OE-GB-82), gewarht (OE-GB-117)"
+check = "pending"
+sources = ["runes-find-data"]
+examples = ["ġeworht -> jæwarhtt (OE-GB-117)"]
+
+[[rule]]
+id = "fuo.j"
+stage = "letter"
+note = "Soft g at the start of a word is written with the gyfu rune."
+left = ["#"]
+match = [{ sound = "j" }]
+action = { replace = { letters = ["fu.gyfu"] } }
+mode = "default"
+status = "attested"
+status_note = "soft g before a vowel: gyfu rune in gebiddaþ and its forms (OE-GB-26, OE-GB-29, OE-GB-38, OE-GB-82), gisl (OE-F-3); star rune in Gislheard (OE-GB-25), Gilsuiþ (OE-GB-82), gewarht (OE-GB-117)"
+check = "pending"
+sources = ["runes-find-data"]
+examples = ["ġebidde -> gebid- (OE-GB-26)"]
+
+[[rule]]
+id = "fuo.letters"
+stage = "letter"
+note = "Every remaining sound maps to its rune by the script letter table."
+match = [{ class = ["vowel", "consonant"] }]
+action = { replace = { from_letter_table = true } }
+mode = "always"
+status = "attested"
+check = "pending"
+sources = ["runes-find-data"]
+examples = ["fisċ -> fisc (OE-F-3)", "þis -> þis (OE-GB-105)"]
+
+# 4. Separator rules
+
+[[rule]]
+id = "fuo.separator"
+stage = "separator"
+note = "Words run together by default; dividers or space are applied on request."
+match = ["#"]
+action = { replace = { separator = "none" } }
+mode = "default"
+status = "attested"
+check = "pending"
+sources = ["runes-find-data"]
+examples = ["flodu ahof on -> floduahofon (OE-F-3)"]

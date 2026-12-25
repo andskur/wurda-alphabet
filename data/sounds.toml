@@ -338,3 +338,14 @@ voice = "yes"
 length = "short"
 note = "Viking Age palatal rhotic reflex of Proto-Germanic *z, written with the yr rune (ᛦ/ᛧ)"
 sources = ["rundata", "wikipedia-younger-futhark"]
+
+[[sound]]
+id = "tʃ"
+ipa = "tʃ"
+class = "consonant"
+place = "palatal"
+manner = "stop"
+voice = "no"
+length = "short"
+note = "Old English soft c (ċ), an affricate; grouped with the stops because the inventory has no affricate class"
+sources = ["wiktionary-ang"]

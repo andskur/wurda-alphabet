@@ -28,7 +28,8 @@ Licensed under the Mozilla Public License, version 2.0 (see [LICENSE](LICENSE)).
 - **Orthography writer** ([data/orthography/elder-futhark.early.toml](data/orthography/elder-futhark.early.toml)): Runs ordered `feature`, `cluster`, `letter`, and `separator` rules, returning Unicode runes, glyph spans, rule traces, selectable alternatives, warnings, writing direction, and profile basis metadata.
 - **Transliteration** ([data/translit/elder-futhark.standard.toml](data/translit/elder-futhark.standard.toml)): Provides lossless 1-to-1 rune/divider transliteration plus lenient decoding for accepted aliases (`ng`, `R`).
 - **Reader and lexicon ranking**: Computes canonical rune keys and inverts phonology/orthography rules under bounded search caps to rank candidate spellings against an optional `Lexicon` implementation.
-- **Binary rule packs** (`WURDARP\0`): Compile-time `build.rs` validates every data file against the JSON Schemas in [schemas/](schemas/) and embeds the built-in pack (content version `2026.12.6`); callers can also load packs from bytes via `Alphabet::from_rule_pack`.
+- **Old English in the Anglo-Saxon futhorc** (`ang.futhorc`): 31 signs in [data/scripts/anglo-frisian-futhorc.toml](data/scripts/anglo-frisian-futhorc.toml), shared with later languages written in the futhorc, and Old English spelling in [data/orthography/futhorc.old-english.toml](data/orthography/futhorc.old-english.toml).
+- **Binary rule packs** (`WURDARP\0`): Compile-time `build.rs` validates every data file against the JSON Schemas in [schemas/](schemas/) and embeds the built-in pack (content version `2026.12.9`); callers can also load packs from bytes via `Alphabet::from_rule_pack`.
 
 ## Crate Features
 

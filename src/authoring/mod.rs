@@ -452,7 +452,21 @@ pub fn compile_rule_pack_from_inputs(
     }
 
     let mut scripts: Vec<ScriptFile> = scripts_with_names.into_iter().map(|(_, s)| s).collect();
-    scripts.sort_by(|a, b| a.id.cmp(&b.id));
+    // Scripts and pairings keep the order of `pairings.toml`. Callers take the first pairing of a
+    // language as its default, and bare runes are read in the first script that has them all, so
+    // the order is a choice made in the data and must not depend on the spelling of an id.
+    let script_rank = |id: &str| {
+        pairings_file
+            .pairing
+            .iter()
+            .position(|p| {
+                orthography_with_names
+                    .iter()
+                    .any(|(_, o)| o.id == p.orthography && o.script == id)
+            })
+            .unwrap_or(usize::MAX)
+    };
+    scripts.sort_by_cached_key(|s| (script_rank(&s.id), s.id.clone()));
 
     let mut phonology: Vec<PhonologyProfile> =
         phonology_with_names.into_iter().map(|(_, p)| p).collect();
@@ -475,8 +489,7 @@ pub fn compile_rule_pack_from_inputs(
     let mut sounds = sounds_file.sound;
     sounds.sort_by(|a, b| a.id.cmp(&b.id));
 
-    let mut pairings = pairings_file.pairing;
-    pairings.sort_by(|a, b| a.id.cmp(&b.id));
+    let pairings = pairings_file.pairing;
 
     let payload = RulePackPayload {
         sounds,
