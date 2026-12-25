@@ -21,3 +21,7 @@ text = "This rendering writes normalised Old Norse in staveless (Hälsinge) rune
 [[basis]]
 id = "basis.ang.futhorc"
 text = "This rendering writes normalised Old English in the Anglo-Saxon futhorc with the spelling habits of finds from the 7th to the 11th century (RuneS find data, OE numbers). Dictionary spelling is mostly West Saxon, while most finds are Northumbrian or Mercian and often older, so a word can look different on a real object: bēacn is becun on the Falstone stone and bekun on Thornhill 3."
+
+[[basis]]
+id = "basis.ofs.anglo-frisian-futhorc"
+text = "This rendering is a convention of Wurda. The rune finds from Frisia date from about 400 to 950, and Old Frisian is known from manuscripts of about 1200 to 1550, so the words of the dictionaries were not written in runes. Each sound takes the rune it has in the Frisian finds where one shows it (RuneS find data), and otherwise the rune of the Old English finds."

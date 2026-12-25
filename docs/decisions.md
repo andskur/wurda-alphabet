@@ -181,3 +181,17 @@ This log records engineering and linguistic choices made while building `wurda-a
   9. The rule pack keeps scripts and pairings in the order of `pairings.toml`. They used to be sorted by id, which would have put `ang.futhorc` before `gem-pro.elder-futhark` and changed the default script for bare runes. For the older entries both orders are the same.
 - **Result:** 20 finds are golden tests. Wiktionary gives a rune spelling for 46 Old English words: 18 match exactly and one more matches through an alternative. Most of the others are older or northern forms, or another case of the word.
 - **Open:** ᛇ as a vowel (Dover, Thornhill 2) and ᛤ have no spelling rule. The rules need an expert check.
+
+## 2026-12-25: Old Frisian spelling in the futhorc
+
+- **Question:** How is Old Frisian written in runes, when the Frisian finds date from about 400 to 950 and the manuscripts from about 1200 to 1550?
+- **Evidence:** The 19 finds with a Frisian number in the RuneS find data (https://zenodo.org/records/17531311, CC BY-SA 4.0), Old Frisian spellings in Wiktionary, and the headwords of Richthofen, Altfriesisches Wörterbuch (1840, https://archive.org/details/b22007787).
+- **Choice:**
+  1. The pairing `ofs.anglo-frisian-futhorc` uses the shared script `anglo-frisian-futhorc` without changes and has the basis kind `convention`.
+  2. Sounds that a find shows follow the find: k is ᚳ (*kobu*, *katæ*), sk is ᛋᚳ (*skanomodu*), and the g of *-gisl* is the star rune ᛡ (*adujislu*, an uncertain reading). ᚷ is the alternative for j.
+  3. RuneS writes `ᴀ` in *hᴀdᴀ* and *skᴀnomodu* for ᚪ. In that notation a plain `a` can stand for ᚫ, so golden tests compare runes only where the notation is clear.
+  4. No Frisian find has ng. It follows Old English: ᛝ, with ᚾᚷ as the alternative.
+  5. v is written like f, x is written ᚻᛋ, and vowel length is not written.
+  6. The manuscripts and Richthofen write i for both i and j, so i before a vowel at the start of a word is j (*iung*, *jung*). The spelling with ᛁ is the alternative.
+  7. Richthofen lists sk and sch, sz, tz and ts, kw and qu as spellings of the same words. They give the same runes.
+- **Open:** The rules need an expert check, so every rule keeps `check = "pending"`.

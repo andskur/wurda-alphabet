@@ -166,3 +166,20 @@ publisher = "Niedersächsische Akademie der Wissenschaften zu Göttingen, projec
 url = "https://zenodo.org/records/17531311"
 reference = "RunesDB.de find data, Göttingen Academy of Sciences, https://zenodo.org/records/17531311 (CC BY-SA 4.0); finds are cited by OE number"
 note = "Opened 2026-12-25; 93 finds with an OE number"
+
+[[source]]
+id = "wiktionary-ofs"
+title = "Old Frisian language (normalised orthography)"
+publisher = "Wiktionary"
+url = "https://en.wiktionary.org/wiki/Category:Old_Frisian_language"
+reference = "Wiktionary, Old Frisian normalised spelling, https://en.wiktionary.org/wiki/Category:Old_Frisian_language"
+note = "Macrons mark long vowels"
+
+[[source]]
+id = "richthofen-1840"
+title = "Altfriesisches Wörterbuch"
+authors = ["Karl von Richthofen"]
+year = 1840
+url = "https://archive.org/details/b22007787"
+reference = "Karl von Richthofen, Altfriesisches Wörterbuch, Göttingen 1840, https://archive.org/details/b22007787"
+note = "Page images opened 2026-12-25"

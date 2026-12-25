@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Anglo-Saxon futhorc (`anglo-frisian-futhorc`, 31 runes) and Old English spelling (`ang.futhorc`), checked against 20 finds.
+- Old Frisian spelling in the same runes (`ofs.anglo-frisian-futhorc`), marked as a convention.
 
 ### Changed
 

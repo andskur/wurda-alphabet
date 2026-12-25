@@ -43,3 +43,11 @@ orthography = "futhorc.old-english"
 transliteration = "anglo-frisian-futhorc.standard"
 basis = { kind = "inscriptions", text_id = "basis.ang.futhorc" }
 defaults = { separator = "none", direction = "ltr", max_alternatives = 4 }
+
+[[pairing]]
+id = "ofs.anglo-frisian-futhorc"
+phonology = "ofs.wiktionary"
+orthography = "futhorc.old-frisian"
+transliteration = "anglo-frisian-futhorc.standard"
+basis = { kind = "convention", text_id = "basis.ofs.anglo-frisian-futhorc" }
+defaults = { separator = "none", direction = "ltr", max_alternatives = 4 }

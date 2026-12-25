@@ -51,7 +51,7 @@ fn builtin_pack_loads_under_5ms_and_exposes_starter_metadata() {
 
     let alpha = Alphabet::builtin();
     assert_eq!(&decoded, alpha);
-    assert_eq!(alpha.rule_pack_version(), "2026.12.9");
+    assert_eq!(alpha.rule_pack_version(), "2026.12.10");
     assert_eq!(alpha.format_version(), (RULE_PACK_FORMAT_MAJOR, 0));
 
     let scripts = alpha.scripts();
@@ -64,7 +64,7 @@ fn builtin_pack_loads_under_5ms_and_exposes_starter_metadata() {
     assert_eq!(scripts[0].letters[8].id, "elder.hagalaz");
 
     let pairings = alpha.pairings();
-    assert_eq!(pairings.len(), 5);
+    assert_eq!(pairings.len(), 6);
     assert_eq!(pairings[0].id, "gem-pro.elder-futhark");
     assert_eq!(pairings[0].phonology.id, "gem-pro.wiktionary");
     assert_eq!(pairings[0].orthography.id, "elder-futhark.early");
@@ -488,7 +488,7 @@ defaults = { separator = "none", direction = "ltr", max_alternatives = 4 }
     fn all_starter_data_files_validate_and_parse() {
         assert_eq!(
             parse_pack("pack.toml", VALID_PACK).unwrap().content_version,
-            "2026.12.9"
+            "2026.12.10"
         );
         assert_eq!(
             parse_sources("sources.toml", VALID_SOURCES)
@@ -1078,27 +1078,32 @@ sources = ["rundata"]
 #[test]
 fn runtime_from_rule_pack_rejects_invalid_key_family_constraints() {
     let base = Alphabet::builtin().payload().clone();
+    // Profiles are looked up by family, so that a new profile does not move them.
+    let family: Vec<usize> = (0..base.orthography.len())
+        .filter(|&i| base.orthography[i].key_family.as_deref() == Some("younger-futhark"))
+        .collect();
+    assert_eq!(family.len(), 3);
 
     // 1. Invalid key_family pattern (uppercase / space).
     let mut bad_pattern = base.clone();
-    bad_pattern.orthography[1].key_family = Some("Younger Futhark".to_owned());
-    let bytes = build_test_pack_bytes("2026.12.9", &bad_pattern);
+    bad_pattern.orthography[family[0]].key_family = Some("Younger Futhark".to_owned());
+    let bytes = build_test_pack_bytes("2026.12.10", &bad_pattern);
     let err = Alphabet::from_rule_pack(&bytes).unwrap_err();
     assert_eq!(err.code(), "rule_pack");
     assert!(err.to_string().contains("key_family"), "got: {err}");
 
     // 2. Empty key_family.
     let mut empty_fam = base.clone();
-    empty_fam.orthography[1].key_family = Some(String::new());
-    let bytes = build_test_pack_bytes("2026.12.9", &empty_fam);
+    empty_fam.orthography[family[0]].key_family = Some(String::new());
+    let bytes = build_test_pack_bytes("2026.12.10", &empty_fam);
     let err = Alphabet::from_rule_pack(&bytes).unwrap_err();
     assert_eq!(err.code(), "rule_pack");
     assert!(err.to_string().contains("key_family"), "got: {err}");
 
     // 3. Mismatched major version within the same key_family.
     let mut bad_major = base.clone();
-    bad_major.orthography[2].version = "2.0.0".to_owned();
-    let bytes = build_test_pack_bytes("2026.12.9", &bad_major);
+    bad_major.orthography[family[1]].version = "2.0.0".to_owned();
+    let bytes = build_test_pack_bytes("2026.12.10", &bad_major);
     let err = Alphabet::from_rule_pack(&bytes).unwrap_err();
     assert_eq!(err.code(), "rule_pack");
     assert!(
@@ -1109,10 +1114,11 @@ fn runtime_from_rule_pack_rejects_invalid_key_family_constraints() {
     // 4. key_family collides with an unrelated orthography profile's id.
     let mut collision = base;
     let elder_id = collision.orthography[0].id.clone();
-    collision.orthography[1].key_family = Some(elder_id);
-    collision.orthography[2].key_family = None;
-    collision.orthography[3].key_family = None;
-    let bytes = build_test_pack_bytes("2026.12.9", &collision);
+    for &i in &family {
+        collision.orthography[i].key_family = None;
+    }
+    collision.orthography[family[0]].key_family = Some(elder_id);
+    let bytes = build_test_pack_bytes("2026.12.10", &collision);
     let err = Alphabet::from_rule_pack(&bytes).unwrap_err();
     assert_eq!(err.code(), "rule_pack");
     assert!(err.to_string().contains("collides"), "got: {err}");

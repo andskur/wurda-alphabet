@@ -1,0 +1,256 @@
+# Old Frisian phonology profile in Wiktionary's normalised notation.
+# Long vowels carry a macron. The spelling of the manuscripts, as in Richthofen's dictionary of 1840,
+# is accepted too: it has no length marks and writes i for both i and j.
+
+format_version = 1
+id = "ofs.wiktionary"
+version = "1.0.0"
+language = "ofs"
+notation = "wiktionary"
+sources = ["wiktionary-ofs", "richthofen-1840", "runes-find-data"]
+
+[normalise]
+unicode = "nfc"
+lowercase = true
+strip_leading_asterisk = true
+
+[[normalise.substitutions]]
+from = "ð"
+to = "þ"
+sources = ["wiktionary-ofs"]
+note = "ð and þ are the same sound, written th in the manuscripts"
+
+[[normalise.substitutions]]
+from = "â"
+to = "ā"
+sources = ["wiktionary-ofs"]
+note = "Some Wiktionary spellings mark length with a circumflex"
+
+[[normalise.substitutions]]
+from = "ê"
+to = "ē"
+sources = ["wiktionary-ofs"]
+note = "Some Wiktionary spellings mark length with a circumflex"
+
+[[normalise.substitutions]]
+from = "î"
+to = "ī"
+sources = ["wiktionary-ofs"]
+note = "Some Wiktionary spellings mark length with a circumflex"
+
+[[normalise.substitutions]]
+from = "ô"
+to = "ō"
+sources = ["wiktionary-ofs"]
+note = "Some Wiktionary spellings mark length with a circumflex"
+
+[[normalise.substitutions]]
+from = "û"
+to = "ū"
+sources = ["wiktionary-ofs"]
+note = "Some Wiktionary spellings mark length with a circumflex"
+
+[[normalise.substitutions]]
+from = "y"
+to = "i"
+sources = ["wiktionary-ofs"]
+note = "A late spelling of i"
+
+[[normalise.substitutions]]
+from = "v"
+to = "f"
+sources = ["wiktionary-ofs"]
+note = "Voiced f. The futhorc has one sign for both"
+
+[[normalise.substitutions]]
+from = "sch"
+to = "sk"
+sources = ["richthofen-1840"]
+note = "The same words have sk and sch side by side: skelda, schelda; skene, schene"
+
+[[normalise.substitutions]]
+from = "sz"
+to = "ts"
+sources = ["richthofen-1840"]
+note = "The same words have sz, tz and ts side by side: sziurke, tziurk-, tsiurike"
+
+[[normalise.substitutions]]
+from = "tz"
+to = "ts"
+sources = ["richthofen-1840"]
+note = "The same words have sz, tz and ts side by side: sziurke, tziurk-, tsiurike"
+
+[[normalise.substitutions]]
+from = "dz"
+to = "ds"
+sources = ["wiktionary-ofs"]
+note = "z after d is written with the s rune"
+
+[[normalise.substitutions]]
+from = "qu"
+to = "kw"
+sources = ["richthofen-1840"]
+note = "The same words have kw and qu side by side: kwek, quik-"
+
+[[normalise.substitutions]]
+from = "x"
+to = "hs"
+sources = ["runes-find-data"]
+note = "As in the Old English find wohs (Brandon handle, OE-GB-9). No Frisian find has this sound"
+
+[[normalise.substitutions]]
+from = "-"
+to = "+"
+between_elements = true
+sources = ["wiktionary-ofs"]
+note = "Element boundary hyphen in compounds"
+
+# Longest-match-first segmentation table (all notations in NFC).
+
+[[segment]]
+notation = "a"
+sound = "a"
+features = { length = "short", nasal = "no" }
+
+[[segment]]
+notation = "ā"
+sound = "a"
+features = { length = "long", nasal = "no" }
+
+[[segment]]
+notation = "æ"
+sound = "ɛ"
+features = { length = "short", nasal = "no" }
+
+[[segment]]
+notation = "ǣ"
+sound = "ɛ"
+features = { length = "long", nasal = "no" }
+
+[[segment]]
+notation = "e"
+sound = "e"
+features = { length = "short", nasal = "no" }
+
+[[segment]]
+notation = "ē"
+sound = "e"
+features = { length = "long", nasal = "no" }
+
+[[segment]]
+notation = "i"
+sound = "i"
+features = { length = "short", nasal = "no" }
+
+[[segment]]
+notation = "ī"
+sound = "i"
+features = { length = "long", nasal = "no" }
+
+[[segment]]
+notation = "o"
+sound = "o"
+features = { length = "short", nasal = "no" }
+
+[[segment]]
+notation = "ō"
+sound = "o"
+features = { length = "long", nasal = "no" }
+
+[[segment]]
+notation = "u"
+sound = "u"
+features = { length = "short", nasal = "no" }
+
+[[segment]]
+notation = "ū"
+sound = "u"
+features = { length = "long", nasal = "no" }
+
+[[segment]]
+notation = "p"
+sound = "p"
+
+[[segment]]
+notation = "b"
+sound = "b"
+
+[[segment]]
+notation = "t"
+sound = "t"
+
+[[segment]]
+notation = "d"
+sound = "d"
+
+[[segment]]
+notation = "c"
+sound = "k"
+
+[[segment]]
+notation = "k"
+sound = "k"
+
+[[segment]]
+notation = "g"
+sound = "g"
+
+[[segment]]
+notation = "j"
+sound = "j"
+
+[[segment]]
+notation = "f"
+sound = "f"
+
+[[segment]]
+notation = "w"
+sound = "w"
+
+[[segment]]
+notation = "þ"
+sound = "θ"
+
+[[segment]]
+notation = "th"
+sound = "θ"
+
+[[segment]]
+notation = "h"
+sound = "x"
+
+[[segment]]
+notation = "ch"
+sound = "x"
+
+[[segment]]
+notation = "s"
+sound = "s"
+
+[[segment]]
+notation = "z"
+sound = "z"
+
+[[segment]]
+notation = "m"
+sound = "m"
+
+[[segment]]
+notation = "n"
+sound = "n"
+
+[[segment]]
+notation = "l"
+sound = "l"
+
+[[segment]]
+notation = "r"
+sound = "r"
+
+[[segment]]
+notation = " "
+sound = "#"
+
+[[segment]]
+notation = "+"
+sound = "+"

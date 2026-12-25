@@ -1,0 +1,160 @@
+# Old Frisian spelled in the futhorc: a convention of Wurda.
+# The Frisian rune finds are from about 400 to 950, and Old Frisian is known from manuscripts of about
+# 1200 to 1550. Nobody wrote this language in runes, so far as the finds show. Where one of the 19 finds
+# with a Frisian number in the RuneS find data (Zenodo 17531311) has the sound, the rule follows it.
+# Where none has it, the rule follows the Old English finds or is a choice, and says so.
+
+format_version = 1
+id = "futhorc.old-frisian"
+version = "1.0.0"
+script = "anglo-frisian-futhorc"
+period = { from = 400, to = 950, proposed = true }
+sources = ["runes-find-data"]
+
+[direction]
+id = "ffu.direction"
+default = "ltr"
+supported = ["ltr", "rtl", "boustrophedon"]
+mode = "default"
+status = "convention"
+status_note = "left to right as in modern editions"
+check = "pending"
+note = "Left to right by default; right to left and boustrophedon on request."
+sources = ["runes-find-data"]
+
+[[rule]]
+id = "ffu.length"
+stage = "feature"
+note = "Long vowels are written like short ones."
+match = [{ class = "vowel", length = ["long", "overlong"] }]
+action = { set = { length = "short" } }
+mode = "always"
+status = "convention"
+status_note = "no find marks a long vowel"
+check = "pending"
+sources = ["runes-find-data"]
+examples = ["hūs -> hus"]
+
+[[rule]]
+id = "ffu.ng-two"
+stage = "cluster"
+note = "ng written with two runes."
+match = [{ sound = "n" }, { sound = "g" }]
+action = { replace = { letters = ["fu.nyd", "fu.gyfu"] } }
+mode = "variant"
+replaces = "ffu.ng"
+status = "convention"
+status_note = "no Frisian find has ng; the choice follows the Old English finds (one rune in OE-GB-69 and OE-GB-117, two in OE-GB-89)"
+check = "pending"
+sources = ["runes-find-data"]
+examples = ["hring -> hring"]
+
+[[rule]]
+id = "ffu.ng"
+stage = "cluster"
+note = "ng is written with one rune (ing)."
+match = [{ sound = "n" }, { sound = "g" }]
+action = { replace = { letters = ["fu.ing"] } }
+mode = "default"
+status = "convention"
+status_note = "no Frisian find has ng; the choice follows the Old English finds (one rune in OE-GB-69 and OE-GB-117, two in OE-GB-89)"
+check = "pending"
+sources = ["runes-find-data"]
+examples = ["kening -> ceniŋ"]
+
+[[rule]]
+id = "ffu.z"
+stage = "cluster"
+note = "z is written ts."
+match = [{ sound = "z" }]
+action = { replace = { sounds = ["t", "s"] } }
+mode = "always"
+status = "convention"
+status_note = "no Frisian find has z"
+check = "pending"
+sources = ["richthofen-1840"]
+examples = ["zerke -> tserce"]
+
+[[rule]]
+id = "ffu.i-j-is"
+stage = "letter"
+note = "i before a vowel at the start of a word written with the i rune."
+left = ["#"]
+match = [{ sound = "i" }]
+right = [{ sound = ["a", "e", "ɛ", "o", "u"] }]
+action = { replace = { letters = ["fu.is"] } }
+mode = "variant"
+replaces = "ffu.i-j"
+status = "convention"
+status_note = "editions write iung and jung for the same word"
+check = "pending"
+sources = ["richthofen-1840"]
+examples = ["iung -> iuŋ"]
+
+[[rule]]
+id = "ffu.i-j"
+stage = "letter"
+note = "i before a vowel at the start of a word is j, because the manuscripts write i for both."
+left = ["#"]
+match = [{ sound = "i" }]
+right = [{ sound = ["a", "e", "ɛ", "o", "u"] }]
+action = { replace = { letters = ["fu.ger"] } }
+mode = "default"
+status = "convention"
+status_note = "editions write iung and jung for the same word"
+check = "pending"
+sources = ["richthofen-1840"]
+examples = ["iung -> juŋ"]
+
+[[rule]]
+id = "ffu.j-gyfu"
+stage = "letter"
+note = "j written with the gyfu rune."
+match = [{ sound = "j" }]
+action = { replace = { letters = ["fu.gyfu"] } }
+mode = "variant"
+replaces = "ffu.j"
+status = "convention"
+status_note = "star rune for the g of -gisl in adujislu (PreOFris/EROFRis-NL-21), read with uncertainty in RuneS; the only Frisian find with this sound"
+check = "pending"
+sources = ["runes-find-data"]
+examples = ["jung -> guŋ"]
+
+[[rule]]
+id = "ffu.j"
+stage = "letter"
+note = "j is written with the star-shaped rune."
+match = [{ sound = "j" }]
+action = { replace = { letters = ["fu.ger"] } }
+mode = "default"
+status = "attested"
+status_note = "star rune for the g of -gisl in adujislu (PreOFris/EROFRis-NL-21), read with uncertainty in RuneS; the only Frisian find with this sound"
+check = "pending"
+sources = ["runes-find-data"]
+examples = ["Adugisl -> adujislu (PreOFris/EROFRis-NL-21)"]
+
+[[rule]]
+id = "ffu.letters"
+stage = "letter"
+note = "Every remaining sound maps to its rune by the script letter table."
+match = [{ class = ["vowel", "consonant"] }]
+action = { replace = { from_letter_table = true } }
+mode = "always"
+status = "attested"
+status_note = "k is the cen rune in kobu (EROFris-NL-4) and katæ (OE/EROFris-GB-75), and sk is written with two runes in skanomodu (PreOE/PreOFris-GB-71)"
+check = "pending"
+sources = ["runes-find-data"]
+examples = ["kobu -> cobu (EROFris-NL-4)", "boda -> boda (EROFris-NL-10)"]
+
+[[rule]]
+id = "ffu.separator"
+stage = "separator"
+note = "Words run together by default; dividers or space are applied on request."
+match = ["#"]
+action = { replace = { separator = "none" } }
+mode = "default"
+status = "attested"
+status_note = "two finds have a divider between words (EROFris-NL-10, PreOFris/EROFRis-NL-21); Oostum (EROFris-NL-3) has none"
+check = "pending"
+sources = ["runes-find-data"]
+examples = ["deda habuku -> dedahabucu (EROFris-NL-3)"]
