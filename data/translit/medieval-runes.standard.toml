@@ -1,0 +1,141 @@
+# Default transliteration profile for Medieval runes (Norwegian corpus-majority convention).
+# Source: Rundata 3.1 (srd2014.zip, bskr_rdm.pdf pp. 4-5).
+# In Norwegian medieval inscriptions: s is short (ᛌ), c is long (ᛋ), y is ᛦ, Y is ᚤ.
+# Callers rendering standard (DK/SE/Gotland) or Maeshowe (Orkney) Rundata transliterations
+# map regional letters (s<->c, y->Y, R->y; or ø<->ô) before calling from_transliteration_lenient.
+
+format_version = 1
+id = "medieval-runes.standard"
+version = "1.0.0"
+script = "medieval-runes"
+
+[[mapping]]
+letter = "med.fe"
+output = "f"
+
+[[mapping]]
+letter = "med.ur"
+output = "u"
+
+[[mapping]]
+letter = "med.thurs"
+output = "þ"
+
+[[mapping]]
+letter = "med.os"
+output = "o"
+accepted = ["ô"]
+
+[[mapping]]
+letter = "med.reid"
+output = "r"
+
+[[mapping]]
+letter = "med.kaun"
+output = "k"
+
+[[mapping]]
+letter = "med.hagall"
+output = "h"
+
+[[mapping]]
+letter = "med.naudr"
+output = "n"
+
+[[mapping]]
+letter = "med.iss"
+output = "i"
+
+[[mapping]]
+letter = "med.ar"
+output = "a"
+accepted = ["A"]
+
+[[mapping]]
+letter = "med.sol"
+output = "s"
+
+[[mapping]]
+letter = "med.tyr"
+output = "t"
+
+[[mapping]]
+letter = "med.bjork"
+output = "b"
+
+[[mapping]]
+letter = "med.madr"
+output = "m"
+
+[[mapping]]
+letter = "med.logr"
+output = "l"
+
+[[mapping]]
+letter = "med.yr"
+output = "y"
+accepted = ["R", "ʀ"]
+
+[[mapping]]
+letter = "med.e"
+output = "e"
+
+[[mapping]]
+letter = "med.g"
+output = "g"
+
+[[mapping]]
+letter = "med.d"
+output = "d"
+
+[[mapping]]
+letter = "med.p"
+output = "p"
+
+[[mapping]]
+letter = "med.y"
+output = "Y"
+
+[[mapping]]
+letter = "med.ae"
+output = "æ"
+
+[[mapping]]
+letter = "med.oe"
+output = "ø"
+
+[[mapping]]
+letter = "med.v"
+output = "v"
+
+[[mapping]]
+letter = "med.eth"
+output = "ð"
+
+[[mapping]]
+letter = "med.s-long"
+output = "c"
+
+[[mapping]]
+letter = "med.n-long"
+output = "N"
+
+[[mapping]]
+letter = "med.eng"
+output = "G"
+
+[[mapping]]
+letter = "med.l-dotted"
+output = "L"
+
+[[separator]]
+char = "᛫"
+output = "·"
+
+[[separator]]
+char = "᛬"
+output = ":"
+
+[[separator]]
+char = "᛭"
+output = "+"

@@ -1,0 +1,323 @@
+# Medieval (dotted) runes script definition (c. 1100-1500).
+# Values and regional differences follow Rundata 3.1 (srd2014.zip, bskr_rdm.pdf pp. 4-5).
+# Characters follow the Unicode Runic block (U+16A0..U+16FF).
+
+format_version = 1
+id = "medieval-runes"
+name = "Medieval runes"
+
+[row_orders]
+standard = [
+  "med.fe",
+  "med.ur",
+  "med.thurs",
+  "med.os",
+  "med.reid",
+  "med.kaun",
+  "med.hagall",
+  "med.naudr",
+  "med.iss",
+  "med.ar",
+  "med.sol",
+  "med.tyr",
+  "med.bjork",
+  "med.madr",
+  "med.logr",
+  "med.yr",
+  "med.e",
+  "med.g",
+  "med.d",
+  "med.p",
+  "med.y",
+  "med.ae",
+  "med.oe",
+  "med.v",
+  "med.eth",
+  "med.s-long",
+  "med.n-long",
+  "med.eng",
+  "med.l-dotted",
+]
+
+[[separator]]
+id = "single-dot"
+char = "᛫"
+name = "Runic single punctuation"
+
+[[separator]]
+id = "double-dot"
+char = "᛬"
+name = "Runic multiple punctuation"
+
+[[separator]]
+id = "cross"
+char = "᛭"
+name = "Runic cross punctuation"
+
+# Base medieval futhark (16-rune order with short-twig variants used in Rundata bskr_rdm.pdf)
+
+[[letter]]
+id = "med.fe"
+char = "ᚠ"
+translit = "f"
+sounds = ["f"]
+aett = 1
+names = [{ name = "fé", language = "non", source = "rundata" }]
+sources = ["rundata", "unicode-runic"]
+
+[[letter]]
+id = "med.ur"
+char = "ᚢ"
+translit = "u"
+sounds = ["u", "w", "o"]
+aett = 1
+names = [{ name = "úr", language = "non", source = "rundata" }]
+sources = ["rundata", "unicode-runic"]
+
+[[letter]]
+id = "med.thurs"
+char = "ᚦ"
+translit = "þ"
+sounds = ["θ"]
+aett = 1
+names = [{ name = "þurs", language = "non", source = "rundata" }]
+sources = ["rundata", "unicode-runic"]
+
+[[letter]]
+id = "med.os"
+char = "ᚮ"
+translit = "o"
+accepted_translit = ["ô"]
+sounds = ["o", "ɔ"]
+aett = 1
+names = [{ name = "óss", language = "non", source = "rundata" }]
+sources = ["rundata", "unicode-runic"]
+
+[[letter]]
+id = "med.reid"
+char = "ᚱ"
+translit = "r"
+sounds = ["r", "ʀ"]
+aett = 1
+names = [{ name = "reið", language = "non", source = "rundata" }]
+sources = ["rundata", "unicode-runic"]
+
+[[letter]]
+id = "med.kaun"
+char = "ᚴ"
+translit = "k"
+sounds = ["k", "g"]
+aett = 1
+names = [{ name = "kaun", language = "non", source = "rundata" }]
+sources = ["rundata", "unicode-runic"]
+
+[[letter]]
+id = "med.hagall"
+char = "ᚼ"
+translit = "h"
+sounds = ["x"]
+aett = 2
+names = [{ name = "hagall", language = "non", source = "rundata" }]
+sources = ["rundata", "unicode-runic"]
+
+[[letter]]
+id = "med.naudr"
+char = "ᚿ"
+translit = "n"
+sounds = ["n"]
+aett = 2
+names = [{ name = "nauðr", language = "non", source = "rundata" }]
+sources = ["rundata", "unicode-runic"]
+
+[[letter]]
+id = "med.iss"
+char = "ᛁ"
+translit = "i"
+sounds = ["i", "j", "e"]
+aett = 2
+names = [{ name = "íss", language = "non", source = "rundata" }]
+sources = ["rundata", "unicode-runic"]
+
+[[letter]]
+id = "med.ar"
+char = "ᛆ"
+translit = "a"
+accepted_translit = ["A"]
+sounds = ["a"]
+aett = 2
+names = [{ name = "ár", language = "non", source = "rundata" }]
+sources = ["rundata", "unicode-runic"]
+
+[[letter]]
+id = "med.sol"
+char = "ᛌ"
+translit = "s"
+sounds = ["s"]
+aett = 2
+names = [{ name = "sól", language = "non", source = "rundata" }]
+sources = ["rundata", "unicode-runic"]
+
+[[letter]]
+id = "med.tyr"
+char = "ᛏ"
+translit = "t"
+sounds = ["t", "d"]
+aett = 3
+names = [{ name = "týr", language = "non", source = "rundata" }]
+sources = ["rundata", "unicode-runic"]
+
+[[letter]]
+id = "med.bjork"
+char = "ᛒ"
+translit = "b"
+sounds = ["b", "p"]
+aett = 3
+names = [{ name = "bjǫrk", language = "non", source = "rundata" }]
+sources = ["rundata", "unicode-runic"]
+
+[[letter]]
+id = "med.madr"
+char = "ᛘ"
+translit = "m"
+sounds = ["m"]
+aett = 3
+names = [{ name = "maðr", language = "non", source = "rundata" }]
+sources = ["rundata", "unicode-runic"]
+
+[[letter]]
+id = "med.logr"
+char = "ᛚ"
+translit = "l"
+sounds = ["l"]
+aett = 3
+names = [{ name = "lǫgr", language = "non", source = "rundata" }]
+sources = ["rundata", "unicode-runic"]
+
+[[letter]]
+id = "med.yr"
+char = "ᛦ"
+translit = "y"
+accepted_translit = ["R", "ʀ"]
+sounds = ["y", "ʀ"]
+aett = 3
+names = [{ name = "ýr", language = "non", source = "rundata" }]
+sources = ["rundata", "unicode-runic"]
+
+# Dotted and additional medieval runes (Rundata bskr_rdm.pdf pp. 4-5)
+
+[[letter]]
+id = "med.e"
+char = "ᛂ"
+translit = "e"
+sounds = ["e"]
+aett = 2
+names = [{ name = "stunginn íss", language = "non", source = "rundata" }]
+sources = ["rundata", "unicode-runic"]
+
+[[letter]]
+id = "med.g"
+char = "ᚵ"
+translit = "g"
+sounds = ["g"]
+aett = 1
+names = [{ name = "stunginn kaun", language = "non", source = "rundata" }]
+sources = ["rundata", "unicode-runic"]
+
+[[letter]]
+id = "med.d"
+char = "ᛑ"
+translit = "d"
+sounds = ["d"]
+aett = 3
+names = [{ name = "stunginn týr", language = "non", source = "rundata" }]
+sources = ["rundata", "unicode-runic"]
+
+[[letter]]
+id = "med.p"
+char = "ᛔ"
+translit = "p"
+sounds = ["p"]
+aett = 3
+names = [{ name = "stunginn bjarkan", language = "non", source = "rundata" }]
+sources = ["rundata", "unicode-runic"]
+
+[[letter]]
+id = "med.y"
+char = "ᚤ"
+translit = "Y"
+sounds = ["y"]
+aett = 1
+names = [{ name = "stunginn úr", language = "non", source = "rundata" }]
+sources = ["rundata", "unicode-runic"]
+
+[[letter]]
+id = "med.ae"
+char = "ᛅ"
+translit = "æ"
+sounds = ["ɛ", "e", "a"]
+aett = 2
+names = [{ name = "æ", language = "non", source = "rundata" }]
+sources = ["rundata", "unicode-runic"]
+
+[[letter]]
+id = "med.oe"
+char = "ᚯ"
+translit = "ø"
+sounds = ["ø", "ɔ"]
+aett = 1
+names = [{ name = "ø", language = "non", source = "rundata" }]
+sources = ["rundata", "unicode-runic"]
+
+[[letter]]
+id = "med.v"
+char = "ᚡ"
+translit = "v"
+sounds = ["w"]
+aett = 1
+names = [{ name = "stunginn fé", language = "non", source = "rundata" }]
+sources = ["rundata", "unicode-runic"]
+
+[[letter]]
+id = "med.eth"
+char = "ᚧ"
+translit = "ð"
+sounds = ["θ"]
+aett = 1
+names = [{ name = "stunginn þurs", language = "non", source = "rundata" }]
+sources = ["rundata", "unicode-runic"]
+
+[[letter]]
+id = "med.s-long"
+char = "ᛋ"
+translit = "c"
+sounds = ["s"]
+aett = 2
+names = [{ name = "sól (long-branch)", language = "non", source = "rundata" }]
+sources = ["rundata", "unicode-runic"]
+
+[[letter]]
+id = "med.n-long"
+char = "ᚾ"
+translit = "N"
+sounds = ["n"]
+aett = 2
+names = [{ name = "nauðr (double-sided)", language = "non", source = "rundata" }]
+sources = ["rundata", "unicode-runic"]
+
+[[letter]]
+id = "med.eng"
+char = "ᚶ"
+translit = "G"
+sounds = ["g", "ŋ"]
+aett = 1
+names = [{ name = "G (medieval)", language = "non", source = "rundata" }]
+sources = ["rundata", "unicode-runic"]
+
+[[letter]]
+id = "med.l-dotted"
+char = "ᛛ"
+translit = "L"
+sounds = ["l"]
+aett = 3
+names = [{ name = "stunginn lǫgr", language = "non", source = "rundata" }]
+sources = ["rundata", "unicode-runic"]

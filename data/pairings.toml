@@ -33,3 +33,11 @@ orthography = "younger-futhark.staveless"
 transliteration = "younger-futhark.staveless.standard"
 basis = { kind = "inscriptions", text_id = "basis.non.younger-futhark.staveless" }
 defaults = { separator = "none", direction = "ltr", max_alternatives = 4 }
+
+[[pairing]]
+id = "non.medieval-runes"
+phonology = "non.wiktionary"
+orthography = "medieval-runes"
+transliteration = "medieval-runes.standard"
+basis = { kind = "inscriptions", text_id = "basis.non.medieval-runes" }
+defaults = { separator = "none", direction = "ltr", max_alternatives = 4 }
