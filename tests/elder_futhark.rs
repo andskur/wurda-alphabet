@@ -572,7 +572,7 @@ defaults = { separator = "none", direction = "ltr", max_alternatives = 4 }
         let script = parse_script("scripts/elder-futhark.toml", VALID_SCRIPT).unwrap();
         assert_eq!(script.letter.len(), 24);
         let sounds = parse_sounds("sounds.toml", VALID_SOUNDS).unwrap();
-        assert_eq!(sounds.sound.len(), 32);
+        assert_eq!(sounds.sound.len(), 33);
 
         // 1. Schema rejects missing letter-level `sources`.
         let missing_letter_sources = r#"
