@@ -184,7 +184,7 @@ pub(crate) fn write(
     let phon_run = alphabet.run_phonology(&pairing.phonology.id, req.text, true)?;
     let lookup = RuleLookup::with_script(alphabet.sounds(), script);
     let letter_map: BTreeMap<&str, &LetterDef> =
-        script.letter.iter().map(|l| (l.id.as_str(), l)).collect();
+        crate::model::map_of(script.letter.iter().map(|l| (l.id.as_str(), l)));
 
     let has_warning_rules = ortho.rule.iter().any(|r| r.warning.is_some());
     let empty_toggles = BTreeSet::new();
