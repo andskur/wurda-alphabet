@@ -19,5 +19,13 @@ id = "basis.non.younger-futhark.staveless"
 text = "This rendering writes normalised Old Norse in staveless (Hälsinge) runes using Viking Age spelling habits attested in Rundata (srd2014.zip). Unicode has no separate code points for staveless runes (L2/24-129), so the output uses Younger Futhark code points matching BabelStone Runic Staveless (OFL 1.1, with U+16D8 for m and U+16E6 for R) and needs a staveless font to display staveless shapes. Normalised r is written ᚱ with ᛦ as an alternative unless ʀ is typed."
 
 [[basis]]
+id = "basis.got.gothic"
+text = "Gothic was written in this alphabet, which bishop Wulfila made in the 4th century for his Bible translation. The surviving manuscripts are mostly from the 6th century. The rendering puts one Gothic letter for each letter of the usual Latin spelling. It leaves out vowel length, and it writes a plain i where the manuscripts often have ï at the start of a word or syllable."
+
+[[basis]]
+id = "basis.got.elder-futhark"
+text = "This spelling is a convention of Wurda. Only three runic finds are widely accepted as Gothic or East Germanic: the ring from Pietroasele, the spearhead from Kovel and the spearhead from Dahmsdorf. The rendering carries the Gothic spelling over letter by letter into the Elder Futhark, writes q as ᚲᚹ and ƕ as ᚺᚹ, and leaves out vowel length."
+
+[[basis]]
 id = "basis.ang.futhorc"
 text = "This rendering writes normalised Old English in the Anglo-Saxon futhorc with the spelling habits of finds from the 7th to the 11th century (RuneS find data, OE numbers). Dictionary spelling is mostly West Saxon, while most finds are Northumbrian or Mercian and often older, so a word can look different on a real object: bēacn is becun on the Falstone stone and bekun on Thornhill 3."

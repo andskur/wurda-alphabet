@@ -1,0 +1,172 @@
+# Gothic phonology profile in Wiktionary's Latin spelling, which is also the headword form.
+# th and hw are not read as þ and ƕ here, because both also occur as two letters (athaban = at + haban).
+
+format_version = 1
+id = "got.wiktionary"
+version = "1.0.0"
+language = "got"
+notation = "wiktionary"
+sources = ["wiktionary-got", "braune-1883"]
+
+[normalise]
+unicode = "nfc"
+lowercase = true
+strip_leading_asterisk = true
+
+[[normalise.substitutions]]
+from = "ï"
+to = "i"
+sources = ["braune-1883"]
+note = "ï marks an i that starts its own syllable; the editions print i"
+
+[[normalise.substitutions]]
+from = "-"
+to = "+"
+between_elements = true
+sources = ["wiktionary-got"]
+note = "Element boundary hyphen in compounds"
+
+# Vowels. e and o are always long in Gothic (Braune, sections 6 and 11), so a plain e or o is accepted
+# for ē or ō. Gothic writing does not mark length.
+
+[[segment]]
+notation = "a"
+sound = "a"
+features = { length = "short", nasal = "no" }
+
+[[segment]]
+notation = "ā"
+sound = "a"
+features = { length = "long", nasal = "no" }
+
+[[segment]]
+notation = "e"
+sound = "e"
+features = { length = "short", nasal = "no" }
+
+[[segment]]
+notation = "ē"
+sound = "e"
+features = { length = "long", nasal = "no" }
+
+[[segment]]
+notation = "i"
+sound = "i"
+features = { length = "short", nasal = "no" }
+
+[[segment]]
+notation = "ī"
+sound = "i"
+features = { length = "long", nasal = "no" }
+
+[[segment]]
+notation = "o"
+sound = "o"
+features = { length = "short", nasal = "no" }
+
+[[segment]]
+notation = "ō"
+sound = "o"
+features = { length = "long", nasal = "no" }
+
+[[segment]]
+notation = "u"
+sound = "u"
+features = { length = "short", nasal = "no" }
+
+[[segment]]
+notation = "ū"
+sound = "u"
+features = { length = "long", nasal = "no" }
+
+# Consonants
+
+[[segment]]
+notation = "b"
+sound = "b"
+
+[[segment]]
+notation = "g"
+sound = "g"
+
+[[segment]]
+notation = "d"
+sound = "d"
+
+[[segment]]
+notation = "q"
+sound = "kʷ"
+
+[[segment]]
+notation = "z"
+sound = "z"
+
+[[segment]]
+notation = "h"
+sound = "x"
+
+[[segment]]
+notation = "þ"
+sound = "θ"
+
+[[segment]]
+notation = "k"
+sound = "k"
+
+[[segment]]
+notation = "l"
+sound = "l"
+
+[[segment]]
+notation = "m"
+sound = "m"
+
+[[segment]]
+notation = "n"
+sound = "n"
+
+[[segment]]
+notation = "j"
+sound = "j"
+
+[[segment]]
+notation = "p"
+sound = "p"
+
+[[segment]]
+notation = "r"
+sound = "r"
+
+[[segment]]
+notation = "s"
+sound = "s"
+
+[[segment]]
+notation = "t"
+sound = "t"
+
+[[segment]]
+notation = "w"
+sound = "w"
+
+[[segment]]
+notation = "f"
+sound = "f"
+
+[[segment]]
+notation = "x"
+sound = "kʰ"
+
+[[segment]]
+notation = "ƕ"
+sound = "xʷ"
+
+# Boundaries
+
+[[segment]]
+notation = " "
+sound = "#"
+
+[[segment]]
+notation = "+"
+sound = "+"

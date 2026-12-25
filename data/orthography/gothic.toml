@@ -1,0 +1,55 @@
+# Orthography of the Gothic alphabet as used by Wulfila and the 6th-century manuscripts.
+# The Latin spelling and the Gothic letters correspond one to one, so only vowel length is lost.
+
+format_version = 1
+id = "gothic"
+version = "1.0.0"
+script = "gothic"
+period = { from = 350, to = 600, proposed = true }
+sources = ["braune-1883", "wikipedia-gothic-alphabet"]
+
+[direction]
+id = "got.direction"
+default = "ltr"
+supported = ["ltr"]
+mode = "default"
+status = "attested"
+check = "pending"
+note = "Left to right."
+sources = ["wikipedia-gothic-alphabet"]
+
+[[rule]]
+id = "got.length"
+stage = "feature"
+note = "Vowel length is not written."
+match = [{ class = "vowel", length = ["long", "overlong"] }]
+action = { set = { length = "short" } }
+mode = "always"
+status = "attested"
+check = "pending"
+sources = ["wiktionary-got"]
+examples = ["mēkeis as 𐌼𐌴𐌺𐌴𐌹𐍃"]
+
+[[rule]]
+id = "got.letters"
+stage = "letter"
+note = "Every sound is written with its own letter; q and ƕ are single letters and double consonants are written twice."
+match = [{ class = ["vowel", "consonant"] }]
+action = { replace = { from_letter_table = true } }
+mode = "always"
+status = "attested"
+check = "pending"
+sources = ["braune-1883"]
+examples = ["wulfs as 𐍅𐌿𐌻𐍆𐍃", "qiþan as 𐌵𐌹𐌸𐌰𐌽"]
+
+[[rule]]
+id = "got.separator"
+stage = "separator"
+note = "Words run together by default; a dot, a colon or a space is applied on request."
+match = ["#"]
+action = { replace = { separator = "none" } }
+mode = "default"
+status = "attested"
+check = "pending"
+sources = ["wikipedia-gothic-alphabet"]
+examples = ["sunus gudis as 𐍃𐌿𐌽𐌿𐍃𐌲𐌿𐌳𐌹𐍃"]

@@ -1,0 +1,122 @@
+# Gothic alphabet transliteration: one Latin letter for one Gothic letter, as in Braune (1883).
+
+format_version = 1
+id = "gothic.standard"
+version = "1.0.0"
+script = "gothic"
+
+[[mapping]]
+letter = "got.aza"
+output = "a"
+
+[[mapping]]
+letter = "got.bercna"
+output = "b"
+
+[[mapping]]
+letter = "got.geuua"
+output = "g"
+
+[[mapping]]
+letter = "got.daaz"
+output = "d"
+
+[[mapping]]
+letter = "got.eyz"
+output = "e"
+
+[[mapping]]
+letter = "got.quertra"
+output = "q"
+
+[[mapping]]
+letter = "got.ezec"
+output = "z"
+
+[[mapping]]
+letter = "got.haal"
+output = "h"
+
+[[mapping]]
+letter = "got.thyth"
+output = "þ"
+
+[[mapping]]
+letter = "got.iiz"
+output = "i"
+
+[[mapping]]
+letter = "got.chozma"
+output = "k"
+
+[[mapping]]
+letter = "got.laaz"
+output = "l"
+
+[[mapping]]
+letter = "got.manna"
+output = "m"
+
+[[mapping]]
+letter = "got.noicz"
+output = "n"
+
+[[mapping]]
+letter = "got.gaar"
+output = "j"
+
+[[mapping]]
+letter = "got.uraz"
+output = "u"
+
+[[mapping]]
+letter = "got.pertra"
+output = "p"
+
+[[mapping]]
+letter = "got.koppa"
+output = "[90]"
+
+[[mapping]]
+letter = "got.reda"
+output = "r"
+
+[[mapping]]
+letter = "got.sugil"
+output = "s"
+
+[[mapping]]
+letter = "got.tyz"
+output = "t"
+
+[[mapping]]
+letter = "got.uuinne"
+output = "w"
+
+[[mapping]]
+letter = "got.fe"
+output = "f"
+
+[[mapping]]
+letter = "got.enguz"
+output = "x"
+
+[[mapping]]
+letter = "got.uuaer"
+output = "ƕ"
+
+[[mapping]]
+letter = "got.utal"
+output = "o"
+
+[[mapping]]
+letter = "got.sampi"
+output = "[900]"
+
+[[separator]]
+char = "·"
+output = "·"
+
+[[separator]]
+char = ":"
+output = ":"

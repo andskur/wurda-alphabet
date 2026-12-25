@@ -17,8 +17,8 @@ fn sounds_inventory_matches_all_27_ipa_entries_and_features() {
         .collect();
     assert_eq!(
         by_id.len(),
-        32,
-        "expected 27 v0.1 + 4 Younger Futhark sounds + 1 Old English sound"
+        33,
+        "expected 27 v0.1 + 4 Younger Futhark + 1 Gothic + 1 Old English sounds"
     );
 
     let expected_vowels: &[(&str, &str, VowelHeight, VowelBackness, YesNo)] = &[

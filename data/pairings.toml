@@ -37,6 +37,22 @@ basis = { kind = "inscriptions", text_id = "basis.non.younger-futhark.staveless"
 defaults = { separator = "none", direction = "ltr", max_alternatives = 4 }
 
 [[pairing]]
+id = "got.gothic"
+phonology = "got.wiktionary"
+orthography = "gothic"
+transliteration = "gothic.standard"
+basis = { kind = "inscriptions", text_id = "basis.got.gothic" }
+defaults = { separator = "none", direction = "ltr", max_alternatives = 4 }
+
+[[pairing]]
+id = "got.elder-futhark"
+phonology = "got.wiktionary"
+orthography = "elder-futhark.gothic"
+transliteration = "elder-futhark.standard"
+basis = { kind = "convention", text_id = "basis.got.elder-futhark" }
+defaults = { separator = "none", direction = "ltr", max_alternatives = 4 }
+
+[[pairing]]
 id = "ang.futhorc"
 phonology = "ang.wiktionary"
 orthography = "futhorc.old-english"
