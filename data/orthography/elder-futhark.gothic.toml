@@ -1,0 +1,99 @@
+# Gothic written in the Elder Futhark. This is a convention of Wurda, not an attested spelling
+# system: only three finds are widely accepted as Gothic. The Gothic spelling is carried over letter
+# by letter. The finds were checked in the RuneS data (find 38, 23 and 22: Pietroasele, Kovel and
+# Dahmsdorf).
+
+format_version = 1
+id = "elder-futhark.gothic"
+version = "1.0.0"
+script = "elder-futhark"
+period = { from = 200, to = 450, proposed = true }
+sources = ["runes-lido-2025"]
+
+[direction]
+id = "gor.direction"
+default = "ltr"
+supported = ["ltr", "rtl"]
+mode = "default"
+status = "convention"
+check = "pending"
+note = "Left to right by default; right to left on request."
+sources = ["runes-lido-2025"]
+
+[[rule]]
+id = "gor.length"
+stage = "feature"
+note = "Vowel length is not written."
+match = [{ class = "vowel", length = ["long", "overlong"] }]
+action = { set = { length = "short" } }
+mode = "always"
+status = "convention"
+status_note = "Wurda's own convention; no Gothic text of any length survives in runes"
+check = "pending"
+sources = ["runes-lido-2025"]
+examples = ["mēkeis as ᛗᛖᚲᛖᛁᛊ"]
+
+[[rule]]
+id = "gor.q"
+stage = "cluster"
+note = "q is written with two runes: ᚲᚹ (k + w)."
+match = [{ sound = "kʷ" }]
+action = { replace = { sounds = ["k", "w"] } }
+mode = "always"
+status = "convention"
+status_note = "Wurda's own convention; no Gothic text of any length survives in runes"
+check = "pending"
+sources = ["runes-lido-2025"]
+examples = ["qiþan as ᚲᚹᛁᚦᚨᚾ"]
+
+[[rule]]
+id = "gor.hw"
+stage = "cluster"
+note = "ƕ is written with two runes: ᚺᚹ (h + w)."
+match = [{ sound = "xʷ" }]
+action = { replace = { sounds = ["x", "w"] } }
+mode = "always"
+status = "convention"
+status_note = "Wurda's own convention; no Gothic text of any length survives in runes"
+check = "pending"
+sources = ["runes-lido-2025"]
+examples = ["ƕas as ᚺᚹᚨᛊ"]
+
+[[rule]]
+id = "gor.chi"
+stage = "cluster"
+note = "The letter x of Greek loanwords is written ᚲ."
+match = [{ sound = "kʰ" }]
+action = { replace = { sounds = ["k"] } }
+mode = "always"
+status = "convention"
+status_note = "Wurda's own convention; no Gothic text of any length survives in runes"
+check = "pending"
+sources = ["runes-lido-2025"]
+examples = ["xristus as ᚲᚱᛁᛊᛏᚢᛊ"]
+
+[[rule]]
+id = "gor.letters"
+stage = "letter"
+note = "Every other sound is written with its rune, so the ending -s is ᛊ, as in tilarids on the Kovel spearhead."
+match = [{ class = ["vowel", "consonant"] }]
+action = { replace = { from_letter_table = true } }
+mode = "always"
+status = "convention"
+status_note = "Wurda's own convention; no Gothic text of any length survives in runes"
+check = "pending"
+sources = ["runes-lido-2025"]
+examples = ["tilarids as ᛏᛁᛚᚨᚱᛁᛞᛊ", "ranja as ᚱᚨᚾᛃᚨ"]
+
+[[rule]]
+id = "gor.separator"
+stage = "separator"
+note = "Words run together by default; dividers or space are applied on request."
+match = ["#"]
+action = { replace = { separator = "none" } }
+mode = "default"
+status = "convention"
+status_note = "Wurda's own convention; no Gothic text of any length survives in runes"
+check = "pending"
+sources = ["runes-lido-2025"]
+examples = ["gutani wihailag as ᚷᚢᛏᚨᚾᛁᚹᛁᚺᚨᛁᛚᚨᚷ"]

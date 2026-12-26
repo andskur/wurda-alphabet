@@ -41,3 +41,19 @@ orthography = "medieval-runes"
 transliteration = "medieval-runes.standard"
 basis = { kind = "inscriptions", text_id = "basis.non.medieval-runes" }
 defaults = { separator = "none", direction = "ltr", max_alternatives = 4 }
+
+[[pairing]]
+id = "got.gothic"
+phonology = "got.wiktionary"
+orthography = "gothic"
+transliteration = "gothic.standard"
+basis = { kind = "inscriptions", text_id = "basis.got.gothic" }
+defaults = { separator = "none", direction = "ltr", max_alternatives = 4 }
+
+[[pairing]]
+id = "got.elder-futhark"
+phonology = "got.wiktionary"
+orthography = "elder-futhark.gothic"
+transliteration = "elder-futhark.standard"
+basis = { kind = "convention", text_id = "basis.got.elder-futhark" }
+defaults = { separator = "none", direction = "ltr", max_alternatives = 4 }

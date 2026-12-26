@@ -90,10 +90,10 @@ fn medieval_runes_pairing_is_after_younger_futhark_and_has_own_key_family() {
     let pairings = alpha.pairings();
     let ids: Vec<&str> = pairings.iter().map(|p| p.id.as_str()).collect();
     assert_eq!(ids[0], "gem-pro.elder-futhark");
-    assert_eq!(ids[1], "non.medieval-runes");
-    assert_eq!(ids[2], "non.younger-futhark.long-branch");
-    assert_eq!(ids[3], "non.younger-futhark.short-twig");
-    assert_eq!(ids[4], "non.younger-futhark.staveless");
+    assert_eq!(ids[3], "non.medieval-runes");
+    assert_eq!(ids[4], "non.younger-futhark.long-branch");
+    assert_eq!(ids[5], "non.younger-futhark.short-twig");
+    assert_eq!(ids[6], "non.younger-futhark.staveless");
 
     let med = alpha
         .orthography_profiles()

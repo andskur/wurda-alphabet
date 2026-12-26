@@ -324,6 +324,18 @@ fn resolve_default_script<'a>(
             return Ok(script);
         }
     }
+    // A script that needs its own font is only taken when a letter belongs to no other script.
+    // Staveless runes borrow the code points of other runes, so they never name their script.
+    for (script, tr) in &translits {
+        let own_letter = |ch: char| {
+            !translits
+                .iter()
+                .any(|(other, tr)| other.id != script.id && tr.char_target(ch).is_some())
+        };
+        if runes.chars().all(|ch| tr.char_target(ch).is_some()) && runes.chars().any(own_letter) {
+            return Ok(script);
+        }
+    }
     for (start, ch) in runes.char_indices() {
         if !translits.iter().any(|(_, tr)| tr.char_target(ch).is_some()) {
             return Err(AlphabetError::UnknownCharacter {
@@ -351,7 +363,7 @@ fn parse_runic_words<'a>(
     transliterator: &ScriptTransliterator,
 ) -> Result<(String, Vec<ParsedWord<'a>>), AlphabetError> {
     let letter_by_id: BTreeMap<&str, &'a LetterDef> =
-        script.letter.iter().map(|l| (l.id.as_str(), l)).collect();
+        crate::model::map_of(script.letter.iter().map(|l| (l.id.as_str(), l)));
 
     let mut full_tr = String::with_capacity(input.len());
     let mut words = Vec::new();
@@ -568,14 +580,15 @@ impl<'a> Inverter<'a> {
         ortho: &'a OrthographyProfile,
     ) -> Result<Self, AlphabetError> {
         let sounds_by_id: BTreeMap<&str, &SoundDef> =
-            all_sounds.iter().map(|s| (s.id.as_str(), s)).collect();
+            crate::model::map_of(all_sounds.iter().map(|s| (s.id.as_str(), s)));
         let lookup = RuleLookup::with_script(all_sounds, script);
         let fast = FastEngine::new(all_sounds, phon, ortho, script)?;
-        let letter_chars: BTreeMap<&str, &str> = script
-            .letter
-            .iter()
-            .filter_map(|l| l.char.as_deref().map(|ch| (l.id.as_str(), ch)))
-            .collect();
+        let letter_chars: BTreeMap<&str, &str> = crate::model::map_of(
+            script
+                .letter
+                .iter()
+                .filter_map(|l| l.char.as_deref().map(|ch| (l.id.as_str(), ch))),
+        );
         let mut notations: Vec<((&str, SegmentLength, YesNo), &str)> = Vec::new();
         let mut base_notations: Vec<(&str, &str)> = Vec::new();
         let mut proposed_notations: BTreeSet<&str> = BTreeSet::new();
@@ -3725,12 +3738,13 @@ mod tests {
             sound_to_idx.insert(s.id.as_str(), idx as u16);
             sound_defaults.push((s.class, FastFeatures::from_sound(s)));
         }
-        let letter_to_idx: BTreeMap<&str, u16> = script
-            .letter
-            .iter()
-            .enumerate()
-            .map(|(idx, l)| (l.id.as_str(), idx as u16))
-            .collect();
+        let letter_to_idx: BTreeMap<&str, u16> = crate::model::map_of(
+            script
+                .letter
+                .iter()
+                .enumerate()
+                .map(|(idx, l)| (l.id.as_str(), idx as u16)),
+        );
 
         let bad_sound_rule = RuleDef {
             id: "test.bad-sound".to_owned(),
