@@ -197,6 +197,6 @@ This log records engineering and linguistic choices made while building `wurda-a
   6. The runes ᛣ, ᚸ, ᛡ (at the start of a word) and ᛇ (for h before t) are alternatives. ᚳ, ᚷ and ᚻ are the default, because more finds have them.
   7. Double consonants are written twice (*biddaþ*, *hattæ*). Some finds write them once (*gibidæþ*, *gebidæd*). This is known variation without a rule.
   8. A rune key uses the default spelling only. An alternative leads back to the word through the candidate readings, so a dictionary needs one key per word.
-  9. The rule pack keeps scripts and pairings in the order of `pairings.toml`. They used to be sorted by id, which would have put `ang.futhorc` before `gem-pro.elder-futhark` and changed the default script for bare runes. For the older entries both orders are the same.
+  9. The rule pack keeps scripts and pairings in the order of `pairings.toml`. They used to be sorted by id, which would have put `ang.futhorc` before `gem-pro.elder-futhark` and changed the default script for bare runes. The older entries keep the order they had, and Old English comes last, so nothing changes for the other languages.
 - **Result:** 20 finds are golden tests. Wiktionary gives a rune spelling for 46 Old English words: 18 match exactly and one more matches through an alternative. Most of the others are older or northern forms, or another case of the word.
 - **Open:** ᛇ as a vowel (Dover, Thornhill 2) and ᛤ have no spelling rule. The rules need an expert check.

@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Scripts and pairings keep the order of `data/pairings.toml` instead of being sorted by id. The medieval runes now come after the three Younger Futhark variants.
+- Scripts and pairings keep the order of `data/pairings.toml` instead of being sorted by id. The order of the older entries stays the same, and Old English comes last, so default scripts and the reading of bare runes do not change for the other languages.
 
 ## [0.3.0] - 2026-12-26
 
