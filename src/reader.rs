@@ -324,6 +324,18 @@ fn resolve_default_script<'a>(
             return Ok(script);
         }
     }
+    // A script that needs its own font is only taken when a letter belongs to no other script.
+    // Staveless runes borrow the code points of other runes, so they never name their script.
+    for (script, tr) in &translits {
+        let own_letter = |ch: char| {
+            !translits
+                .iter()
+                .any(|(other, tr)| other.id != script.id && tr.char_target(ch).is_some())
+        };
+        if runes.chars().all(|ch| tr.char_target(ch).is_some()) && runes.chars().any(own_letter) {
+            return Ok(script);
+        }
+    }
     for (start, ch) in runes.char_indices() {
         if !translits.iter().any(|(_, tr)| tr.char_target(ch).is_some()) {
             return Err(AlphabetError::UnknownCharacter {

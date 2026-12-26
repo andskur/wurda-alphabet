@@ -173,7 +173,7 @@ This log records engineering and linguistic choices made while building `wurda-a
   2. Share the rune keys of the Proto-Germanic Elder Futhark profile, or give Gothic its own.
   3. Turn typed `th` and `hw` into `þ` and `ƕ` in the phonology profile, or leave that to the caller.
 - **Choice:**
-  1. Offer both. `got.gothic` comes first for the language and is its default. `got.elder-futhark` is marked as a convention of Wurda in its basis text, because only three runic finds are widely accepted as Gothic or East Germanic.
+  1. Offer both. `got.gothic` is the normal script of the language. `pairings()` is sorted by id and lists `got.elder-futhark` before it, so a caller names the pairing it wants instead of taking the first one. `got.elder-futhark` is marked as a convention of Wurda in its basis text, because only three runic finds are widely accepted as Gothic or East Germanic.
   2. The Gothic Elder Futhark profile `elder-futhark.gothic` has its own key namespace. It spells letter by letter (doubled letters stay doubled, final `s` is ᛊ), so its keys would not mean the same as those of `elder-futhark.early`.
   3. Leave it to the caller. Real words have `t` + `h` and `d` + `h` across a seam (`athaban`, `andhafjan`), so a rule in the profile would misspell them.
   4. Add the optional letter field `number`. Every Gothic letter is also a numeral, and the signs for 90 and 900 are numerals only, so they have no sounds. They transliterate as `[90]` and `[900]`.
