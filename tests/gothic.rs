@@ -95,6 +95,23 @@ fn reading_gothic_letters_offers_the_plain_spelling() {
 }
 
 #[test]
+fn gothic_letters_are_recognised_without_a_pairing() {
+    let read = |runes: &str| {
+        Alphabet::builtin().read(
+            &ReadRequest {
+                runes,
+                pairing: None,
+                max_candidates: 1,
+            },
+            None,
+        )
+    };
+    let reading = read("𐍅𐌿𐌻𐍆𐍃").expect("Gothic letters");
+    assert_eq!(reading.transliteration, "wulfs");
+    assert!(read("𐍅𐌿𐌻𐍆ᛊ").is_err(), "two scripts in one word");
+}
+
+#[test]
 fn every_letter_has_its_number() {
     let alphabet = Alphabet::builtin();
     let script = alphabet
