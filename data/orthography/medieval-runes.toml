@@ -1,0 +1,462 @@
+# Medieval (dotted) runes orthography profile for normalised Old Norse (c. 1100-1500).
+# Empirical rule choices checked against Rundata 3.1 (srd2014.zip, non-Gotland medieval records;
+# 2,269 aligned clean tokens: Norway 1,402, Sweden 399, Denmark 238, North Atlantic 208, other 22).
+# Rules stay check = "pending" awaiting expert handbook review.
+
+format_version = 1
+id = "medieval-runes"
+key_family = "medieval-runes"
+version = "1.0.0"
+script = "medieval-runes"
+period = { from = 1100, to = 1500, proposed = true }
+sources = ["rundata", "unicode-runic"]
+
+[direction]
+id = "med.direction"
+default = "ltr"
+supported = ["ltr", "rtl", "boustrophedon"]
+mode = "default"
+status = "attested"
+status_note = "left to right by default; right to left and boustrophedon also occur"
+check = "pending"
+note = "Left to right by default; right to left and boustrophedon on request."
+sources = ["rundata"]
+
+# 1. Feature rules (vowel length and geminate consonants)
+
+[[rule]]
+id = "med.length"
+stage = "feature"
+note = "Long vowels are written like short ones."
+match = [{ class = "vowel", length = ["long", "overlong"] }]
+action = { set = { length = "short" } }
+mode = "always"
+status = "attested"
+status_note = "Rundata 3.1 aligned medieval vowels: á->a 98% NO / 97% SE, í->i 100%, ú->u 98% NO / 100% SE/DK/NA, ó->o 96% NO / 91% SE"
+check = "pending"
+sources = ["rundata"]
+examples = ["rúnar -> runar", "steinn -> stein"]
+
+[[rule]]
+id = "med.geminate"
+stage = "feature"
+note = "A double consonant is usually written once (single 404 vs double 81 in aligned medieval tokens)."
+match = [{ class = "consonant", length = "long" }]
+action = { set = { length = "short" } }
+mode = "always"
+status = "attested"
+status_note = "Rundata 3.1 aligned medieval geminates (n/t/s/l/r/k/m): single 404 (83.3%), double 81 (16.7%)"
+check = "pending"
+sources = ["rundata"]
+examples = ["þenna -> þena", "kross -> kros"]
+
+# 2. Cluster rules (z and optional nasal omission before stops)
+
+[[rule]]
+id = "med.z"
+stage = "cluster"
+note = "Old Norse z is written ts."
+match = [{ sound = "z" }]
+action = { replace = { sounds = ["t", "s"] } }
+mode = "always"
+status = "attested"
+status_note = "Consistent with Old Norse spelling convention"
+check = "pending"
+sources = ["rundata"]
+examples = ["ǫzurr -> otsur"]
+
+[[rule]]
+id = "med.nasal-velar-stop-omitted"
+stage = "cluster"
+note = "n before k or g omitted, continuing the Viking Age habit."
+match = [{ sound = "n" }]
+right = [{ sound = ["k", "g"] }]
+action = "delete"
+mode = "variant"
+replaces = "med.nasal-velar-stop"
+status = "attested"
+status_note = "Rundata 3.1 aligned medieval ng tokens: written 19 (52.8%), omitted 17 (47.2%)"
+check = "pending"
+sources = ["rundata"]
+examples = ["konungr -> kunugr"]
+
+[[rule]]
+id = "med.nasal-velar-stop"
+stage = "cluster"
+note = "n before k or g is written explicitly."
+match = [{ sound = "n" }]
+right = [{ sound = ["k", "g"] }]
+action = { replace = { from_letter_table = true } }
+mode = "default"
+status = "attested"
+status_note = "Rundata 3.1 aligned medieval ng tokens: written 19 (52.8%), omitted 17 (47.2%)"
+check = "pending"
+sources = ["rundata"]
+examples = ["konungr -> konungr"]
+
+[[rule]]
+id = "med.nasal-nonvelar-stop-omitted"
+stage = "cluster"
+note = "m or n before p, b, t, or d omitted."
+match = [{ sound = ["m", "n"] }]
+right = [{ sound = ["p", "b", "t", "d"] }]
+action = "delete"
+mode = "variant"
+replaces = "med.nasal-nonvelar-stop"
+status = "attested"
+status_note = "Rundata 3.1 aligned medieval nd tokens: written 64 (75.3%), omitted 21 (24.7%)"
+check = "pending"
+sources = ["rundata"]
+examples = ["ǫnd -> od"]
+
+[[rule]]
+id = "med.nasal-nonvelar-stop"
+stage = "cluster"
+note = "m or n before p, b, t, or d is written explicitly."
+match = [{ sound = ["m", "n"] }]
+right = [{ sound = ["p", "b", "t", "d"] }]
+action = { replace = { from_letter_table = true } }
+mode = "default"
+status = "attested"
+status_note = "Rundata 3.1 aligned medieval nd tokens: written 64 (75.3%), omitted 21 (24.7%)"
+check = "pending"
+sources = ["rundata"]
+examples = ["ǫnd -> ond", "bónda -> bonda"]
+
+# 3. Letter rules (grounded in bskr_rdm.pdf pp. 4-5 and Rundata 3.1 regional counts)
+
+[[rule]]
+id = "med.nasal-a"
+stage = "letter"
+note = "Nasal ą is written with the o rune (óss)."
+match = [{ sound = "a", nasal = "yes" }]
+action = { replace = { letters = ["med.os"] } }
+mode = "always"
+status = "attested"
+status_note = "Rundata 3.1 medieval óss rune represents o and rounded back vowels (bskr_rdm.pdf p. 5)"
+check = "pending"
+sources = ["rundata"]
+examples = ["ą -> o rune"]
+
+[[rule]]
+id = "med.s-long"
+stage = "letter"
+note = "Long-branch s (ᛋ), the majority form in Danish and Swedish medieval inscriptions."
+match = [{ sound = "s" }]
+action = { replace = { letters = ["med.s-long"] } }
+mode = "variant"
+replaces = "med.s-short"
+status = "attested"
+status_note = "Rundata 3.1 medieval raw rune counts: short-s ᛌ 2,145 (NO 1,837, NA 235, DK 53, SE 20) vs long-s ᛋ 1,323 (NO 166, NA 4, DK 602, SE 551)"
+check = "pending"
+sources = ["rundata"]
+examples = ["systir -> ᛋᛦᛋᛏᛁᚱ"]
+
+[[rule]]
+id = "med.s-short"
+stage = "letter"
+note = "Short-twig s (ᛌ), the overall majority in the non-Gotland medieval corpus (dominant in Norway and North Atlantic)."
+match = [{ sound = "s" }]
+action = { replace = { letters = ["med.sol"] } }
+mode = "default"
+status = "attested"
+status_note = "Rundata 3.1 medieval raw rune counts: short-s ᛌ 2,145 (NO 1,837, NA 235, DK 53, SE 20) vs long-s ᛋ 1,323 (NO 166, NA 4, DK 602, SE 551)"
+check = "pending"
+sources = ["rundata"]
+examples = ["systir -> ᛌᛦᛌᛏᛁᚱ"]
+
+[[rule]]
+id = "med.y-dotted"
+stage = "letter"
+note = "Dotted u rune (ᚤ) for y, used as a regional alternative to the ýr rune (ᛦ)."
+match = [{ sound = "y" }]
+action = { replace = { letters = ["med.y"] } }
+mode = "variant"
+replaces = "med.y-yr"
+status = "attested"
+status_note = "Rundata 3.1 medieval raw rune counts: in NO+NA, ýr (translit. y) 264 vs dotted-u ᚤ (translit. Y) 21; in DK+SE, R (ᛦ) 137 vs y (ᚤ) 39"
+check = "pending"
+sources = ["rundata"]
+examples = ["yfir -> ᚤᚠᛁᚱ", "systir -> ᛌᚤᛌᛏᛁᚱ"]
+
+[[rule]]
+id = "med.y-yr"
+stage = "letter"
+note = "The ýr rune (ᛦ) is the most common medieval rune for y."
+match = [{ sound = "y" }]
+action = { replace = { letters = ["med.yr"] } }
+mode = "default"
+status = "attested"
+status_note = "Rundata 3.1 medieval raw rune counts: in NO+NA, ýr (translit. y) 264 vs dotted-u ᚤ (translit. Y) 21; in DK+SE, R (ᛦ) 137 vs y (ᚤ) 39"
+check = "pending"
+sources = ["rundata"]
+examples = ["yfir -> ᛦᚠᛁᚱ", "systir -> ᛌᛦᛌᛏᛁᚱ"]
+
+[[rule]]
+id = "med.v-dotted"
+stage = "letter"
+note = "Dotted f rune (ᚡ) for v, occasionally used in medieval inscriptions."
+match = [{ sound = "w" }]
+action = { replace = { letters = ["med.v"] } }
+mode = "variant"
+replaces = "med.v-u"
+status = "attested"
+status_note = "Rundata 3.1 aligned medieval v: u 98% NO (65/66), 100% NA (21/21), 69% DK (9/13), 67% SE (8/12); ᚡ occurs in 15 records"
+check = "pending"
+sources = ["rundata"]
+examples = ["var -> ᚡᛆᚱ"]
+
+[[rule]]
+id = "med.v-u"
+stage = "letter"
+note = "v is usually written with the u rune (ᚢ)."
+match = [{ sound = "w" }]
+action = { replace = { letters = ["med.ur"] } }
+mode = "default"
+status = "attested"
+status_note = "Rundata 3.1 aligned medieval v: u 98% NO (65/66), 100% NA (21/21), 69% DK (9/13), 67% SE (8/12); ᚡ occurs in 15 records"
+check = "pending"
+sources = ["rundata"]
+examples = ["var -> ᚢᛆᚱ"]
+
+[[rule]]
+id = "med.eth-dotted"
+stage = "letter"
+note = "Dotted þ rune (ᚧ) used for medial/final ð, attested in 12 non-Gotland medieval records."
+match = [{ sound = "θ" }]
+left = [{ class = ["vowel", "consonant"] }]
+action = { replace = { letters = ["med.eth"] } }
+mode = "variant"
+replaces = "med.eth-th"
+status = "attested"
+status_note = "Rundata 3.1 aligned medieval ð: þ 83% NO (67/81), 100% DK (6/6), 100% SE (24/24), 50% NA (5/10); dotted ᚧ occurs in 12 records"
+check = "pending"
+sources = ["rundata"]
+examples = ["faðir -> ᚠᛆᚧᛁᚱ"]
+
+[[rule]]
+id = "med.eth-th"
+stage = "letter"
+note = "Both þ and ð are usually written with the þ rune (ᚦ)."
+match = [{ sound = "θ" }]
+action = { replace = { letters = ["med.thurs"] } }
+mode = "default"
+status = "attested"
+status_note = "Rundata 3.1 aligned medieval ð: þ 83% NO (67/81), 100% DK (6/6), 100% SE (24/24), 50% NA (5/10); dotted ᚧ occurs in 12 records"
+check = "pending"
+sources = ["rundata"]
+examples = ["faðir -> ᚠᛆᚦᛁᚱ", "með -> ᛘᛂᚦ"]
+
+[[rule]]
+id = "med.e-ae"
+stage = "letter"
+note = "e written with the æ rune (ᛅ), common in medieval inscriptions."
+match = [{ sound = "e" }]
+action = { replace = { letters = ["med.ae"] } }
+mode = "variant"
+replaces = "med.e-dotted"
+status = "attested"
+status_note = "Rundata 3.1 aligned medieval e: e (ᛂ) 65% NO (253/391), æ (ᛅ) 28% NO (109/391), 36% SE (36/101), 31% DK (21/67), 33% NA (17/51)"
+check = "pending"
+sources = ["rundata"]
+examples = ["með -> ᛘᛅᚦ"]
+
+[[rule]]
+id = "med.e-dotted"
+stage = "letter"
+note = "e is written with the dotted í rune (ᛂ)."
+match = [{ sound = "e" }]
+action = { replace = { letters = ["med.e"] } }
+mode = "default"
+status = "attested"
+status_note = "Rundata 3.1 aligned medieval e: e (ᛂ) 65% NO (253/391), 93% é NO (50/54), 45% NA (23/51), 31% SE (31/101)"
+check = "pending"
+sources = ["rundata"]
+examples = ["drepa -> ᛑᚱᛂᛔᛆ", "með -> ᛘᛂᚦ"]
+
+[[rule]]
+id = "med.g-k"
+stage = "letter"
+note = "g written with the undotted k rune (ᚴ)."
+match = [{ sound = "g" }]
+action = { replace = { letters = ["med.kaun"] } }
+mode = "variant"
+replaces = "med.g-dotted"
+status = "attested"
+status_note = "Rundata 3.1 aligned medieval g: g (ᚵ) 59% NO (47/79), 50% SE (22/44), 33% NA (5/15); k (ᚴ) 22% NO, 42% DK, 20% SE, 27% NA"
+check = "pending"
+sources = ["rundata"]
+examples = ["dagr -> ᛑᛆᚴᚱ"]
+
+[[rule]]
+id = "med.g-dotted"
+stage = "letter"
+note = "g is written with the dotted k rune (ᚵ)."
+match = [{ sound = "g" }]
+action = { replace = { letters = ["med.g"] } }
+mode = "default"
+status = "attested"
+status_note = "Rundata 3.1 aligned medieval g: g (ᚵ) 59% NO (47/79), 50% SE (22/44), 33% NA (5/15); k (ᚴ) 22% NO, 42% DK, 20% SE, 27% NA"
+check = "pending"
+sources = ["rundata"]
+examples = ["dagr -> ᛑᛆᚵᚱ", "konungr -> ᚴᚮᚿᚢᚿᚵᚱ"]
+
+[[rule]]
+id = "med.d-t"
+stage = "letter"
+note = "d written with the undotted t rune (ᛏ)."
+match = [{ sound = "d" }]
+action = { replace = { letters = ["med.tyr"] } }
+mode = "variant"
+replaces = "med.d-dotted"
+status = "attested"
+status_note = "Rundata 3.1 aligned medieval d: d (ᛑ) 74% NO (32/43), 50% DK (3/6), 32% SE (9/28); t (ᛏ) 26% NO, 25% SE"
+check = "pending"
+sources = ["rundata"]
+examples = ["dagr -> ᛏᛆᚵᚱ"]
+
+[[rule]]
+id = "med.d-dotted"
+stage = "letter"
+note = "d is written with the dotted t rune (ᛑ)."
+match = [{ sound = "d" }]
+action = { replace = { letters = ["med.d"] } }
+mode = "default"
+status = "attested"
+status_note = "Rundata 3.1 aligned medieval d: d (ᛑ) 74% NO (32/43), 50% DK (3/6), 32% SE (9/28); t (ᛏ) 26% NO, 25% SE"
+check = "pending"
+sources = ["rundata"]
+examples = ["dagr -> ᛑᛆᚵᚱ", "drepa -> ᛑᚱᛂᛔᛆ"]
+
+[[rule]]
+id = "med.p-b"
+stage = "letter"
+note = "p written with the undotted b rune (ᛒ)."
+match = [{ sound = "p" }]
+action = { replace = { letters = ["med.bjork"] } }
+mode = "variant"
+replaces = "med.p-dotted"
+status = "attested"
+status_note = "Rundata 3.1 aligned medieval p: p (ᛔ) 65% NO (22/34), 46% DK (6/13), 33% SE (4/12); b (ᛒ) 32% NO (11/34), 17% SE (2/12)"
+check = "pending"
+sources = ["rundata"]
+examples = ["drepa -> ᛑᚱᛂᛒᛆ"]
+
+[[rule]]
+id = "med.p-dotted"
+stage = "letter"
+note = "p is written with the dotted b rune (ᛔ)."
+match = [{ sound = "p" }]
+action = { replace = { letters = ["med.p"] } }
+mode = "default"
+status = "attested"
+status_note = "Rundata 3.1 aligned medieval p: p (ᛔ) 65% NO (22/34), 46% DK (6/13), 33% SE (4/12); b (ᛒ) 32% NO (11/34), 17% SE (2/12)"
+check = "pending"
+sources = ["rundata"]
+examples = ["drepa -> ᛑᚱᛂᛔᛆ"]
+
+[[rule]]
+id = "med.ae"
+stage = "letter"
+note = "æ is written with the æ rune (ᛅ)."
+match = [{ sound = "ɛ" }]
+action = { replace = { letters = ["med.ae"] } }
+mode = "always"
+status = "attested"
+status_note = "Rundata 3.1 aligned medieval æ: æ (ᛅ) 69% NO (11/16), 100% SE (2/2), 50% DK (1/2)"
+check = "pending"
+sources = ["rundata"]
+examples = ["mæla -> ᛘᛅᛚᛆ"]
+
+[[rule]]
+id = "med.o-os"
+stage = "letter"
+note = "o is written with the o rune (ᚮ)."
+match = [{ sound = "o" }]
+action = { replace = { letters = ["med.os"] } }
+mode = "always"
+status = "attested"
+status_note = "Rundata 3.1 (bskr_rdm.pdf p. 5): medieval óss (ᚮ) represents o"
+check = "pending"
+sources = ["rundata"]
+examples = ["konungr -> ᚴᚮᚿᚢᚿᚵᚱ"]
+
+[[rule]]
+id = "med.o-ogonek"
+stage = "letter"
+note = "ǫ is written with the o rune (ᚮ)."
+match = [{ sound = "ɔ" }]
+action = { replace = { letters = ["med.os"] } }
+mode = "always"
+status = "attested"
+status_note = "Rundata 3.1 aligned medieval ǫ: o (ᚮ) 88% NO (7/8); East Norse DK/SE show a (1/1 DK, 2/2 SE)"
+check = "pending"
+sources = ["rundata"]
+examples = ["ǫnd -> ᚮᚿᛑ"]
+
+[[rule]]
+id = "med.oe"
+stage = "letter"
+note = "ø and œ are written with the ø rune (ᚯ)."
+match = [{ sound = "ø" }]
+action = { replace = { letters = ["med.oe"] } }
+mode = "always"
+status = "attested"
+status_note = "Rundata 3.1 aligned medieval ø/œ: ø (ᚯ) 100% NO (3/3), 100% DK (1/1)"
+check = "pending"
+sources = ["rundata"]
+examples = ["œx -> ᚯᚴᛌ"]
+
+[[rule]]
+id = "med.j-i"
+stage = "letter"
+note = "j is written with the i rune (ᛁ)."
+match = [{ sound = "j" }]
+action = { replace = { letters = ["med.iss"] } }
+mode = "always"
+status = "attested"
+status_note = "Rundata 3.1 medieval transliteration has no separate j rune (bskr_rdm.pdf p. 5)"
+check = "pending"
+sources = ["rundata"]
+examples = ["jarl -> ᛁᛆᚱᛚ"]
+
+[[rule]]
+id = "med.yr"
+stage = "letter"
+note = "Typed ʀ is written with the ýr rune (ᛦ)."
+match = [{ sound = "ʀ" }]
+action = { replace = { letters = ["med.yr"] } }
+mode = "always"
+status = "attested"
+status_note = "Rundata 3.1 (bskr_rdm.pdf p. 5): medieval ýr (ᛦ)"
+check = "pending"
+sources = ["rundata"]
+examples = ["konungʀ -> ᚴᚮᚿᚢᚿᚵᛦ"]
+
+[[rule]]
+id = "med.letters"
+stage = "letter"
+note = "Every remaining sound maps to its rune by the script letter table."
+match = [{ class = ["vowel", "consonant"] }]
+action = { replace = { from_letter_table = true } }
+mode = "always"
+status = "attested"
+status_note = "Rundata 3.1 (bskr_rdm.pdf pp. 4-5) and Unicode Runic block"
+check = "pending"
+sources = ["rundata", "unicode-runic"]
+examples = ["ulfr -> ᚢᛚᚠᚱ"]
+
+# 4. Separator rules
+
+[[rule]]
+id = "med.separator"
+stage = "separator"
+note = "Words run together by default; dividers or space are applied on request."
+match = ["#"]
+action = { replace = { separator = "none" } }
+mode = "default"
+status = "attested"
+status_note = "Word dividers (· : +) are optional and applied on request"
+check = "pending"
+sources = ["rundata"]
+examples = ["ek er -> ᛂᚴᛂᚱ"]

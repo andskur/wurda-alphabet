@@ -14,7 +14,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Scripts and pairings keep the order of `data/pairings.toml` instead of being sorted by id. The order of the existing ones is the same.
+- Scripts and pairings keep the order of `data/pairings.toml` instead of being sorted by id. The medieval runes now come after the three Younger Futhark variants.
+
+## [0.3.0] - Unreleased
+
+### Added
+
+- The Gothic alphabet: script, letter-for-letter transliteration, and Gothic sounds in the usual Latin spelling (`got.gothic`).
+- Gothic in the Elder Futhark (`got.elder-futhark`), marked as a convention of Wurda.
+
+### Changed
+
+- Smaller wasm footprint in the lookup tables.
+
+## [0.2.0] - 2026-12-25
+
+### Added
+
+- Younger Futhark rune variants (`long-branch`, `short-twig`, and `staveless`) and Old Norse spelling rules, including `o`-ogonek, word-final `R`, explicit `R` guard, and whole-word `ok` handling.
+- Medieval dotted runes script, transliteration, and conversion rules.
+- Shared `key_family` support across script variants for shared rune keys.
+- `font_note` metadata on script profiles and rule warning metadata (`WarningKind::FontRequired`, `WarningKind::RuleNote`).
+- 16 Younger Futhark golden inscription tests and reader inversion fixes.
+
+### Changed
+
+- Reduced Younger Futhark wasm footprint in reader and variant tables.
 
 ## [0.1.0] - 2026-12-19
 

@@ -10,6 +10,16 @@ use std::collections::BTreeMap;
 /// Expected file format version for v0.1 TOML data files.
 pub const DATA_FORMAT_VERSION: u32 = 1;
 
+/// Builds a map one entry at a time. `collect` sorts first, and the compiler writes a whole sort
+/// for every kind of iterator, which made up a large part of the WebAssembly build.
+pub(crate) fn map_of<K: Ord, V>(entries: impl Iterator<Item = (K, V)>) -> BTreeMap<K, V> {
+    let mut map = BTreeMap::new();
+    for (key, value) in entries {
+        map.insert(key, value);
+    }
+    map
+}
+
 /// Broad articulatory class of a sound.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -301,6 +311,9 @@ pub struct LetterDef {
     pub disputed: bool,
     /// Optional ætt or group index.
     pub aett: Option<u8>,
+    /// Optional numeric value of the letter (for example 1 to 900 in the Gothic alphabet).
+    #[serde(default)]
+    pub number: Option<u16>,
     /// Optional approximate earliest attestation year.
     pub first_attested: Option<i32>,
     /// Known or reconstructed letter names with sources.

@@ -176,7 +176,7 @@ fn hildiz_returns_runes_glyphs_trace_basis_and_profile_versions() {
     assert!(res.warnings.is_empty());
 
     assert_eq!(res.rule_pack_version, alpha.rule_pack_version());
-    assert_eq!(res.rule_pack_version, "2026.12.10");
+    assert_eq!(res.rule_pack_version, "2026.12.12");
     assert_eq!(res.pairing.id, "gem-pro.elder-futhark");
     assert_eq!(
         res.pairing.phonology,

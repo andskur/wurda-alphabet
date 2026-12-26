@@ -1,0 +1,294 @@
+# Gothic alphabet (27 signs, U+10330 to U+1034A).
+# Order, sound values and numeric values: Braune (1883), sections 1 and 2. Letter names are the ones
+# written in the 9th-century Codex Vindobonensis 795, as listed by Wikipedia. The manuscript's
+# names may be influenced by Old English and Old High German, so every name is marked uncertain.
+# The signs for 90 and 900 are numerals only and have no sound; their names are the Greek ones.
+
+format_version = 1
+id = "gothic"
+name = "Gothic alphabet"
+font_note = "Needs a font with the Unicode Gothic block, such as Noto Sans Gothic."
+
+[row_orders]
+standard = [
+  "got.aza",
+  "got.bercna",
+  "got.geuua",
+  "got.daaz",
+  "got.eyz",
+  "got.quertra",
+  "got.ezec",
+  "got.haal",
+  "got.thyth",
+  "got.iiz",
+  "got.chozma",
+  "got.laaz",
+  "got.manna",
+  "got.noicz",
+  "got.gaar",
+  "got.uraz",
+  "got.pertra",
+  "got.koppa",
+  "got.reda",
+  "got.sugil",
+  "got.tyz",
+  "got.uuinne",
+  "got.fe",
+  "got.enguz",
+  "got.uuaer",
+  "got.utal",
+  "got.sampi",
+]
+
+[[separator]]
+id = "interpunct"
+char = "·"
+name = "Interpunct"
+
+[[separator]]
+id = "colon"
+char = ":"
+name = "Colon"
+
+[[letter]]
+id = "got.aza"
+char = "𐌰"
+translit = "a"
+sounds = ["a"]
+number = 1
+names = [{ name = "aza", language = "got", source = "wikipedia-gothic-alphabet", uncertain = true }]
+sources = ["braune-1883", "unicode-gothic"]
+
+[[letter]]
+id = "got.bercna"
+char = "𐌱"
+translit = "b"
+sounds = ["b"]
+number = 2
+names = [{ name = "bercna", language = "got", source = "wikipedia-gothic-alphabet", uncertain = true }]
+sources = ["braune-1883", "unicode-gothic"]
+
+[[letter]]
+id = "got.geuua"
+char = "𐌲"
+translit = "g"
+sounds = ["g"]
+number = 3
+names = [{ name = "geuua", language = "got", source = "wikipedia-gothic-alphabet", uncertain = true }]
+sources = ["braune-1883", "unicode-gothic"]
+
+[[letter]]
+id = "got.daaz"
+char = "𐌳"
+translit = "d"
+sounds = ["d"]
+number = 4
+names = [{ name = "daaz", language = "got", source = "wikipedia-gothic-alphabet", uncertain = true }]
+sources = ["braune-1883", "unicode-gothic"]
+
+[[letter]]
+id = "got.eyz"
+char = "𐌴"
+translit = "e"
+sounds = ["e"]
+number = 5
+names = [{ name = "eyz", language = "got", source = "wikipedia-gothic-alphabet", uncertain = true }]
+sources = ["braune-1883", "unicode-gothic"]
+
+[[letter]]
+id = "got.quertra"
+char = "𐌵"
+translit = "q"
+sounds = ["kʷ"]
+number = 6
+names = [{ name = "quertra", language = "got", source = "wikipedia-gothic-alphabet", uncertain = true }]
+sources = ["braune-1883", "unicode-gothic"]
+
+[[letter]]
+id = "got.ezec"
+char = "𐌶"
+translit = "z"
+sounds = ["z"]
+number = 7
+names = [{ name = "ezec", language = "got", source = "wikipedia-gothic-alphabet", uncertain = true }]
+sources = ["braune-1883", "unicode-gothic"]
+
+[[letter]]
+id = "got.haal"
+char = "𐌷"
+translit = "h"
+sounds = ["x"]
+number = 8
+names = [{ name = "haal", language = "got", source = "wikipedia-gothic-alphabet", uncertain = true }]
+sources = ["braune-1883", "unicode-gothic"]
+
+[[letter]]
+id = "got.thyth"
+char = "𐌸"
+translit = "þ"
+sounds = ["θ"]
+number = 9
+names = [{ name = "thyth", language = "got", source = "wikipedia-gothic-alphabet", uncertain = true }]
+sources = ["braune-1883", "unicode-gothic"]
+
+[[letter]]
+id = "got.iiz"
+char = "𐌹"
+translit = "i"
+sounds = ["i"]
+number = 10
+names = [{ name = "iiz", language = "got", source = "wikipedia-gothic-alphabet", uncertain = true }]
+sources = ["braune-1883", "unicode-gothic"]
+
+[[letter]]
+id = "got.chozma"
+char = "𐌺"
+translit = "k"
+sounds = ["k"]
+number = 20
+names = [{ name = "chozma", language = "got", source = "wikipedia-gothic-alphabet", uncertain = true }]
+sources = ["braune-1883", "unicode-gothic"]
+
+[[letter]]
+id = "got.laaz"
+char = "𐌻"
+translit = "l"
+sounds = ["l"]
+number = 30
+names = [{ name = "laaz", language = "got", source = "wikipedia-gothic-alphabet", uncertain = true }]
+sources = ["braune-1883", "unicode-gothic"]
+
+[[letter]]
+id = "got.manna"
+char = "𐌼"
+translit = "m"
+sounds = ["m"]
+number = 40
+names = [{ name = "manna", language = "got", source = "wikipedia-gothic-alphabet", uncertain = true }]
+sources = ["braune-1883", "unicode-gothic"]
+
+[[letter]]
+id = "got.noicz"
+char = "𐌽"
+translit = "n"
+sounds = ["n"]
+number = 50
+names = [{ name = "noicz", language = "got", source = "wikipedia-gothic-alphabet", uncertain = true }]
+sources = ["braune-1883", "unicode-gothic"]
+
+[[letter]]
+id = "got.gaar"
+char = "𐌾"
+translit = "j"
+sounds = ["j"]
+number = 60
+names = [{ name = "gaar", language = "got", source = "wikipedia-gothic-alphabet", uncertain = true }]
+sources = ["braune-1883", "unicode-gothic"]
+
+[[letter]]
+id = "got.uraz"
+char = "𐌿"
+translit = "u"
+sounds = ["u"]
+number = 70
+names = [{ name = "uraz", language = "got", source = "wikipedia-gothic-alphabet", uncertain = true }]
+sources = ["braune-1883", "unicode-gothic"]
+
+[[letter]]
+id = "got.pertra"
+char = "𐍀"
+translit = "p"
+sounds = ["p"]
+number = 80
+names = [{ name = "pertra", language = "got", source = "wikipedia-gothic-alphabet", uncertain = true }]
+sources = ["braune-1883", "unicode-gothic"]
+
+[[letter]]
+id = "got.koppa"
+char = "𐍁"
+translit = "[90]"
+sounds = []
+number = 90
+names = [{ name = "koppa", language = "grc", source = "braune-1883" }]
+sources = ["braune-1883", "unicode-gothic"]
+
+[[letter]]
+id = "got.reda"
+char = "𐍂"
+translit = "r"
+sounds = ["r"]
+number = 100
+names = [{ name = "reda", language = "got", source = "wikipedia-gothic-alphabet", uncertain = true }]
+sources = ["braune-1883", "unicode-gothic"]
+
+[[letter]]
+id = "got.sugil"
+char = "𐍃"
+translit = "s"
+sounds = ["s"]
+number = 200
+names = [{ name = "sugil", language = "got", source = "wikipedia-gothic-alphabet", uncertain = true }]
+sources = ["braune-1883", "unicode-gothic"]
+
+[[letter]]
+id = "got.tyz"
+char = "𐍄"
+translit = "t"
+sounds = ["t"]
+number = 300
+names = [{ name = "tyz", language = "got", source = "wikipedia-gothic-alphabet", uncertain = true }]
+sources = ["braune-1883", "unicode-gothic"]
+
+[[letter]]
+id = "got.uuinne"
+char = "𐍅"
+translit = "w"
+sounds = ["w"]
+number = 400
+names = [{ name = "uuinne", language = "got", source = "wikipedia-gothic-alphabet", uncertain = true }]
+sources = ["braune-1883", "unicode-gothic"]
+
+[[letter]]
+id = "got.fe"
+char = "𐍆"
+translit = "f"
+sounds = ["f"]
+number = 500
+names = [{ name = "fe", language = "got", source = "wikipedia-gothic-alphabet", uncertain = true }]
+sources = ["braune-1883", "unicode-gothic"]
+
+[[letter]]
+id = "got.enguz"
+char = "𐍇"
+translit = "x"
+sounds = ["kʰ"]
+number = 600
+names = [{ name = "enguz", language = "got", source = "wikipedia-gothic-alphabet", uncertain = true }]
+sources = ["braune-1883", "unicode-gothic"]
+
+[[letter]]
+id = "got.uuaer"
+char = "𐍈"
+translit = "ƕ"
+sounds = ["xʷ"]
+number = 700
+names = [{ name = "uuaer", language = "got", source = "wikipedia-gothic-alphabet", uncertain = true }]
+sources = ["braune-1883", "unicode-gothic"]
+
+[[letter]]
+id = "got.utal"
+char = "𐍉"
+translit = "o"
+sounds = ["o"]
+number = 800
+names = [{ name = "utal", language = "got", source = "wikipedia-gothic-alphabet", uncertain = true }]
+sources = ["braune-1883", "unicode-gothic"]
+
+[[letter]]
+id = "got.sampi"
+char = "𐍊"
+translit = "[900]"
+sounds = []
+number = 900
+names = [{ name = "sampi", language = "grc", source = "braune-1883" }]
+sources = ["braune-1883", "unicode-gothic"]

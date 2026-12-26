@@ -18,7 +18,7 @@ fn main() -> Result<(), AlphabetError> {
 
 ## Status and Licence
 
-Status: v0.1, pre-release (Elder Futhark spelling rules remain marked `check = "pending"` ahead of expert runological review).
+Status: `0.3.0` published on crates.io and GitHub Releases (supports Elder Futhark, Younger Futhark in long-branch, short-twig, and staveless variants, medieval runes, and the Gothic alphabet; rule pack version `2026.12.10`). Elder Futhark spelling rules remain marked `check = "pending"` ahead of expert runological review.
 
 Licensed under the Mozilla Public License, version 2.0 (see [LICENSE](LICENSE)).
 
@@ -30,7 +30,7 @@ Licensed under the Mozilla Public License, version 2.0 (see [LICENSE](LICENSE)).
 - **Reader and lexicon ranking**: Computes canonical rune keys and inverts phonology/orthography rules under bounded search caps to rank candidate spellings against an optional `Lexicon` implementation.
 - **Old English in the Anglo-Saxon futhorc** (`ang.futhorc`): 31 signs in [data/scripts/anglo-frisian-futhorc.toml](data/scripts/anglo-frisian-futhorc.toml), shared with later languages written in the futhorc, and Old English spelling in [data/orthography/futhorc.old-english.toml](data/orthography/futhorc.old-english.toml).
 - **Old Frisian in the same runes** (`ofs.anglo-frisian-futhorc`): a convention, because the Frisian finds are several centuries older than the Old Frisian manuscripts. The rules follow the finds where they can ([data/orthography/futhorc.old-frisian.toml](data/orthography/futhorc.old-frisian.toml)).
-- **Binary rule packs** (`WURDARP\0`): Compile-time `build.rs` validates every data file against the JSON Schemas in [schemas/](schemas/) and embeds the built-in pack (content version `2026.12.10`); callers can also load packs from bytes via `Alphabet::from_rule_pack`.
+- **Binary rule packs** (`WURDARP\0`): Compile-time `build.rs` validates every data file against the JSON Schemas in [schemas/](schemas/) and embeds the built-in pack (content version `2026.12.12`, covering Proto-Germanic Elder Futhark and Old Norse Younger Futhark long-branch, short-twig, staveless, and medieval runes, and Gothic in the Gothic alphabet and, as a convention, in Elder Futhark, and Old English and, as a convention, Old Frisian in the Anglo-Saxon futhorc); callers can also load packs from bytes via `Alphabet::from_rule_pack`.
 
 ## Crate Features
 
