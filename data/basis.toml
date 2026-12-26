@@ -19,6 +19,10 @@ id = "basis.non.younger-futhark.staveless"
 text = "This rendering writes normalised Old Norse in staveless (Hälsinge) runes using Viking Age spelling habits attested in Rundata (srd2014.zip). Unicode has no separate code points for staveless runes (L2/24-129), so the output uses Younger Futhark code points matching BabelStone Runic Staveless (OFL 1.1, with U+16D8 for m and U+16E6 for R) and needs a staveless font to display staveless shapes. Normalised r is written ᚱ with ᛦ as an alternative unless ʀ is typed."
 
 [[basis]]
+id = "basis.non.medieval-runes"
+text = "This rendering writes normalised Old Norse in medieval (dotted) runes (c. 1100 to 1500) using spelling habits measured on non-Gotland medieval inscriptions in Rundata (srd2014.zip, bskr_rdm.pdf pp. 4-5). Short-twig s (ᛌ) and ýr for y (ᛦ) are the defaults because they dominate the corpus overall (mostly Norway and the North Atlantic), with long-branch s (ᛋ, common in Denmark and Sweden) and dotted u (ᚤ) offered as alternatives. Spelling varied widely between regions and carvers, and East Norse (Danish and Swedish) carvings differ from West Norse normalised forms."
+
+[[basis]]
 id = "basis.got.gothic"
 text = "Gothic was written in this alphabet, which bishop Wulfila made in the 4th century for his Bible translation. The surviving manuscripts are mostly from the 6th century. The rendering puts one Gothic letter for each letter of the usual Latin spelling. It leaves out vowel length, and it writes a plain i where the manuscripts often have ï at the start of a word or syllable."
 

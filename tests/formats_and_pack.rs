@@ -55,7 +55,7 @@ fn builtin_pack_loads_under_5ms_and_exposes_starter_metadata() {
     assert_eq!(alpha.format_version(), (RULE_PACK_FORMAT_MAJOR, 0));
 
     let scripts = alpha.scripts();
-    assert_eq!(scripts.len(), 6);
+    assert_eq!(scripts.len(), 7);
     assert_eq!(scripts[0].id, "elder-futhark");
     assert_eq!(scripts[0].name, "Elder Futhark");
     assert_eq!(scripts[0].letters.len(), 24);
@@ -64,7 +64,7 @@ fn builtin_pack_loads_under_5ms_and_exposes_starter_metadata() {
     assert_eq!(scripts[0].letters[8].id, "elder.hagalaz");
 
     let pairings = alpha.pairings();
-    assert_eq!(pairings.len(), 7);
+    assert_eq!(pairings.len(), 8);
     assert_eq!(pairings[0].id, "gem-pro.elder-futhark");
     assert_eq!(pairings[0].phonology.id, "gem-pro.wiktionary");
     assert_eq!(pairings[0].orthography.id, "elder-futhark.early");
