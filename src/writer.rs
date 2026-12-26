@@ -100,6 +100,10 @@ pub enum WarningKind {
     DisputedSoundValue,
     /// Input text triggered a normalisation substitution before segmentation.
     InputSubstitution,
+    /// Rendered script shares Unicode code points with another variant and needs a font.
+    FontRequired,
+    /// Orthography rule fired with an explanatory note (for example r vs ʀ ambiguity).
+    RuleNote,
 }
 
 /// Non-fatal diagnostic warning attached to a [`Rendering`].
@@ -182,13 +186,14 @@ pub(crate) fn write(
     let letter_map: BTreeMap<&str, &LetterDef> =
         script.letter.iter().map(|l| (l.id.as_str(), l)).collect();
 
+    let has_warning_rules = ortho.rule.iter().any(|r| r.warning.is_some());
     let empty_toggles = BTreeSet::new();
     let (main_segments, ortho_trace) = apply_rules(
         &ortho.rule,
         phon_run.segments.clone(),
         &lookup,
         &empty_toggles,
-        req.trace,
+        req.trace || has_warning_rules,
     )?;
     ensure_all_mapped(&ortho.id, &main_segments)?;
 
@@ -221,18 +226,25 @@ pub(crate) fn write(
     let mut trace = Vec::new();
     if req.trace {
         trace.extend(phon_run.trace.iter().cloned());
-        trace.extend(ortho_trace);
+        trace.extend(ortho_trace.iter().cloned());
         if let Some(requested_sep) = req.separator {
             let sep_label = separator_trace_label(requested_sep);
             for step in &mut trace {
-                if step.stage == Stage::Separator && step.rule == "eld.separator" {
+                if step.stage == Stage::Separator && step.rule.ends_with(".separator") {
                     step.after = sep_label.to_owned();
                 }
             }
         }
     }
 
-    let warnings = collect_warnings(ortho, &letter_map, &phon_run.trace, &rendered_main.glyphs);
+    let warnings = collect_warnings(
+        script,
+        ortho,
+        &letter_map,
+        &phon_run.trace,
+        &ortho_trace,
+        &rendered_main.glyphs,
+    );
     let alternatives = generate_alternatives(
         alphabet,
         pairing,
@@ -347,12 +359,23 @@ fn render_segments(
 }
 
 fn collect_warnings(
+    script: &ScriptFile,
     ortho: &OrthographyProfile,
     letter_map: &BTreeMap<&str, &LetterDef>,
     norm_trace: &[TraceStep],
+    ortho_trace: &[TraceStep],
     glyphs: &[Glyph],
 ) -> Vec<Warning> {
     let mut warnings = Vec::new();
+
+    if let Some(font_note) = &script.font_note {
+        warnings.push(Warning {
+            kind: WarningKind::FontRequired,
+            message: font_note.clone(),
+            subject: Some(script.id.clone()),
+            span: None,
+        });
+    }
 
     for step in norm_trace {
         // Stripping '*' / '-' edge markers and replacing compound '-' with '+' are structural
@@ -365,6 +388,21 @@ fn collect_warnings(
                     step.before, step.after, step.note
                 ),
                 subject: Some(step.rule.clone()),
+                span: Some(step.span),
+            });
+        }
+    }
+
+    let mut warned_rules = BTreeSet::new();
+    for step in ortho_trace {
+        if let Some(rule) = ortho.rule.iter().find(|r| r.id == step.rule)
+            && let Some(msg) = &rule.warning
+            && warned_rules.insert(rule.id.as_str())
+        {
+            warnings.push(Warning {
+                kind: WarningKind::RuleNote,
+                message: msg.clone(),
+                subject: Some(rule.id.clone()),
                 span: Some(step.span),
             });
         }
@@ -421,14 +459,17 @@ fn generate_alternatives(
         return Ok(Vec::new());
     }
 
-    let mut candidates: Vec<Vec<RuleToggle>> = Vec::new();
+    let mut candidates: Vec<(Option<&str>, Vec<RuleToggle>)> = Vec::new();
     for rule in &ortho.rule {
         match rule.mode {
             RuleMode::Variant => {
-                candidates.push(vec![RuleToggle {
-                    rule: rule.id.clone(),
-                    active: true,
-                }]);
+                candidates.push((
+                    rule.replaces.as_deref(),
+                    vec![RuleToggle {
+                        rule: rule.id.clone(),
+                        active: true,
+                    }],
+                ));
             }
             RuleMode::Default => {
                 // Switching a default rule off also switches on every variant rule that explicitly
@@ -450,7 +491,7 @@ fn generate_alternatives(
                     rule: rule.id.clone(),
                     active: false,
                 });
-                candidates.push(group);
+                candidates.push((Some(rule.id.as_str()), group));
             }
             RuleMode::Always => {}
         }
@@ -461,7 +502,7 @@ fn generate_alternatives(
     let mut alternatives = Vec::new();
 
     // 1. Toggle one choice at a time in rule order.
-    for group in &candidates {
+    for (_, group) in &candidates {
         if alternatives.len() >= limit {
             break;
         }
@@ -489,8 +530,11 @@ fn generate_alternatives(
             if alternatives.len() >= limit {
                 break;
             }
-            let group_a = &candidates[i];
-            let group_b = &candidates[j];
+            let (rep_a, group_a) = &candidates[i];
+            let (rep_b, group_b) = &candidates[j];
+            if rep_a.is_some() && rep_a == rep_b {
+                continue;
+            }
             if group_a
                 .iter()
                 .any(|ta| group_b.iter().any(|tb| tb.rule == ta.rule))

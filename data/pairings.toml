@@ -9,3 +9,35 @@ orthography = "elder-futhark.early"
 transliteration = "elder-futhark.standard"
 basis = { kind = "convention", text_id = "basis.gem-pro.elder-futhark" }
 defaults = { separator = "none", direction = "ltr", max_alternatives = 4 }
+
+[[pairing]]
+id = "non.younger-futhark.long-branch"
+phonology = "non.wiktionary"
+orthography = "younger-futhark.long-branch"
+transliteration = "younger-futhark.long-branch.standard"
+basis = { kind = "inscriptions", text_id = "basis.non.younger-futhark.long-branch" }
+defaults = { separator = "none", direction = "ltr", max_alternatives = 4 }
+
+[[pairing]]
+id = "non.younger-futhark.short-twig"
+phonology = "non.wiktionary"
+orthography = "younger-futhark.short-twig"
+transliteration = "younger-futhark.short-twig.standard"
+basis = { kind = "inscriptions", text_id = "basis.non.younger-futhark.short-twig" }
+defaults = { separator = "none", direction = "ltr", max_alternatives = 4 }
+
+[[pairing]]
+id = "non.younger-futhark.staveless"
+phonology = "non.wiktionary"
+orthography = "younger-futhark.staveless"
+transliteration = "younger-futhark.staveless.standard"
+basis = { kind = "inscriptions", text_id = "basis.non.younger-futhark.staveless" }
+defaults = { separator = "none", direction = "ltr", max_alternatives = 4 }
+
+[[pairing]]
+id = "non.medieval-runes"
+phonology = "non.wiktionary"
+orthography = "medieval-runes"
+transliteration = "medieval-runes.standard"
+basis = { kind = "inscriptions", text_id = "basis.non.medieval-runes" }
+defaults = { separator = "none", direction = "ltr", max_alternatives = 4 }

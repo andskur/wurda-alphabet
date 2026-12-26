@@ -5,3 +5,19 @@ format_version = 1
 [[basis]]
 id = "basis.gem-pro.elder-futhark"
 text = "Proto-Germanic is reconstructed and was never written in runes. The oldest runic inscriptions are in early Northwest Germanic. This rendering writes the Proto-Germanic sounds with the sound values of the Elder Futhark and the spelling habits of inscriptions from the 2nd to the 5th century. It does not apply the sound changes that separate those inscriptions from Proto-Germanic, so a word can look different on a real object: Proto-Germanic *hurną, horna on the Gallehus horn."
+
+[[basis]]
+id = "basis.non.younger-futhark.long-branch"
+text = "This rendering writes normalised Old Norse in the 16-rune long-branch Younger Futhark using Viking Age spelling habits attested in Rundata (srd2014.zip). Long-branch is the default for Old Norse as a display choice because it needs no special font; this is not a claim about historical frequency. Normalised r is written ᚱ with ᛦ as an alternative unless ʀ is typed."
+
+[[basis]]
+id = "basis.non.younger-futhark.short-twig"
+text = "This rendering writes normalised Old Norse in the 16-rune short-twig Younger Futhark using Viking Age spelling habits attested in Rundata (srd2014.zip). Normalised r is written ᚱ with ᛦ as an alternative unless ʀ is typed."
+
+[[basis]]
+id = "basis.non.younger-futhark.staveless"
+text = "This rendering writes normalised Old Norse in staveless (Hälsinge) runes using Viking Age spelling habits attested in Rundata (srd2014.zip). Unicode has no separate code points for staveless runes (L2/24-129), so the output uses Younger Futhark code points matching BabelStone Runic Staveless (OFL 1.1, with U+16D8 for m and U+16E6 for R) and needs a staveless font to display staveless shapes. Normalised r is written ᚱ with ᛦ as an alternative unless ʀ is typed."
+
+[[basis]]
+id = "basis.non.medieval-runes"
+text = "This rendering writes normalised Old Norse in medieval (dotted) runes (c. 1100 to 1500) using spelling habits measured on non-Gotland medieval inscriptions in Rundata (srd2014.zip, bskr_rdm.pdf pp. 4-5). Short-twig s (ᛌ) and ýr for y (ᛦ) are the defaults because they dominate the corpus overall (mostly Norway and the North Atlantic), with long-branch s (ᛋ, common in Denmark and Sweden) and dotted u (ᚤ) offered as alternatives. Spelling varied widely between regions and carvers, and East Norse (Danish and Swedish) carvings differ from West Norse normalised forms."

@@ -1,0 +1,84 @@
+# Standard transliteration profile for Younger Futhark, long-branch (16 runes, 3 separators).
+
+format_version = 1
+id = "younger-futhark.long-branch.standard"
+version = "1.0.0"
+script = "younger-futhark.long-branch"
+
+[[mapping]]
+letter = "yf-lb.fe"
+output = "f"
+
+[[mapping]]
+letter = "yf-lb.ur"
+output = "u"
+
+[[mapping]]
+letter = "yf-lb.thurs"
+output = "þ"
+
+[[mapping]]
+letter = "yf-lb.ass"
+output = "o"
+accepted = ["ą"]
+
+[[mapping]]
+letter = "yf-lb.reid"
+output = "r"
+
+[[mapping]]
+letter = "yf-lb.kaun"
+output = "k"
+
+[[mapping]]
+letter = "yf-lb.hagall"
+output = "h"
+
+[[mapping]]
+letter = "yf-lb.naudr"
+output = "n"
+
+[[mapping]]
+letter = "yf-lb.iss"
+output = "i"
+
+[[mapping]]
+letter = "yf-lb.ar"
+output = "a"
+
+[[mapping]]
+letter = "yf-lb.sol"
+output = "s"
+
+[[mapping]]
+letter = "yf-lb.tyr"
+output = "t"
+
+[[mapping]]
+letter = "yf-lb.bjork"
+output = "b"
+
+[[mapping]]
+letter = "yf-lb.madr"
+output = "m"
+
+[[mapping]]
+letter = "yf-lb.logr"
+output = "l"
+
+[[mapping]]
+letter = "yf-lb.yr"
+output = "R"
+accepted = ["ʀ"]
+
+[[separator]]
+char = "᛫"
+output = "·"
+
+[[separator]]
+char = "᛬"
+output = ":"
+
+[[separator]]
+char = "᛭"
+output = "+"

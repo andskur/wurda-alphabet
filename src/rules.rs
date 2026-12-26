@@ -332,7 +332,9 @@ pub(crate) fn apply_rules(
         let mut match_starts = Vec::new();
         let mut pos = 0usize;
         while pos + match_len <= segments.len() {
-            if rule_matches_at(&segments, pos, rule) {
+            if rule_matches_at(&segments, pos, rule)
+                && !word_has_skipped_sound(&segments, pos, &rule.skip_if_word_has)
+            {
                 match_starts.push(pos);
                 pos += match_len;
             } else {
@@ -393,12 +395,37 @@ pub(crate) fn ensure_all_mapped(
     Ok(())
 }
 
+fn word_has_skipped_sound(segments: &[Segment], pos: usize, skip_sounds: &[String]) -> bool {
+    if skip_sounds.is_empty() {
+        return false;
+    }
+    let mut start = pos;
+    while start > 0
+        && !matches!(
+            segments[start - 1].kind,
+            SegmentKind::Boundary(Boundary::Word)
+        )
+    {
+        start -= 1;
+    }
+    let mut end = pos;
+    while end < segments.len()
+        && !matches!(segments[end].kind, SegmentKind::Boundary(Boundary::Word))
+    {
+        end += 1;
+    }
+    segments[start..end].iter().any(|seg| match &seg.kind {
+        SegmentKind::Sound { id, .. } => skip_sounds.iter().any(|s| s == id),
+        _ => false,
+    })
+}
+
 fn rule_matches_at(segments: &[Segment], pos: usize, rule: &RuleDef) -> bool {
     let match_len = rule.r#match.len();
     let left_len = rule.left.len();
     let right_len = rule.right.len();
 
-    if pos < left_len || pos + match_len + right_len > segments.len() {
+    if pos + match_len > segments.len() {
         return false;
     }
 
@@ -413,21 +440,32 @@ fn rule_matches_at(segments: &[Segment], pos: usize, rule: &RuleDef) -> bool {
         return false;
     }
 
-    let left_slice = &segments[pos - left_len..pos];
-    let left_ok = rule
-        .left
-        .iter()
-        .zip(left_slice.iter())
-        .all(|(pat, seg)| matches_pattern(pat, seg, candidate));
+    let left_ok = if pos < left_len {
+        left_len == 1
+            && pos == 0
+            && matches!(rule.left[0], SegmentPattern::Boundary(Boundary::Word))
+    } else {
+        let left_slice = &segments[pos - left_len..pos];
+        rule.left
+            .iter()
+            .zip(left_slice.iter())
+            .all(|(pat, seg)| matches_pattern(pat, seg, candidate))
+    };
     if !left_ok {
         return false;
     }
 
-    let right_slice = &segments[pos + match_len..pos + match_len + right_len];
-    rule.right
-        .iter()
-        .zip(right_slice.iter())
-        .all(|(pat, seg)| matches_pattern(pat, seg, candidate))
+    if pos + match_len + right_len > segments.len() {
+        right_len == 1
+            && pos + match_len == segments.len()
+            && matches!(rule.right[0], SegmentPattern::Boundary(Boundary::Word))
+    } else {
+        let right_slice = &segments[pos + match_len..pos + match_len + right_len];
+        rule.right
+            .iter()
+            .zip(right_slice.iter())
+            .all(|(pat, seg)| matches_pattern(pat, seg, candidate))
+    }
 }
 
 /// Builds a synthetic [`Segment`] with default features from a [`SoundDef`].
@@ -801,12 +839,14 @@ mod tests {
             id: id.to_owned(),
             stage,
             note: format!("Note for {id}"),
+            warning: None,
             r#match,
             left: Vec::new(),
             right: Vec::new(),
             action,
             mode,
             replaces: None,
+            skip_if_word_has: Vec::new(),
             status: RuleStatus::Convention,
             status_note: None,
             check: RuleCheck::Pending,

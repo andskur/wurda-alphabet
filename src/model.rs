@@ -321,6 +321,9 @@ pub struct ScriptFile {
     pub id: String,
     /// Display name of the script.
     pub name: String,
+    /// Optional font requirement note (for variants that share Unicode code points).
+    #[serde(default)]
+    pub font_note: Option<String>,
     /// Named letter sequences representing historical row orders.
     #[serde(default)]
     pub row_orders: BTreeMap<String, Vec<String>>,
@@ -614,6 +617,9 @@ pub struct RuleDef {
     pub stage: RuleStage,
     /// Plain-English description logged in traces.
     pub note: String,
+    /// Optional non-fatal warning emitted when this rule fires in the main rendering.
+    #[serde(default)]
+    pub warning: Option<String>,
     /// Target segment sequence (1 to 4 patterns).
     pub r#match: Vec<SegmentPattern>,
     /// Optional left context patterns (0 to 4).
@@ -627,6 +633,9 @@ pub struct RuleDef {
     /// Optional `default` rule identifier replaced when this `variant` rule is enabled.
     #[serde(default)]
     pub replaces: Option<String>,
+    /// Optional sound identifiers; when present anywhere in a word, this rule is skipped for that word.
+    #[serde(default)]
+    pub skip_if_word_has: Vec<String>,
     /// Epistemic status (`attested`, `convention`, or `to_confirm`).
     pub status: RuleStatus,
     /// Optional qualifier on `status` (for example `"from about 400"`).
@@ -710,6 +719,9 @@ pub struct OrthographyProfile {
     pub format_version: u32,
     /// Stable profile identifier.
     pub id: String,
+    /// Optional shared rune-key namespace across variants (defaults to `id`).
+    #[serde(default)]
+    pub key_family: Option<String>,
     /// Semantic version string (`major.minor.patch`).
     pub version: String,
     /// Target script identifier.
@@ -723,6 +735,13 @@ pub struct OrthographyProfile {
     pub direction: Option<OrthographyDirection>,
     /// Ordered orthographic rules.
     pub rule: Vec<RuleDef>,
+}
+
+impl OrthographyProfile {
+    /// Returns the rune-key namespace for this profile (`key_family` if set, otherwise `id`).
+    pub fn key_namespace(&self) -> &str {
+        self.key_family.as_deref().unwrap_or(&self.id)
+    }
 }
 
 /// Letter transliteration mapping in `translit/*.toml`.
@@ -851,6 +870,8 @@ pub struct ScriptInfo {
     pub id: String,
     /// Display name of the script.
     pub name: String,
+    /// Optional font requirement note (for variants that share Unicode code points).
+    pub font_note: Option<String>,
     /// Letters defined for the script.
     pub letters: Vec<LetterDef>,
     /// Historical row orders keyed by order name.

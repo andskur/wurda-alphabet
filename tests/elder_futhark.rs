@@ -15,7 +15,11 @@ fn sounds_inventory_matches_all_27_ipa_entries_and_features() {
         .iter()
         .map(|s| (s.id.as_str(), s))
         .collect();
-    assert_eq!(by_id.len(), 27, "expected all 27 v0.1 sounds");
+    assert_eq!(
+        by_id.len(),
+        31,
+        "expected 27 v0.1 + 4 Younger Futhark sounds"
+    );
 
     let expected_vowels: &[(&str, &str, VowelHeight, VowelBackness, YesNo)] = &[
         ("a", "a", VowelHeight::Low, VowelBackness::Front, YesNo::No),
@@ -552,14 +556,23 @@ mod authoring_script_tests {
     const VALID_PHONOLOGY: &str = include_str!("../data/phonology/gem-pro.wiktionary.toml");
     const VALID_ORTHOGRAPHY: &str = include_str!("../data/orthography/elder-futhark.early.toml");
     const VALID_TRANSLIT: &str = include_str!("../data/translit/elder-futhark.standard.toml");
-    const VALID_PAIRINGS: &str = include_str!("../data/pairings.toml");
+    const VALID_PAIRINGS: &str = r#"
+format_version = 1
+[[pairing]]
+id = "gem-pro.elder-futhark"
+phonology = "gem-pro.wiktionary"
+orthography = "elder-futhark.early"
+transliteration = "elder-futhark.standard"
+basis = { kind = "convention", text_id = "basis.gem-pro.elder-futhark" }
+defaults = { separator = "none", direction = "ltr", max_alternatives = 4 }
+"#;
 
     #[test]
     fn elder_futhark_and_sounds_validate_and_unsourced_entries_fail() {
         let script = parse_script("scripts/elder-futhark.toml", VALID_SCRIPT).unwrap();
         assert_eq!(script.letter.len(), 24);
         let sounds = parse_sounds("sounds.toml", VALID_SOUNDS).unwrap();
-        assert_eq!(sounds.sound.len(), 27);
+        assert_eq!(sounds.sound.len(), 31);
 
         // 1. Schema rejects missing letter-level `sources`.
         let missing_letter_sources = r#"

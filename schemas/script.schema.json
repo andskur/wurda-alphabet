@@ -19,6 +19,10 @@
       "type": "string",
       "minLength": 1
     },
+    "font_note": {
+      "type": "string",
+      "minLength": 1
+    },
     "row_orders": {
       "type": "object",
       "additionalProperties": {

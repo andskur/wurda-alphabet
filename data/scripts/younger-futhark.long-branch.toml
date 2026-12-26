@@ -1,0 +1,194 @@
+# Younger Futhark, long-branch script definition (16 runes across 3 aettir).
+# Rune shapes follow the Unicode Runic block and Magin & Smith (L2/24-129).
+# Letter names follow the Icelandic and Norwegian rune poems via Wikipedia pending handbook check.
+
+format_version = 1
+id = "younger-futhark.long-branch"
+name = "Younger Futhark, long-branch"
+
+[row_orders]
+standard = [
+  "yf-lb.fe",
+  "yf-lb.ur",
+  "yf-lb.thurs",
+  "yf-lb.ass",
+  "yf-lb.reid",
+  "yf-lb.kaun",
+  "yf-lb.hagall",
+  "yf-lb.naudr",
+  "yf-lb.iss",
+  "yf-lb.ar",
+  "yf-lb.sol",
+  "yf-lb.tyr",
+  "yf-lb.bjork",
+  "yf-lb.madr",
+  "yf-lb.logr",
+  "yf-lb.yr",
+]
+
+[[separator]]
+id = "single-dot"
+char = "᛫"
+name = "Runic single punctuation"
+
+[[separator]]
+id = "double-dot"
+char = "᛬"
+name = "Runic multiple punctuation"
+
+[[separator]]
+id = "cross"
+char = "᛭"
+name = "Runic cross punctuation"
+
+# Aett 1
+
+[[letter]]
+id = "yf-lb.fe"
+char = "ᚠ"
+translit = "f"
+sounds = ["f"]
+aett = 1
+names = [{ name = "fé", language = "non", source = "wikipedia-younger-futhark" }]
+sources = ["wikipedia-younger-futhark", "unicode-runic", "unicode-l2-24-129"]
+
+[[letter]]
+id = "yf-lb.ur"
+char = "ᚢ"
+translit = "u"
+sounds = ["u"]
+aett = 1
+names = [{ name = "úr", language = "non", source = "wikipedia-younger-futhark" }]
+sources = ["wikipedia-younger-futhark", "unicode-runic", "unicode-l2-24-129"]
+
+[[letter]]
+id = "yf-lb.thurs"
+char = "ᚦ"
+translit = "þ"
+sounds = ["θ"]
+aett = 1
+names = [{ name = "þurs", language = "non", source = "wikipedia-younger-futhark" }]
+sources = ["wikipedia-younger-futhark", "unicode-runic", "unicode-l2-24-129"]
+
+[[letter]]
+id = "yf-lb.ass"
+char = "ᚬ"
+translit = "o"
+accepted_translit = ["ą"]
+sounds = ["o"]
+aett = 1
+names = [{ name = "áss", language = "non", source = "wikipedia-younger-futhark" }]
+sources = ["wikipedia-younger-futhark", "unicode-runic", "unicode-l2-24-129"]
+
+[[letter]]
+id = "yf-lb.reid"
+char = "ᚱ"
+translit = "r"
+sounds = ["r"]
+aett = 1
+names = [{ name = "reið", language = "non", source = "wikipedia-younger-futhark" }]
+sources = ["wikipedia-younger-futhark", "unicode-runic", "unicode-l2-24-129"]
+
+[[letter]]
+id = "yf-lb.kaun"
+char = "ᚴ"
+translit = "k"
+sounds = ["k"]
+aett = 1
+names = [{ name = "kaun", language = "non", source = "wikipedia-younger-futhark" }]
+sources = ["wikipedia-younger-futhark", "unicode-runic", "unicode-l2-24-129"]
+
+# Aett 2
+
+[[letter]]
+id = "yf-lb.hagall"
+char = "ᚼ"
+translit = "h"
+sounds = ["x"]
+aett = 2
+names = [{ name = "hagall", language = "non", source = "wikipedia-younger-futhark" }]
+sources = ["wikipedia-younger-futhark", "unicode-runic", "unicode-l2-24-129"]
+
+[[letter]]
+id = "yf-lb.naudr"
+char = "ᚾ"
+translit = "n"
+sounds = ["n"]
+aett = 2
+names = [{ name = "nauðr", language = "non", source = "wikipedia-younger-futhark" }]
+sources = ["wikipedia-younger-futhark", "unicode-runic", "unicode-l2-24-129"]
+
+[[letter]]
+id = "yf-lb.iss"
+char = "ᛁ"
+translit = "i"
+sounds = ["i"]
+aett = 2
+names = [{ name = "íss", language = "non", source = "wikipedia-younger-futhark" }]
+sources = ["wikipedia-younger-futhark", "unicode-runic", "unicode-l2-24-129"]
+
+[[letter]]
+id = "yf-lb.ar"
+char = "ᛅ"
+translit = "a"
+sounds = ["a"]
+aett = 2
+names = [{ name = "ár", language = "non", source = "wikipedia-younger-futhark" }]
+sources = ["wikipedia-younger-futhark", "unicode-runic", "unicode-l2-24-129"]
+
+[[letter]]
+id = "yf-lb.sol"
+char = "ᛋ"
+translit = "s"
+sounds = ["s"]
+aett = 2
+names = [{ name = "sól", language = "non", source = "wikipedia-younger-futhark" }]
+sources = ["wikipedia-younger-futhark", "unicode-runic", "unicode-l2-24-129"]
+
+# Aett 3
+
+[[letter]]
+id = "yf-lb.tyr"
+char = "ᛏ"
+translit = "t"
+sounds = ["t"]
+aett = 3
+names = [{ name = "týr", language = "non", source = "wikipedia-younger-futhark" }]
+sources = ["wikipedia-younger-futhark", "unicode-runic", "unicode-l2-24-129"]
+
+[[letter]]
+id = "yf-lb.bjork"
+char = "ᛒ"
+translit = "b"
+sounds = ["b"]
+aett = 3
+names = [{ name = "bjǫrk", language = "non", source = "wikipedia-younger-futhark" }]
+sources = ["wikipedia-younger-futhark", "unicode-runic", "unicode-l2-24-129"]
+
+[[letter]]
+id = "yf-lb.madr"
+char = "ᛘ"
+translit = "m"
+sounds = ["m"]
+aett = 3
+names = [{ name = "maðr", language = "non", source = "wikipedia-younger-futhark" }]
+sources = ["wikipedia-younger-futhark", "unicode-runic", "unicode-l2-24-129"]
+
+[[letter]]
+id = "yf-lb.logr"
+char = "ᛚ"
+translit = "l"
+sounds = ["l"]
+aett = 3
+names = [{ name = "lǫgr", language = "non", source = "wikipedia-younger-futhark" }]
+sources = ["wikipedia-younger-futhark", "unicode-runic", "unicode-l2-24-129"]
+
+[[letter]]
+id = "yf-lb.yr"
+char = "ᛦ"
+translit = "R"
+accepted_translit = ["ʀ"]
+sounds = ["ʀ"]
+aett = 3
+names = [{ name = "ýr", language = "non", source = "wikipedia-younger-futhark" }]
+sources = ["wikipedia-younger-futhark", "unicode-runic", "unicode-l2-24-129"]

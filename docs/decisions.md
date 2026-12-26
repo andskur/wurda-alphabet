@@ -120,3 +120,47 @@ This log records engineering and linguistic choices made while building `wurda-a
 - **Choice:** Option 2.
 - **Reason:** `jsonschema 0.66.1` has Draft 2020-12 built in (no `draft202012` feature flag needed) and keeping `default-features = false` keeps `resolve-http`, `resolve-file`, `tls-aws-lc-rs`, and `idna` disabled so validation stays local-only. Its transitive dependency `borrow-or-share` (via `referencing` -> `fluent-uri`) uses `MIT-0`, which is OSI-approved and more permissive than `MIT`.
 - **Spec section:** Repository CI / Dependabot configuration, Authoring schema validation
+
+## 2026-12-24: Younger Futhark variants, staveless code points, and empirical Old Norse spelling rules
+
+- **Question:** How should the three Younger Futhark variants (long-branch, short-twig, staveless), the `r`/`ʀ` ambiguity, nasal-before-stop spellings, and missing Unicode code points for staveless runes be modeled without breaking Proto-Germanic behavior?
+- **Options:**
+  1. Model staveless as a separate Unicode block or alias it silently onto short-twig vs keep it as a named script sharing BabelStone Runic Staveless code points with an explicit `font_note` warning.
+  2. Guess `ʀ` from normalised `r` vs keep `r` mapped to `reið` (`ᚱ`) with a warning and `ýr` (`ᛦ`/`ᛧ`) as an alternative in non-initial position, while explicit `ʀ` maps directly to `ýr`.
+  3. Keep the trial's single nasal-before-stop deletion rule vs split velar and non-velar stops based on Rundata 3.1 counts.
+- **Choice:**
+  1. Add three scripts (`younger-futhark.long-branch`, `younger-futhark.short-twig`, `younger-futhark.staveless`), three matching transliteration and orthography profiles, one Old Norse phonology profile (`non.wiktionary`), and four sounds (`y`, `ø`, `ɔ`, `ʀ`). Keep `elder-futhark` and `gem-pro.elder-futhark` first in `scripts()` and `pairings()`.
+  2. Staveless runes have no separate Unicode code points (Magin and Smith, Unicode L2/24-129, 2024). Use the code points rendered by BabelStone Runic Staveless v. 3.002 (SIL OFL 1.1: `m` at U+16D8, `R` at U+16E6, remaining 14 at short-twig code points). Add optional `ScriptFile.font_note` / `ScriptInfo.font_note` and `WarningKind::FontRequired` so both `write` and `read` emit a font notice. In `resolve_default_script`, skip scripts with `font_note` so bare runes matching short-twig are read as short-twig unless staveless is chosen by name.
+  3. Add optional `RuleDef.warning` and `WarningKind::RuleNote` so non-initial `r` (`yf.r`) always emits a plain-English note (even when `trace = false`) explaining that normalised `r` uses `ᚱ` and to type `ʀ` for `ᛦ`/`ᛧ`. Restrict `yf.r` and `yf.r-yr` to non-initial positions (`left = [{ class = ["vowel", "consonant"] }]`) because palatal `ʀ` does not start a normal word (Rundata Viking Age records have 1,851 word-initial `r` tokens vs 75 `R`, mostly fragments or acrophonic marks).
+  4. Refine rules against official Rundata 3.1 (`srd2014.zip`, SHA-256 `7ca23e9ef9355581bacb7dcffe00bf19bbfd67c1f4d4225291b1f0c1f5c3ed2b`, 3,667 Viking Age `V` records: `kortkvist` 102, `långkvist` 35, `stavlösa` 16):
+     - Split nasal-before-stop into `yf.nasal-velar-stop` (`n` before `k`/`g`, default omitted: `ng` omitted 99 / 71.7% vs written 39 / 28.3%, with written variant) and `yf.nasal-nonvelar-stop` (`m`/`n` before `p`/`b`/`t`/`d`, default written: `nd` written 222 / 69.4% vs omitted 98 / 30.6%; `mb` written 4 vs omitted 2, with omitted variant). On 8,212 aligned pure 16-rune Viking Age tokens this raises exact match rate from 47.87% to 48.47%.
+     - Keep `yf.ei` default `ai` with variant `i` (`stein`: `stain` 529, `stin` 476 in all Viking Age `RUNTEXT`).
+     - Keep `yf.ey` default `au` with variant `u` (aligned `ey`: `au` 15, `u` 11).
+     - Keep `yf.o-u` default `u` with variant `yf.o-ass` (`o`) for oral `o`/`ó` (excluding `ok`/`auk` and `ǫ`: `u` 829, `o` 197).
+     - Map `x` to `ks` (`saxa` as `saksa`, `oxsi` as `uksi`) and `z` to `ts` (`ǫzurr` as `atsor` 3, `atsur` 1, `atsir` 1).
+     - Map Modern Icelandic `ö` to `ǫ` (`ɔ`) and nasal `ą` / `ą́` to the fourth rune (`áss`).
+  5. Sources consulted directly: official Rundata 3.1 (`srd2014.zip`), BabelStone Runic Staveless v. 3.002 page, Unicode L2/24-129 PDF, and Wikipedia *Younger Futhark* (for the 16 rune names pending handbook check). The Menota Handbook ch. 18 URL (`HB4_ch18.xml`) returned HTTP 404 on 2026-12-24 and is not cited. Barnes (2012) was not opened; all Younger Futhark rules stay `check = "pending"`.
+  6. Note that adding `font_note`, `warning`, and two `WarningKind` variants requires a minor/major semver bump (`0.2.0` for `0.1.0`) when releases are cut after stage 6.
+- **Reason:** Grounds every Younger Futhark rule and variant in verified open sources and real Rundata counts while keeping Proto-Germanic outputs unchanged.
+- **Spec section:** Scripts, Phonology profiles, Orthography profiles, Writer, Reader
+
+## 2026-12-24: Shared rune key namespace via `key_family`
+
+- **Question:** How should long-branch, short-twig, and staveless Younger Futhark share one set of rune keys so Old Norse packs stay under the 5,000,000 B budget and cross-variant `read` lookups find the same entries, without changing Proto-Germanic keys?
+- **Options:**
+  1. Store three copies of every Old Norse rune key (one per variant pairing ID) vs add an optional `key_family` field on `OrthographyProfile` so all three variants emit keys under `younger-futhark@<major>:<transliteration>`.
+- **Choice:** Add optional `key_family: Option<String>` to `OrthographyProfile` (and `schemas/orthography.schema.json`), with `OrthographyProfile::key_namespace(&self) -> &str` returning `key_family.as_deref().unwrap_or(&self.id)`. Update `src/runekey.rs` and `src/reader.rs` to format keys using `ortho.key_namespace()`. Validate in `src/rulepack.rs` that `key_family` matches the identifier pattern (`^[a-z0-9][a-z0-9._-]*$`), is NFC, shares one major version across all profiles in the family, and does not collide with the `id` of any unrelated orthography profile. Set `key_family = "younger-futhark"` on all three Younger Futhark orthography profiles and leave `elder-futhark.early.toml` unchanged.
+- **Reason:** Cuts Old Norse rune-key storage to one third, lets any Younger Futhark variant look up the same lexicon entry, and keeps Proto-Germanic keys (`elder-futhark.early@1:...`) byte-for-byte identical.
+- **Spec section:** Rune keys, Orthography profiles, Rule packs
+
+## 2026-12-24: Younger Futhark corrections for ǫ, word-final ʀ, whole-word ok, and Menota ch. 18 URL
+
+- **Question:** Three Younger Futhark rules from stage 1 disagreed with Viking Age carvings in Rundata 3.1 (`srd2014.zip`), and the Menota Handbook ch. 18 URL moved from `HB4_ch18.xml` (HTTP 404).
+- **Choice:** Re-measured on official `srd2014.zip` (3,667 Viking Age `V` records, 8,212 aligned pure 16-rune token pairs):
+  1. **ǫ spelling (`yf.o-ogonek-a`, `yf.o-ogonek-o`, `yf.o-ogonek-u`):** Aligned first-vowel `ǫ` (excl. `jǫ`/`vǫ`, 474 tokens) is `a` 371, `o` 50, `u` 11, `au` 7 (excl. `fǫður`, 193 tokens: `a` 127, `o` 38, `u` 6, `au` 5). First-vowel `jǫ`/`iǫ` (72 tokens) is `u` 35, `a` 24, `o` 8; all `*bjǫrn` tokens are `a` 59, `u` 49, `o` 16. `vǫ` is `ua` 6, `u` 1, `uu` 1, `uo` 1. Removed `ɔ` from `yf.round-u` and made `a` (`ar`) the default with `o` (`ass`) and `u` (`ur`) as variants.
+  2. **Word-final `r`/`R` and explicit `ʀ` guard (`yf.r`, `yf.r-yr`):** Aligned `R` positions are word-final 639, intervocalic 24 (`þeira`: `þaiRa` 6, `þiRa` 3, `þaRa` 1), other medial 16, initial 10, post-consonantal initial 5, single 2. Word-initial `Cr-` is `r` 299 / `R` 0. Added word-edge `#` boundary matching in `src/rules.rs` and `src/reader.rs`, restricted `yf.r` and `yf.r-yr` to word-final `r` (`right = ["#"]`), and added optional `skip_if_word_has` (`["ʀ"]`) so words with typed `ʀ` keep every other `r` as `reið` with no warning or `R` alternative. Intervocalic `r` stays `reið` pending a handbook source.
+  3. **Whole-word `ok` (`yf.ok-auk`, `yf.ok-uk`, `yf.ok-ok`):** Aligned `ok` (642 tokens) is `auk` 402, `uk` 123, `ok` 42, `ak` 17. Added word-bounded rules (`left = ["#"]`, `right = ["#"]`) writing `ok` as `auk` by default with `uk` and `ok` variants. Other top-30 mismatches (such as `eptir`, `reisti`, `setti`, `þenna`, `bónda`, `var`, `sonr`) reflect lexical, dialectal, or inflectional variation and stay out.
+  4. **Menota Handbook v4 ch. 18:** Located and opened at `https://www.menota.org/handbook/v4/ch18` (added as `menota-hb4-ch18` in `data/sources.toml`; covers Norwegian transitional runes from the early 11th century and medieval runes from the late 11th century onward).
+  5. **Trace formatting:** Kept `SegmentKind::Letter` trace values as letter IDs in `wurda-alphabet` so Proto-Germanic SDK conformance vectors (`elder.*`) remain unchanged; human-readable rune rendering belongs in the CLI formatter.
+- **Reason:** Matches official Viking Age Rundata counts without breaking Proto-Germanic compatibility or conformance vectors.
+- **Spec section:** Orthography profiles, Rule engine, Writer, Reader, Sources

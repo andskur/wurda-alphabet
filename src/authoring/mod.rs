@@ -301,6 +301,7 @@ pub fn parse_orthography(
     Ok(OrthographyProfile {
         format_version: raw.format_version,
         id: raw.id,
+        key_family: raw.key_family,
         version: raw.version,
         script: raw.script,
         period: raw.period,
@@ -717,6 +718,8 @@ struct TomlRuleDef {
     id: String,
     stage: RuleStage,
     note: String,
+    #[serde(default)]
+    warning: Option<String>,
     r#match: Vec<TomlSegmentPattern>,
     #[serde(default)]
     left: Vec<TomlSegmentPattern>,
@@ -726,6 +729,8 @@ struct TomlRuleDef {
     mode: RuleMode,
     #[serde(default)]
     replaces: Option<String>,
+    #[serde(default)]
+    skip_if_word_has: Vec<String>,
     status: RuleStatus,
     status_note: Option<String>,
     check: RuleCheck,
@@ -743,6 +748,7 @@ impl TomlRuleDef {
             id: self.id,
             stage: self.stage,
             note: self.note,
+            warning: self.warning,
             r#match: self
                 .r#match
                 .into_iter()
@@ -761,6 +767,7 @@ impl TomlRuleDef {
             action: self.action,
             mode: self.mode,
             replaces: self.replaces,
+            skip_if_word_has: self.skip_if_word_has,
             status: self.status,
             status_note: self.status_note,
             check: self.check,
@@ -791,6 +798,8 @@ struct TomlPhonologyFile {
 struct TomlOrthographyFile {
     format_version: u32,
     id: String,
+    #[serde(default)]
+    key_family: Option<String>,
     version: String,
     script: String,
     period: PeriodRange,

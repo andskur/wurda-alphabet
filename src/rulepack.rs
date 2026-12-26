@@ -445,6 +445,10 @@ pub(crate) fn validate_indexed_payload(
         require_format_version(script.format_version, file, "format_version")?;
         require_non_empty(&script.id, file, "id")?;
         require_non_empty(&script.name, file, "name")?;
+        if let Some(font_note) = &script.font_note {
+            require_non_empty(font_note, file, "font_note")?;
+            require_nfc(font_note, file, "font_note")?;
+        }
         if script_symbols.contains_key(script.id.as_str()) {
             return Err((
                 file.to_owned(),
@@ -733,12 +737,33 @@ pub(crate) fn validate_indexed_payload(
     }
 
     let mut ortho_by_id: BTreeMap<&str, &OrthographyProfile> = BTreeMap::new();
+    let mut family_majors: BTreeMap<&str, (&str, &str)> = BTreeMap::new();
     for entry in indexed.orthography {
         let ortho = entry.item;
         let file = entry.file;
         require_format_version(ortho.format_version, file, "format_version")?;
         require_non_empty(&ortho.id, file, "id")?;
         require_semver(&ortho.version, file, "version")?;
+        if let Some(family) = &ortho.key_family {
+            require_non_empty(family, file, "key_family")?;
+            require_nfc(family, file, "key_family")?;
+            require_id_pattern(family, file, "key_family")?;
+            let major = ortho.version.split('.').next().unwrap_or("1");
+            if let Some(&(prev_major, prev_id)) = family_majors.get(family.as_str()) {
+                if prev_major != major {
+                    return Err((
+                        file.to_owned(),
+                        "key_family".to_owned(),
+                        format!(
+                            "orthography profiles in key_family '{family}' must share the same major version (saw '{prev_major}' in '{prev_id}' and '{major}' in '{}')",
+                            ortho.id
+                        ),
+                    ));
+                }
+            } else {
+                family_majors.insert(family.as_str(), (major, ortho.id.as_str()));
+            }
+        }
         if ortho_by_id.insert(ortho.id.as_str(), ortho).is_some() {
             return Err((
                 file.to_owned(),
@@ -833,6 +858,23 @@ pub(crate) fn validate_indexed_payload(
             &sounds,
             Some(&syms.letters),
         )?;
+    }
+
+    for entry in indexed.orthography {
+        let ortho = entry.item;
+        if let Some(family) = &ortho.key_family
+            && let Some(other) = ortho_by_id.get(family.as_str())
+            && other.key_family.as_deref() != Some(family.as_str())
+        {
+            return Err((
+                entry.file.to_owned(),
+                "key_family".to_owned(),
+                format!(
+                    "key_family '{family}' collides with orthography profile id '{}' that does not share this key_family",
+                    other.id
+                ),
+            ));
+        }
     }
 
     let mut translit_ids = BTreeSet::new();
@@ -1129,6 +1171,10 @@ fn validate_rules(
     for (r_idx, rule) in rules.iter().enumerate() {
         require_non_empty(&rule.id, file, &format!("rule[{r_idx}].id"))?;
         require_non_empty(&rule.note, file, &format!("rule[{r_idx}].note"))?;
+        if let Some(warning) = &rule.warning {
+            require_non_empty(warning, file, &format!("rule[{r_idx}].warning"))?;
+            require_nfc(warning, file, &format!("rule[{r_idx}].warning"))?;
+        }
         if !rule_ids.insert(rule.id.as_str()) {
             return Err((
                 file.to_owned(),
@@ -1194,6 +1240,20 @@ fn validate_rules(
                         "replaced rule '{target_id}' is in stage '{:?}' while '{}' is in stage '{:?}'",
                         target.stage, rule.id, rule.stage
                     ),
+                ));
+            }
+        }
+        for (s_idx, sid) in rule.skip_if_word_has.iter().enumerate() {
+            require_non_empty(
+                sid,
+                file,
+                &format!("rule[{r_idx}].skip_if_word_has[{s_idx}]"),
+            )?;
+            if !sounds.contains(sid.as_str()) {
+                return Err((
+                    file.to_owned(),
+                    format!("rule[{r_idx}].skip_if_word_has[{s_idx}]"),
+                    format!("unknown sound id '{sid}' in skip_if_word_has"),
                 ));
             }
         }
@@ -1642,6 +1702,27 @@ fn require_non_empty(value: &str, file: &str, field: &str) -> Result<(), (String
             file.to_owned(),
             field.to_owned(),
             "value must not be empty".to_owned(),
+        ));
+    }
+    Ok(())
+}
+
+fn require_id_pattern(
+    value: &str,
+    file: &str,
+    field: &str,
+) -> Result<(), (String, String, String)> {
+    let mut chars = value.chars();
+    let valid = matches!(
+        chars.next(),
+        Some(c) if c.is_ascii_lowercase() || c.is_ascii_digit()
+    ) && chars
+        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '.' || c == '_' || c == '-');
+    if !valid {
+        return Err((
+            file.to_owned(),
+            field.to_owned(),
+            format!("expected identifier matching ^[a-z0-9][a-z0-9._-]*$, got '{value}'"),
         ));
     }
     Ok(())

@@ -10,22 +10,24 @@ use crate::model::Separator;
 use crate::rulepack::MAX_ALTERNATIVES_LIMIT;
 use crate::writer::WriteRequest;
 
-/// Canonical rune key formatted as `<orthography>@<major>:<transliteration>`.
+/// Canonical rune key formatted as `<namespace>@<major>:<transliteration>`, where
+/// `<namespace>` is the orthography profile's `key_namespace()` (`key_family` if set,
+/// otherwise its `id`).
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct RuneKey(String);
 
 impl RuneKey {
-    /// Constructs a rune key from `<orthography>`, `<major>`, and `<transliteration>`.
+    /// Constructs a rune key from `<namespace>`, `<major>`, and `<transliteration>`.
     pub fn from_parts(orthography: &str, major: &str, transliteration: &str) -> Self {
         Self(format!("{orthography}@{major}:{transliteration}"))
     }
 
-    /// Returns the full canonical key string (`<orthography>@<major>:<transliteration>`).
+    /// Returns the full canonical key string (`<namespace>@<major>:<transliteration>`).
     pub fn as_str(&self) -> &str {
         &self.0
     }
 
-    /// Extracts the orthography identifier before `@`, if present.
+    /// Extracts the rune-key namespace (orthography `key_family` or `id`) before `@`, if present.
     pub fn orthography(&self) -> Option<&str> {
         self.0.split_once('@').map(|(ortho, _)| ortho)
     }
@@ -103,7 +105,14 @@ pub(crate) fn rune_keys(
         })?;
     let segmented = alphabet.normalise_and_segment(&pairing.phonology.id, text)?;
     let major = pairing.orthography.version.split('.').next().unwrap_or("1");
-    let ortho_id = &pairing.orthography.id;
+    let ortho = alphabet
+        .orthography_profiles()
+        .iter()
+        .find(|o| o.id == pairing.orthography.id)
+        .ok_or_else(|| AlphabetError::RulePack {
+            detail: format!("unknown orthography profile '{}'", pairing.orthography.id),
+        })?;
+    let key_ns = ortho.key_namespace();
 
     let mut seen = BTreeSet::new();
     let mut keys = Vec::new();
@@ -124,14 +133,14 @@ pub(crate) fn rune_keys(
 
         if seen.insert(rendered.transliteration.clone()) {
             keys.push(RuneKey::from_parts(
-                ortho_id,
+                key_ns,
                 major,
                 &rendered.transliteration,
             ));
         }
         for alt in &rendered.alternatives {
             if seen.insert(alt.transliteration.clone()) {
-                keys.push(RuneKey::from_parts(ortho_id, major, &alt.transliteration));
+                keys.push(RuneKey::from_parts(key_ns, major, &alt.transliteration));
             }
         }
     }
