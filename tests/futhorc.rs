@@ -41,11 +41,36 @@ fn write(text: &str) -> (String, Vec<String>) {
 #[test]
 fn futhorc_is_listed_after_the_older_scripts_and_pairings() {
     let alpha = Alphabet::builtin();
-    assert_eq!(alpha.scripts()[0].id, "elder-futhark");
-    let ids: Vec<&str> = alpha.pairings().iter().map(|p| p.id.as_str()).collect();
-    assert_eq!(ids[0], "gem-pro.elder-futhark");
-    assert_eq!(ids[1], "non.younger-futhark.long-branch");
-    assert!(ids.contains(&PAIRING));
+    // The order that 0.3.0 had, with Old English and Old Frisian at the end: the first pairing of a language is
+    // its default, and bare runes are read in the first script that has them all.
+    let scripts: Vec<&str> = alpha.scripts().iter().map(|s| s.id.as_str()).collect();
+    assert_eq!(
+        scripts,
+        [
+            "elder-futhark",
+            "gothic",
+            "medieval-runes",
+            "younger-futhark.long-branch",
+            "younger-futhark.short-twig",
+            "younger-futhark.staveless",
+            SCRIPT,
+        ]
+    );
+    let pairings: Vec<&str> = alpha.pairings().iter().map(|p| p.id.as_str()).collect();
+    assert_eq!(
+        pairings,
+        [
+            "gem-pro.elder-futhark",
+            "got.elder-futhark",
+            "got.gothic",
+            "non.medieval-runes",
+            "non.younger-futhark.long-branch",
+            "non.younger-futhark.short-twig",
+            "non.younger-futhark.staveless",
+            PAIRING,
+            "ofs.anglo-frisian-futhorc",
+        ]
+    );
 
     let script = alpha.scripts().iter().find(|s| s.id == SCRIPT).unwrap();
     assert_eq!(script.name, "Anglo-Saxon futhorc");
