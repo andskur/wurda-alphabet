@@ -11,9 +11,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The Gothic alphabet: script, letter-for-letter transliteration, and Gothic sounds in the usual Latin spelling (`got.gothic`).
 - Gothic in the Elder Futhark (`got.elder-futhark`), marked as a convention of Wurda.
+- `LetterDef.number`, the numeric value of a letter, and the shared sound `kʰ` for the Gothic letter `x`.
+- `read` without a pairing recognises the Gothic alphabet, although the script has a `font_note`.
 
 ### Changed
 
+- Rule packs built for `0.2.0` do not load, because `LetterDef` has a new field. Rebuild custom packs from their source files.
+- `pairings()` and `scripts()` stay sorted by id, so the Gothic entries stand before the Old Norse and Younger Futhark ones and move their positions.
 - Smaller wasm footprint in the lookup tables.
 
 ## [0.2.0] - 2026-12-25
