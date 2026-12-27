@@ -6,7 +6,8 @@ use std::sync::OnceLock;
 use crate::error::AlphabetError;
 use crate::model::{
     Basis, BasisDef, OrthographyProfile, PairingInfo, PhonologyProfile, ProfileRef,
-    RulePackPayload, ScriptFile, ScriptInfo, SoundDef, SourceDef, TranslitProfile,
+    ResolvedRuneLink, RulePackPayload, RuneLinkDef, RuneLinkDirection, ScriptFile, ScriptInfo,
+    SoundDef, SourceDef, TranslitProfile,
 };
 use crate::phonology::{PhonologyNormaliser, SegmentedInput};
 use crate::reader::{Lexicon, ReadRequest, Reading, read as execute_read};
@@ -244,6 +245,50 @@ impl Alphabet {
     /// Lists all transliteration profiles in the rule pack.
     pub fn transliteration_profiles(&self) -> &[TranslitProfile] {
         &self.payload.transliteration
+    }
+
+    /// Lists all cross-alphabet rune link definitions in the rule pack.
+    pub fn all_rune_links(&self) -> &[RuneLinkDef] {
+        &self.payload.rune_links
+    }
+
+    /// Returns all cross-alphabet links involving `letter_id` in both directions.
+    pub fn rune_links(&self, letter_id: &str) -> Vec<ResolvedRuneLink> {
+        let script_of = |id: &str| {
+            self.scripts.iter().find_map(|s| {
+                s.letters
+                    .iter()
+                    .any(|l| l.id == id)
+                    .then_some(s.id.as_str())
+            })
+        };
+        let mut out = Vec::new();
+        for link in &self.payload.rune_links {
+            if link.from == letter_id {
+                if let Some(script_id) = script_of(&link.to) {
+                    out.push(ResolvedRuneLink {
+                        letter_id: link.to.clone(),
+                        script_id: script_id.to_owned(),
+                        kind: link.kind,
+                        direction: RuneLinkDirection::Outgoing,
+                        sources: link.sources.clone(),
+                        note: link.note.clone(),
+                    });
+                }
+            } else if link.to == letter_id
+                && let Some(script_id) = script_of(&link.from)
+            {
+                out.push(ResolvedRuneLink {
+                    letter_id: link.from.clone(),
+                    script_id: script_id.to_owned(),
+                    kind: link.kind,
+                    direction: RuneLinkDirection::Incoming,
+                    sources: link.sources.clone(),
+                    note: link.note.clone(),
+                });
+            }
+        }
+        out
     }
 
     /// Returns the full decoded payload.

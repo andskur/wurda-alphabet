@@ -5,7 +5,7 @@
 //! All multi-byte header integers use little-endian byte order:
 //!
 //! - `0..8`: magic bytes (`b"WURDARP\0"`)
-//! - `8..10`: `format_major` (`u16` LE, currently `1`)
+//! - `8..10`: `format_major` (`u16` LE, currently `2`)
 //! - `10..12`: `format_minor` (`u16` LE, currently `0`)
 //! - `12..14`: `content_version_len` (`u16` LE, `1..=64`)
 //! - `14..(14 + len)`: `content_version` (UTF-8 date-plus-counter, e.g. `2026.12.1`)
@@ -22,15 +22,15 @@ use crate::error::AlphabetError;
 use crate::model::{
     BasisDef, Boundary, DATA_FORMAT_VERSION, FlatSegmentPattern, FlatSegmentPatternSpec,
     OrthographyProfile, PairingDef, PhonologyProfile, RuleAction, RuleCheck, RuleDef, RuleMode,
-    RulePackPayload, RuleStage, RuleStatus, ScriptFile, SegmentPattern, SegmentReplacement,
-    SoundDef, SourceDef, TranslitProfile,
+    RulePackPayload, RuleStage, RuleStatus, RuneLinkDef, ScriptFile, SegmentPattern,
+    SegmentReplacement, SoundDef, SourceDef, TranslitProfile,
 };
 
 /// Magic bytes identifying a Wurda Alphabet rule pack.
 pub const RULE_PACK_MAGIC: &[u8; 8] = b"WURDARP\0";
 
 /// Current supported binary rule pack major version.
-pub const RULE_PACK_FORMAT_MAJOR: u16 = 1;
+pub const RULE_PACK_FORMAT_MAJOR: u16 = 2;
 
 /// Current binary rule pack minor version.
 pub const RULE_PACK_FORMAT_MINOR: u16 = 0;
@@ -77,6 +77,7 @@ pub(crate) struct IndexedPayload<'a> {
     pub orthography: &'a [IndexedItem<'a, OrthographyProfile>],
     pub transliteration: &'a [IndexedItem<'a, TranslitProfile>],
     pub pairings: &'a [IndexedItem<'a, PairingDef>],
+    pub rune_links: &'a [IndexedItem<'a, RuneLinkDef>],
 }
 
 /// Encodes a validated payload into the `WURDARP\0` binary rule pack format.
@@ -144,6 +145,13 @@ pub fn decode_rule_pack(bytes: &[u8]) -> Result<DecodedRulePack, AlphabetError> 
         return Err(AlphabetError::RulePack {
             detail: format!(
                 "format_major: unsupported version {format_major} (supported: {RULE_PACK_FORMAT_MAJOR})"
+            ),
+        });
+    }
+    if format_minor > RULE_PACK_FORMAT_MINOR {
+        return Err(AlphabetError::RulePack {
+            detail: format!(
+                "format_minor: unsupported version {format_minor} (supported: <= {RULE_PACK_FORMAT_MINOR})"
             ),
         });
     }
@@ -345,6 +353,16 @@ pub(crate) fn validate_payload_integrity(
             item,
         })
         .collect();
+    let rune_links: Vec<IndexedItem<'_, RuneLinkDef>> = payload
+        .rune_links
+        .iter()
+        .enumerate()
+        .map(|(index, item)| IndexedItem {
+            file: "rule_pack",
+            index,
+            item,
+        })
+        .collect();
 
     validate_indexed_payload(&IndexedPayload {
         sources: &sources,
@@ -355,6 +373,7 @@ pub(crate) fn validate_payload_integrity(
         orthography: &orthography,
         transliteration: &transliteration,
         pairings: &pairings,
+        rune_links: &rune_links,
     })
 }
 
@@ -1154,6 +1173,74 @@ pub(crate) fn validate_indexed_payload(
                 ),
             ));
         }
+    }
+
+    let mut all_letters: BTreeSet<&str> = BTreeSet::new();
+    for entry in indexed.scripts {
+        for letter in &entry.item.letter {
+            all_letters.insert(letter.id.as_str());
+        }
+    }
+    let mut seen_links: Vec<(&str, &str, crate::model::RuneLinkKind)> = Vec::new();
+    for entry in indexed.rune_links {
+        let link = entry.item;
+        let idx = entry.index;
+        let file = entry.file;
+        require_non_empty(&link.from, file, &format!("link[{idx}].from"))?;
+        require_non_empty(&link.to, file, &format!("link[{idx}].to"))?;
+        if !all_letters.contains(link.from.as_str()) {
+            return Err((
+                file.to_owned(),
+                format!("link[{idx}].from"),
+                format!("unknown letter id '{}'", link.from),
+            ));
+        }
+        if !all_letters.contains(link.to.as_str()) {
+            return Err((
+                file.to_owned(),
+                format!("link[{idx}].to"),
+                format!("unknown letter id '{}'", link.to),
+            ));
+        }
+        if link.from == link.to {
+            return Err((
+                file.to_owned(),
+                format!("link[{idx}].to"),
+                format!("self-link is not allowed for '{}'", link.from),
+            ));
+        }
+        if link.sources.is_empty() {
+            return Err((
+                file.to_owned(),
+                format!("link[{idx}].sources"),
+                "rune link must cite at least one source".to_owned(),
+            ));
+        }
+        for (s_idx, src) in link.sources.iter().enumerate() {
+            if !sources.contains(src.as_str()) {
+                return Err((
+                    file.to_owned(),
+                    format!("link[{idx}].sources[{s_idx}]"),
+                    format!("unknown source '{src}'"),
+                ));
+            }
+        }
+        if let Some(note) = &link.note {
+            require_non_empty(note, file, &format!("link[{idx}].note"))?;
+            require_nfc(note, file, &format!("link[{idx}].note"))?;
+        }
+        let key = (link.from.as_str(), link.to.as_str(), link.kind);
+        if seen_links.contains(&key) {
+            return Err((
+                file.to_owned(),
+                format!("link[{idx}]"),
+                format!(
+                    "duplicate rune link '{}' -> '{}' ({:?})",
+                    link.from, link.to, link.kind
+                ),
+            ));
+        }
+        seen_links.push(key);
     }
 
     Ok(())

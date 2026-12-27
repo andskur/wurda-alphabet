@@ -256,7 +256,7 @@ char = "ᛅ"
 translit = "æ"
 sounds = ["ɛ", "e", "a"]
 aett = 2
-names = [{ name = "æ", language = "non", source = "rundata" }]
+names = [{ name = "æ", language = "non", source = "rundata", description = true }]
 sources = ["rundata", "unicode-runic"]
 
 [[letter]]
@@ -265,7 +265,7 @@ char = "ᚯ"
 translit = "ø"
 sounds = ["ø", "ɔ"]
 aett = 1
-names = [{ name = "ø", language = "non", source = "rundata" }]
+names = [{ name = "ø", language = "non", source = "rundata", description = true }]
 sources = ["rundata", "unicode-runic"]
 
 [[letter]]
@@ -292,7 +292,7 @@ char = "ᛋ"
 translit = "c"
 sounds = ["s"]
 aett = 2
-names = [{ name = "sól (long-branch)", language = "non", source = "rundata" }]
+names = [{ name = "sól (long-branch)", language = "non", source = "rundata", description = true }]
 sources = ["rundata", "unicode-runic"]
 
 [[letter]]
@@ -301,7 +301,7 @@ char = "ᚾ"
 translit = "N"
 sounds = ["n"]
 aett = 2
-names = [{ name = "nauðr (double-sided)", language = "non", source = "rundata" }]
+names = [{ name = "nauðr (double-sided)", language = "non", source = "rundata", description = true }]
 sources = ["rundata", "unicode-runic"]
 
 [[letter]]
@@ -310,7 +310,7 @@ char = "ᚶ"
 translit = "G"
 sounds = ["g", "ŋ"]
 aett = 1
-names = [{ name = "G (medieval)", language = "non", source = "rundata" }]
+names = [{ name = "G (medieval)", language = "non", source = "rundata", description = true }]
 sources = ["rundata", "unicode-runic"]
 
 [[letter]]
