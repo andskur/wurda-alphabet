@@ -1181,7 +1181,7 @@ pub(crate) fn validate_indexed_payload(
             all_letters.insert(letter.id.as_str());
         }
     }
-    let mut seen_links = BTreeSet::new();
+    let mut seen_links: Vec<(&str, &str, crate::model::RuneLinkKind)> = Vec::new();
     for entry in indexed.rune_links {
         let link = entry.item;
         let idx = entry.index;
@@ -1229,7 +1229,8 @@ pub(crate) fn validate_indexed_payload(
             require_non_empty(note, file, &format!("link[{idx}].note"))?;
             require_nfc(note, file, &format!("link[{idx}].note"))?;
         }
-        if !seen_links.insert((link.from.as_str(), link.to.as_str(), link.kind)) {
+        let key = (link.from.as_str(), link.to.as_str(), link.kind);
+        if seen_links.contains(&key) {
             return Err((
                 file.to_owned(),
                 format!("link[{idx}]"),
@@ -1239,6 +1240,7 @@ pub(crate) fn validate_indexed_payload(
                 ),
             ));
         }
+        seen_links.push(key);
     }
 
     Ok(())
