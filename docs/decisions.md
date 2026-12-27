@@ -183,3 +183,20 @@ This log records engineering and linguistic choices made while building `wurda-a
 - **Checked against finds:** The rune values agree with the readings of the three finds in the RuneS data: Dahmsdorf `ranja`, Kovel `tilarids`, Pietroasele `gutani` and `hailag`. The disputed eighth rune of the Pietroasele ring is left out.
 - **Sources opened:** Braune, A Gothic Grammar (1883, Project Gutenberg 50336), sections 1 and 2; Wikipedia, Gothic alphabet; the Unicode Gothic block; the RuneS find data (CC BY-SA 4.0). Letter names from Codex Vindobonensis 795 come from Wikipedia and stay marked as uncertain until a handbook is checked.
 - **Spec section:** Scripts, Phonology profiles, Orthography profiles, Pairings
+
+## 2026-12-25: Anglo-Saxon futhorc and Old English spelling
+
+- **Question:** How are the futhorc and Old English added, so that Old Frisian can use the same signs, and which spelling is the default where the finds differ?
+- **Evidence:** The 93 finds with an OE number in the RuneS find data (https://zenodo.org/records/17531311, CC BY-SA 4.0) and R. I. Page, On the Transliteration of English Runes (1984). No handbook was opened, so every rule keeps `check = "pending"`.
+- **Choice:**
+  1. The script `anglo-frisian-futhorc` holds signs, names, order and transliteration only. Old English rules are in `futhorc.old-english`. Another language written in the futhorc adds its own phonology, orthography and pairing.
+  2. The script has the 31 runes known from inscriptions. ᛢ and ᛥ are left out, because they are known only from manuscripts. ᚺ is read as ᚻ, and ᛄ as ᛡ. The star shape ᛡ is the main one, because objects have it (Thornhill 3, Dover, Eyke), while ᛄ is on one object (Brandon pin).
+  3. ᛠ is transliterated `êa`, as Dickins did, because plain `ea` is the two runes ᛖᚪ. The second k-rune of the Ruthwell cross, ᛤ, is `ᴋ` as in RuneS. A transliteration must not begin with another one, which rules out `k̄` beside `k`. The RuneS letters `e^a`, `ᴊ`, `ʜ` and `G` are accepted on input.
+  4. ng is written ᛝ by default, with ᚾᚷ as an alternative. In clear words the finds have one rune in *kyniŋc*, *uŋket* (Ruthwell) and *-eardiŋ* (Eyke), and two runes in *hring* (Wheatley Hill).
+  5. x is written ᚻᛋ. The rune ᛉ occurs only in rune rows and Latin (St Cuthbert's coffin). The one native word with this sound is *wohs* for wōx on the Brandon handle.
+  6. The runes ᛣ, ᚸ, ᛡ (at the start of a word) and ᛇ (for h before t) are alternatives. ᚳ, ᚷ and ᚻ are the default, because more finds have them.
+  7. Double consonants are written twice (*biddaþ*, *hattæ*). Some finds write them once (*gibidæþ*, *gebidæd*). This is known variation without a rule.
+  8. A rune key uses the default spelling only. An alternative leads back to the word through the candidate readings, so a dictionary needs one key per word.
+  9. The rule pack keeps scripts and pairings in the order of `pairings.toml`. They used to be sorted by id, which would have put `ang.futhorc` before `gem-pro.elder-futhark` and changed the default script for bare runes. The older entries keep the order they had, and Old English comes last, so nothing changes for the other languages.
+- **Result:** 20 finds are golden tests. Wiktionary gives a rune spelling for 46 Old English words: 18 match exactly and one more matches through an alternative. Most of the others are older or northern forms, or another case of the word.
+- **Open:** ᛇ as a vowel (Dover, Thornhill 2) and ᛤ have no spelling rule. The rules need an expert check.

@@ -1,4 +1,7 @@
 # Pairings connecting phonology, orthography, transliteration, basis, and defaults.
+# The order matters: the first pairing of a language is its default, and bare runes are read in the
+# first script here that has them all. A new pairing goes to the end, so that the results for the
+# languages before it stay the same.
 
 format_version = 1
 
@@ -8,6 +11,30 @@ phonology = "gem-pro.wiktionary"
 orthography = "elder-futhark.early"
 transliteration = "elder-futhark.standard"
 basis = { kind = "convention", text_id = "basis.gem-pro.elder-futhark" }
+defaults = { separator = "none", direction = "ltr", max_alternatives = 4 }
+
+[[pairing]]
+id = "got.elder-futhark"
+phonology = "got.wiktionary"
+orthography = "elder-futhark.gothic"
+transliteration = "elder-futhark.standard"
+basis = { kind = "convention", text_id = "basis.got.elder-futhark" }
+defaults = { separator = "none", direction = "ltr", max_alternatives = 4 }
+
+[[pairing]]
+id = "got.gothic"
+phonology = "got.wiktionary"
+orthography = "gothic"
+transliteration = "gothic.standard"
+basis = { kind = "inscriptions", text_id = "basis.got.gothic" }
+defaults = { separator = "none", direction = "ltr", max_alternatives = 4 }
+
+[[pairing]]
+id = "non.medieval-runes"
+phonology = "non.wiktionary"
+orthography = "medieval-runes"
+transliteration = "medieval-runes.standard"
+basis = { kind = "inscriptions", text_id = "basis.non.medieval-runes" }
 defaults = { separator = "none", direction = "ltr", max_alternatives = 4 }
 
 [[pairing]]
@@ -35,25 +62,9 @@ basis = { kind = "inscriptions", text_id = "basis.non.younger-futhark.staveless"
 defaults = { separator = "none", direction = "ltr", max_alternatives = 4 }
 
 [[pairing]]
-id = "non.medieval-runes"
-phonology = "non.wiktionary"
-orthography = "medieval-runes"
-transliteration = "medieval-runes.standard"
-basis = { kind = "inscriptions", text_id = "basis.non.medieval-runes" }
-defaults = { separator = "none", direction = "ltr", max_alternatives = 4 }
-
-[[pairing]]
-id = "got.gothic"
-phonology = "got.wiktionary"
-orthography = "gothic"
-transliteration = "gothic.standard"
-basis = { kind = "inscriptions", text_id = "basis.got.gothic" }
-defaults = { separator = "none", direction = "ltr", max_alternatives = 4 }
-
-[[pairing]]
-id = "got.elder-futhark"
-phonology = "got.wiktionary"
-orthography = "elder-futhark.gothic"
-transliteration = "elder-futhark.standard"
-basis = { kind = "convention", text_id = "basis.got.elder-futhark" }
+id = "ang.futhorc"
+phonology = "ang.wiktionary"
+orthography = "futhorc.old-english"
+transliteration = "anglo-frisian-futhorc.standard"
+basis = { kind = "inscriptions", text_id = "basis.ang.futhorc" }
 defaults = { separator = "none", direction = "ltr", max_alternatives = 4 }

@@ -1534,3 +1534,766 @@ expected_main_runes = "ᛅᛏᛋᚢᚱ"
 expected_main_transliteration = "atsur"
 expected_read_target = "ǫzurr"
 expected_trace_rules = ["yf.geminate", "yf.z", "yf.o-ogonek-a", "yf.r"]
+
+# =============================================================================
+# Old English futhorc golden inscriptions (RuneS find data, https://zenodo.org/records/17531311,
+# CC BY-SA 4.0). Short quoted words with their OE number only. The inputs give each word in the dialect
+# of the find with normalised length marks, so that a test checks the runes and not the dialect.
+# =============================================================================
+
+[[inscription]]
+id = "oe-f-3-franks-casket"
+name = "Franks Casket (short excerpts)"
+corpus_id = "OE-F-3"
+edition = "RuneS find data (Zenodo 17531311), OE-F-3"
+date = "700-750"
+sources = ["runes-find-data"]
+pairing = "ang.futhorc"
+script = "anglo-frisian-futhorc"
+runes = "ᚠᛁᛋᚳ ᚠᛚᚩᛞᚢ ᚪᚻᚩᚠ ᚩᚾ ᚠᛖᚱᚷᛖᚾᛒᛖᚱᛁᚷ ᚷᚱᚩᚱᚾ ᚻᚱᚩᚾᚫᛋ ᛒᚪᚾ ᛏᚹᛟᚷᛖᚾ ᚷᛁᛒᚱᚩᚦᚫᚱ ᚹᚢᛞᚢ"
+expected_transliteration = "fisc flodu ahof on fergenberig grorn hronæs ban twœgen gibroþær wudu"
+separator = "space"
+note = "Words quoted from the reading in RuneS; word division follows the published translation."
+
+[[inscription.words]]
+runes = "ᚠᛁᛋᚳ"
+transliteration = "fisc"
+write_input = "fisċ"
+expected_read = "fisċ"
+mode = "bidirectional"
+note = "Exact match."
+
+[[inscription.words]]
+runes = "ᚠᛚᚩᛞᚢ"
+transliteration = "flodu"
+write_input = "flōdu"
+expected_read = "flōdu"
+mode = "bidirectional"
+note = "Exact match."
+
+[[inscription.words]]
+runes = "ᚪᚻᚩᚠ"
+transliteration = "ahof"
+write_input = "āhōf"
+expected_read = "āhōf"
+mode = "bidirectional"
+note = "Exact match."
+
+[[inscription.words]]
+runes = "ᚩᚾ"
+transliteration = "on"
+write_input = "on"
+expected_read = "on"
+mode = "bidirectional"
+note = "Exact match."
+
+[[inscription.words]]
+runes = "ᚠᛖᚱᚷᛖᚾᛒᛖᚱᛁᚷ"
+transliteration = "fergenberig"
+write_input = "ferġenberiġ"
+expected_read = "ferġenberiġ"
+mode = "bidirectional"
+note = "Exact match."
+
+[[inscription.words]]
+runes = "ᚷᚱᚩᚱᚾ"
+transliteration = "grorn"
+write_input = "grorn"
+expected_read = "grorn"
+mode = "bidirectional"
+note = "Exact match."
+
+[[inscription.words]]
+runes = "ᚻᚱᚩᚾᚫᛋ"
+transliteration = "hronæs"
+write_input = "hronæs"
+expected_read = "hronæs"
+mode = "bidirectional"
+note = "Exact match."
+
+[[inscription.words]]
+runes = "ᛒᚪᚾ"
+transliteration = "ban"
+write_input = "bān"
+expected_read = "bān"
+mode = "bidirectional"
+note = "Exact match."
+
+[[inscription.words]]
+runes = "ᛏᚹᛟᚷᛖᚾ"
+transliteration = "twœgen"
+write_input = "twœ̄ġen"
+expected_read = "twœ̄ġen"
+mode = "bidirectional"
+note = "Œ rune for the older vowel of twēġen."
+
+[[inscription.words]]
+runes = "ᚷᛁᛒᚱᚩᚦᚫᚱ"
+transliteration = "gibroþær"
+write_input = "ġibrōþær"
+expected_read = "ġibrōþær"
+mode = "bidirectional"
+note = "Exact match."
+
+[[inscription.words]]
+runes = "ᚹᚢᛞᚢ"
+transliteration = "wudu"
+write_input = "wudu"
+expected_read = "wudu"
+mode = "bidirectional"
+note = "Exact match."
+
+[[inscription]]
+id = "oe-gb-52-thames-sax"
+name = "Thames sax, rune row"
+corpus_id = "OE-GB-52"
+edition = "RuneS find data (Zenodo 17531311), OE-GB-52"
+date = "800-1000"
+sources = ["runes-find-data"]
+pairing = "ang.futhorc"
+script = "anglo-frisian-futhorc"
+runes = "ᚠᚢᚦᚩᚱᚳᚷᚹᚻᚾᛁᛡᛇᛈᛉᛋᛏᛒᛖᛝᛞᛚᛗᛟᚪᚫᚣᛠ"
+expected_transliteration = "fuþorcgwhnijïpxstbeŋdlmœaæyêa"
+separator = "none"
+row_order = "thames"
+note = "Rune row of 28 runes; RuneS writes the twelfth rune ᴊ and the last e^a, and marks s as damaged."
+
+[[inscription]]
+id = "oe-gb-52-thames-sax-name"
+name = "Thames sax, name"
+corpus_id = "OE-GB-52"
+edition = "RuneS find data (Zenodo 17531311), OE-GB-52"
+date = "800-1000"
+sources = ["runes-find-data"]
+pairing = "ang.futhorc"
+script = "anglo-frisian-futhorc"
+runes = "ᛒᛠᚷᚾᚩᚦ"
+expected_transliteration = "bêagnoþ"
+separator = "space"
+note = "Words quoted from the reading in RuneS; word division follows the published translation."
+
+[[inscription.words]]
+runes = "ᛒᛠᚷᚾᚩᚦ"
+transliteration = "bêagnoþ"
+write_input = "Bēagnōþ"
+expected_read = "Bēagnōþ"
+mode = "bidirectional"
+note = "Exact match."
+
+[[inscription]]
+id = "oe-gb-109-fakenham"
+name = "Lead plaque from near Fakenham"
+corpus_id = "OE-GB-109"
+edition = "RuneS find data (Zenodo 17531311), OE-GB-109"
+date = "750-1100"
+sources = ["runes-find-data"]
+pairing = "ang.futhorc"
+script = "anglo-frisian-futhorc"
+runes = "ᛞᛠᛞ ᛁᛋ ᛞᚹᛖᚱᚷ"
+expected_transliteration = "dêad is dwerg"
+separator = "space"
+note = "Words quoted from the reading in RuneS; word division follows the published translation."
+
+[[inscription.words]]
+runes = "ᛞᛠᛞ"
+transliteration = "dêad"
+write_input = "dēad"
+expected_read = "dēad"
+mode = "bidirectional"
+note = "Exact match."
+
+[[inscription.words]]
+runes = "ᛁᛋ"
+transliteration = "is"
+write_input = "is"
+expected_read = "is"
+mode = "bidirectional"
+note = "Exact match."
+
+[[inscription.words]]
+runes = "ᛞᚹᛖᚱᚷ"
+transliteration = "dwerg"
+write_input = "dwerg"
+expected_read = "dwerg"
+mode = "bidirectional"
+note = "West Saxon dweorg."
+
+[[inscription]]
+id = "oe-gb-105-ipswich"
+name = "Whalebone mount fragment from Ipswich"
+corpus_id = "OE-GB-105"
+edition = "RuneS find data (Zenodo 17531311), OE-GB-105"
+date = "700-900"
+sources = ["runes-find-data"]
+pairing = "ang.futhorc"
+script = "anglo-frisian-futhorc"
+runes = "ᚦᛁᛋ"
+expected_transliteration = "þis"
+separator = "space"
+note = "Words quoted from the reading in RuneS; word division follows the published translation."
+
+[[inscription.words]]
+runes = "ᚦᛁᛋ"
+transliteration = "þis"
+write_input = "þis"
+expected_read = "þis"
+mode = "bidirectional"
+note = "Exact match."
+
+[[inscription]]
+id = "oe-gb-117-eyke"
+name = "Pendant from Eyke"
+corpus_id = "OE-GB-117"
+edition = "RuneS find data (Zenodo 17531311), OE-GB-117"
+date = "750-850"
+sources = ["runes-find-data"]
+pairing = "ang.futhorc"
+script = "anglo-frisian-futhorc"
+runes = "ᛒᚢᛞᚻᛠᚱᛞ ᛒᛁᛚᚻᛠᚱᛞᛁᛝ ᚦᛁᛋ ᛡᚫᚹᚪᚱᚻᛏᛏ"
+expected_transliteration = "budhêard bilhêardiŋ þis jæwarhtt"
+separator = "space"
+note = "Words quoted from the reading in RuneS; word division follows the published translation."
+
+[[inscription.words]]
+runes = "ᛒᚢᛞᚻᛠᚱᛞ"
+transliteration = "budhêard"
+write_input = "Budheard"
+expected_read = "Budheard"
+mode = "bidirectional"
+note = "Exact match."
+
+[[inscription.words]]
+runes = "ᛒᛁᛚᚻᛠᚱᛞᛁᛝ"
+transliteration = "bilhêardiŋ"
+write_input = "Bilhearding"
+expected_read = "Bilhearding"
+mode = "bidirectional"
+note = "One rune for ng."
+
+[[inscription.words]]
+runes = "ᚦᛁᛋ"
+transliteration = "þis"
+write_input = "þis"
+expected_read = "þis"
+mode = "bidirectional"
+note = "Exact match."
+
+[[inscription.words]]
+runes = "ᛡᚫᚹᚪᚱᚻᛏᛏ"
+transliteration = "jæwarhtt"
+write_input = "ġæwarhtt"
+expected_read = "ġæwarhtt"
+mode = "bidirectional"
+note = "Star rune for soft g; West Saxon ġeworhte."
+
+[[inscription]]
+id = "oe-gb-89-wheatley-hill"
+name = "Ring from Wheatley Hill"
+corpus_id = "OE-GB-89"
+edition = "RuneS find data (Zenodo 17531311), OE-GB-89"
+date = "700-800"
+sources = ["runes-find-data"]
+pairing = "ang.futhorc"
+script = "anglo-frisian-futhorc"
+runes = "ᚻᚱᛁᚾᚷ ᛁᚳ ᚻᚪᛏᛏᚫ"
+expected_transliteration = "hring ic hattæ"
+separator = "space"
+note = "Words quoted from the reading in RuneS; word division follows the published translation."
+
+[[inscription.words]]
+runes = "ᚻᚱᛁᚾᚷ"
+transliteration = "hring"
+write_input = "hring"
+expected_read = "hring"
+mode = "bidirectional"
+note = "Ng with two runes; first rune damaged."
+
+[[inscription.words]]
+runes = "ᛁᚳ"
+transliteration = "ic"
+write_input = "iċ"
+expected_read = "iċ"
+mode = "bidirectional"
+note = "Exact match."
+
+[[inscription.words]]
+runes = "ᚻᚪᛏᛏᚫ"
+transliteration = "hattæ"
+write_input = "hāttæ"
+expected_read = "hāttæ"
+mode = "bidirectional"
+note = "Last rune damaged; West Saxon hātte."
+
+[[inscription]]
+id = "oe-gb-38-lancaster"
+name = "Cross from Lancaster"
+corpus_id = "OE-GB-38"
+edition = "RuneS find data (Zenodo 17531311), OE-GB-38"
+date = "750-900"
+sources = ["runes-find-data"]
+pairing = "ang.futhorc"
+script = "anglo-frisian-futhorc"
+runes = "ᚷᛁᛒᛁᛞᚫᚦ ᚠᚩᚱᚫ ᚳᚣᚾᛁᛒᚪᛚᚦ"
+expected_transliteration = "gibidæþ foræ cynibalþ"
+separator = "space"
+note = "Words quoted from the reading in RuneS; word division follows the published translation."
+
+[[inscription.words]]
+runes = "ᚷᛁᛒᛁᛞᚫᚦ"
+transliteration = "gibidæþ"
+write_input = "ġibidæþ"
+expected_read = "ġibidæþ"
+mode = "bidirectional"
+note = "Dd written once; West Saxon ġebiddaþ."
+
+[[inscription.words]]
+runes = "ᚠᚩᚱᚫ"
+transliteration = "foræ"
+write_input = "foræ"
+expected_read = "foræ"
+mode = "bidirectional"
+note = "Exact match."
+
+[[inscription.words]]
+runes = "ᚳᚣᚾᛁᛒᚪᛚᚦ"
+transliteration = "cynibalþ"
+write_input = "Cynibalþ"
+expected_read = "Cynibalþ"
+mode = "bidirectional"
+note = "Exact match."
+
+[[inscription]]
+id = "oe-gb-26-falstone"
+name = "Stone from Falstone (runic half)"
+corpus_id = "OE-GB-26"
+edition = "RuneS find data (Zenodo 17531311), OE-GB-26"
+date = "700-900"
+sources = ["runes-find-data"]
+pairing = "ang.futhorc"
+script = "anglo-frisian-futhorc"
+runes = "ᛒᛖᚳᚢᚾ ᚷᛖᛒᛁᛞᚫᛞ ᛋᚪᚢᛚᛖ"
+expected_transliteration = "becun gebidæd saule"
+separator = "space"
+note = "Words quoted from the reading in RuneS; word division follows the published translation."
+
+[[inscription.words]]
+runes = "ᛒᛖᚳᚢᚾ"
+transliteration = "becun"
+write_input = "bēcun"
+expected_read = "bēcun"
+mode = "bidirectional"
+note = "West Saxon bēacn."
+
+[[inscription.words]]
+runes = "ᚷᛖᛒᛁᛞᚫᛞ"
+transliteration = "gebidæd"
+write_input = "ġebidæd"
+expected_read = "ġebidæd"
+mode = "bidirectional"
+note = "Dd written once."
+
+[[inscription.words]]
+runes = "ᛋᚪᚢᛚᛖ"
+transliteration = "saule"
+write_input = "sāule"
+expected_read = "sāule"
+mode = "bidirectional"
+note = "Exact match."
+
+[[inscription]]
+id = "oe-gb-82-thornhill-3"
+name = "Thornhill, stone 3"
+corpus_id = "OE-GB-82"
+edition = "RuneS find data (Zenodo 17531311), OE-GB-82"
+date = "750-900"
+sources = ["runes-find-data"]
+pairing = "ang.futhorc"
+script = "anglo-frisian-futhorc"
+runes = "ᛡᛁᛚᛋᚢᛁᚦ ᚪᚱᚫᚱᛞᛖ ᛒᛖᛣᚢᚾ ᚩᚾ ᚦᚫᚱ ᛋᚪᚢᛚᛖ"
+expected_transliteration = "jilsuiþ arærde bekun on þær saule"
+separator = "space"
+note = "Words quoted from the reading in RuneS; word division follows the published translation."
+
+[[inscription.words]]
+runes = "ᛡᛁᛚᛋᚢᛁᚦ"
+transliteration = "jilsuiþ"
+write_input = "Ġilswīþ"
+expected_write_runes = "ᚷᛁᛚᛋᚹᛁᚦ"
+mode = "documented_deviation"
+note = "W after s written with the u rune; star rune for soft g."
+
+[[inscription.words]]
+runes = "ᚪᚱᚫᚱᛞᛖ"
+transliteration = "arærde"
+write_input = "ārǣrde"
+expected_read = "ārǣrde"
+mode = "bidirectional"
+note = "Exact match."
+
+[[inscription.words]]
+runes = "ᛒᛖᛣᚢᚾ"
+transliteration = "bekun"
+write_input = "bēcun"
+expected_read = "bēcun"
+mode = "bidirectional"
+note = "Calc rune for hard c."
+
+[[inscription.words]]
+runes = "ᚩᚾ"
+transliteration = "on"
+write_input = "on"
+expected_read = "on"
+mode = "bidirectional"
+note = "Exact match."
+
+[[inscription.words]]
+runes = "ᚦᚫᚱ"
+transliteration = "þær"
+write_input = "þǣr"
+expected_read = "þǣr"
+mode = "bidirectional"
+note = "Damaged."
+
+[[inscription.words]]
+runes = "ᛋᚪᚢᛚᛖ"
+transliteration = "saule"
+write_input = "sāule"
+expected_read = "sāule"
+mode = "bidirectional"
+note = "Damaged."
+
+[[inscription]]
+id = "oe-gb-81-thornhill-2"
+name = "Thornhill, stone 2"
+corpus_id = "OE-GB-81"
+edition = "RuneS find data (Zenodo 17531311), OE-GB-81"
+date = "750-900"
+sources = ["runes-find-data"]
+pairing = "ang.futhorc"
+script = "anglo-frisian-futhorc"
+runes = "ᛠᛞᚱᛖᛞ"
+expected_transliteration = "êadred"
+separator = "space"
+note = "Words quoted from the reading in RuneS; word division follows the published translation."
+
+[[inscription.words]]
+runes = "ᛠᛞᚱᛖᛞ"
+transliteration = "êadred"
+write_input = "Ēadrēd"
+expected_read = "Ēadrēd"
+mode = "bidirectional"
+note = "Exact match."
+
+[[inscription]]
+id = "oe-gb-29-urswick"
+name = "Stone from Great Urswick"
+corpus_id = "OE-GB-29"
+edition = "RuneS find data (Zenodo 17531311), OE-GB-29"
+date = "750-900"
+sources = ["runes-find-data"]
+pairing = "ang.futhorc"
+script = "anglo-frisian-futhorc"
+runes = "ᛏᚢᚾᚹᛁᚾᛁ ᚫᚠᛏᛖᚱ ᛏᚩᚱᚩᛇᛏᚱᛖᛞᚫ ᛒᛖᛣᚢᚾ"
+expected_transliteration = "tunwini æfter toroïtredæ bekun"
+separator = "space"
+note = "Words quoted from the reading in RuneS; word division follows the published translation."
+
+[[inscription.words]]
+runes = "ᛏᚢᚾᚹᛁᚾᛁ"
+transliteration = "tunwini"
+write_input = "Tūnwini"
+expected_read = "Tūnwini"
+mode = "bidirectional"
+note = "Exact match."
+
+[[inscription.words]]
+runes = "ᚫᚠᛏᛖᚱ"
+transliteration = "æfter"
+write_input = "æfter"
+expected_read = "æfter"
+mode = "bidirectional"
+note = "Exact match."
+
+[[inscription.words]]
+runes = "ᛏᚩᚱᚩᛇᛏᚱᛖᛞᚫ"
+transliteration = "toroïtredæ"
+write_input = "Torohtrēdæ"
+expected_read = "Torohtrēdæ"
+mode = "bidirectional"
+note = "Eoh rune for h before t."
+
+[[inscription.words]]
+runes = "ᛒᛖᛣᚢᚾ"
+transliteration = "bekun"
+write_input = "bēcun"
+expected_read = "bēcun"
+mode = "bidirectional"
+note = "Calc rune for hard c."
+
+[[inscription]]
+id = "oe-gb-36-kirkheaton"
+name = "Stone from Kirkheaton"
+corpus_id = "OE-GB-36"
+edition = "RuneS find data (Zenodo 17531311), OE-GB-36"
+date = "875-925"
+sources = ["runes-find-data"]
+pairing = "ang.futhorc"
+script = "anglo-frisian-futhorc"
+runes = "ᛖᚩᚻ ᚹᚩᚱᚩᚻᛏᚫ"
+expected_transliteration = "eoh worohtæ"
+separator = "space"
+note = "Words quoted from the reading in RuneS; word division follows the published translation."
+
+[[inscription.words]]
+runes = "ᛖᚩᚻ"
+transliteration = "eoh"
+write_input = "Ēoh"
+expected_read = "Ēoh"
+mode = "bidirectional"
+note = "Exact match."
+
+[[inscription.words]]
+runes = "ᚹᚩᚱᚩᚻᛏᚫ"
+transliteration = "worohtæ"
+write_input = "worohtæ"
+expected_read = "worohtæ"
+mode = "bidirectional"
+note = "West Saxon worhte."
+
+[[inscription]]
+id = "oe-gb-65-overchurch"
+name = "Stone from Overchurch"
+corpus_id = "OE-GB-65"
+edition = "RuneS find data (Zenodo 17531311), OE-GB-65"
+date = "650-800"
+sources = ["runes-find-data"]
+pairing = "ang.futhorc"
+script = "anglo-frisian-futhorc"
+runes = "ᚠᚩᛚᚳᚫ ᚪᚱᚫᚱᛞᚩᚾ ᛒᛁᛞᛞᚪᚦ"
+expected_transliteration = "folcæ arærdon biddaþ"
+separator = "space"
+note = "Words quoted from the reading in RuneS; word division follows the published translation."
+
+[[inscription.words]]
+runes = "ᚠᚩᛚᚳᚫ"
+transliteration = "folcæ"
+write_input = "folcæ"
+expected_read = "folcæ"
+mode = "bidirectional"
+note = "Exact match."
+
+[[inscription.words]]
+runes = "ᚪᚱᚫᚱᛞᚩᚾ"
+transliteration = "arærdon"
+write_input = "ārǣrdon"
+expected_read = "ārǣrdon"
+mode = "bidirectional"
+note = "Exact match."
+
+[[inscription.words]]
+runes = "ᛒᛁᛞᛞᚪᚦ"
+transliteration = "biddaþ"
+write_input = "biddaþ"
+expected_read = "biddaþ"
+mode = "bidirectional"
+note = "Exact match."
+
+[[inscription]]
+id = "oe-gb-9-brandon-handle"
+name = "Antler handle from Brandon"
+corpus_id = "OE-GB-9"
+edition = "RuneS find data (Zenodo 17531311), OE-GB-9"
+date = "675-825"
+sources = ["runes-find-data"]
+pairing = "ang.futhorc"
+script = "anglo-frisian-futhorc"
+runes = "ᚹᚩᚻᛋ ᚹᛁᛚᛞᚢᛗ"
+expected_transliteration = "wohs wildum"
+separator = "space"
+note = "Words quoted from the reading in RuneS; word division follows the published translation."
+
+[[inscription.words]]
+runes = "ᚹᚩᚻᛋ"
+transliteration = "wohs"
+write_input = "wōx"
+expected_read = "wōhs"
+mode = "bidirectional"
+note = "X is written hs, and reading gives hs back."
+
+[[inscription.words]]
+runes = "ᚹᛁᛚᛞᚢᛗ"
+transliteration = "wildum"
+write_input = "wildum"
+expected_read = "wildum"
+mode = "bidirectional"
+note = "Exact match."
+
+[[inscription]]
+id = "oe-gb-25-dover"
+name = "Stone from Dover"
+corpus_id = "OE-GB-25"
+edition = "RuneS find data (Zenodo 17531311), OE-GB-25"
+date = "650-1100"
+sources = ["runes-find-data"]
+pairing = "ang.futhorc"
+script = "anglo-frisian-futhorc"
+runes = "ᛡᛇᛋᛚᚻᛠᚱᛞ"
+expected_transliteration = "jïslhêard"
+separator = "none"
+note = "Name Ġīslheard, with the star rune for soft g and the eoh rune for ī. The spelling rules do not cover the eoh rune as a vowel, so only the letters are tested."
+
+[[inscription]]
+id = "oe-gb-5-bewcastle"
+name = "Bewcastle cross (name)"
+corpus_id = "OE-GB-5"
+edition = "RuneS find data (Zenodo 17531311), OE-GB-5"
+date = "700-800"
+sources = ["runes-find-data"]
+pairing = "ang.futhorc"
+script = "anglo-frisian-futhorc"
+runes = "ᛣᚣᚾᛁᛒᚢᚱᚢᚸ"
+expected_transliteration = "kyniburuḡ"
+separator = "space"
+note = "Words quoted from the reading in RuneS; word division follows the published translation."
+
+[[inscription.words]]
+runes = "ᛣᚣᚾᛁᛒᚢᚱᚢᚸ"
+transliteration = "kyniburuḡ"
+write_input = "Cyniburug"
+expected_read = "Cyniburug"
+mode = "bidirectional"
+note = "Calc and gar runes; the last u is damaged."
+
+[[inscription]]
+id = "oe-gb-69-ruthwell"
+name = "Ruthwell cross (short excerpts)"
+corpus_id = "OE-GB-69"
+edition = "RuneS find data (Zenodo 17531311), OE-GB-69"
+date = "700-800"
+sources = ["runes-find-data"]
+pairing = "ang.futhorc"
+script = "anglo-frisian-futhorc"
+runes = "ᛣᚹᚩᛗᚢ ᚠᛠᚱᚱᚪᚾ"
+expected_transliteration = "kwomu fêarran"
+separator = "space"
+note = "Words quoted from the reading in RuneS; word division follows the published translation."
+
+[[inscription.words]]
+runes = "ᛣᚹᚩᛗᚢ"
+transliteration = "kwomu"
+write_input = "cwōmu"
+expected_read = "cwōmu"
+mode = "bidirectional"
+note = "Calc rune for hard c."
+
+[[inscription.words]]
+runes = "ᚠᛠᚱᚱᚪᚾ"
+transliteration = "fêarran"
+write_input = "fearran"
+expected_read = "fearran"
+mode = "bidirectional"
+note = "Exact match."
+
+[[inscription]]
+id = "oe-gb-69-ruthwell-king"
+name = "Ruthwell cross, the word for king"
+corpus_id = "OE-GB-69"
+edition = "RuneS find data (Zenodo 17531311), OE-GB-69"
+date = "700-800"
+sources = ["runes-find-data"]
+pairing = "ang.futhorc"
+script = "anglo-frisian-futhorc"
+runes = "ᛤᚣᚾᛁᛝᚳ"
+expected_transliteration = "ᴋyniŋc"
+separator = "none"
+note = "Word cyning, with the second k-rune, the ing rune and a final cen rune. No spelling rule covers this combination, so only the letters are tested."
+
+[[inscription]]
+id = "oe-gb-14-caistor"
+name = "Brooch from Caistor-by-Norwich"
+corpus_id = "OE-GB-14"
+edition = "RuneS find data (Zenodo 17531311), OE-GB-14"
+date = "610-650"
+sources = ["runes-find-data"]
+pairing = "ang.futhorc"
+script = "anglo-frisian-futhorc"
+runes = "ᛚᚢᛞᚪ ᚷᛁᛒᛟᛏᚫ ᛋᛁᚷᛁᛚᚫ"
+expected_transliteration = "luda gibœtæ sigilæ"
+separator = "space"
+note = "Words quoted from the reading in RuneS; word division follows the published translation."
+
+[[inscription.words]]
+runes = "ᛚᚢᛞᚪ"
+transliteration = "luda"
+write_input = "Luda"
+expected_read = "Luda"
+mode = "bidirectional"
+note = "Exact match."
+
+[[inscription.words]]
+runes = "ᚷᛁᛒᛟᛏᚫ"
+transliteration = "gibœtæ"
+write_input = "ġibœ̄tæ"
+expected_read = "ġibœ̄tæ"
+mode = "bidirectional"
+note = "West Saxon ġebēte."
+
+[[inscription.words]]
+runes = "ᛋᛁᚷᛁᛚᚫ"
+transliteration = "sigilæ"
+write_input = "siġilæ"
+expected_read = "siġilæ"
+mode = "bidirectional"
+note = "Exact match."
+
+[[inscription]]
+id = "oe-gb-31-hartlepool-1"
+name = "Hartlepool, stone 1"
+corpus_id = "OE-GB-31"
+edition = "RuneS find data (Zenodo 17531311), OE-GB-31"
+date = "700-900"
+sources = ["runes-find-data"]
+pairing = "ang.futhorc"
+script = "anglo-frisian-futhorc"
+runes = "ᚻᛁᛚᛞᛁᚦᚱᚣᚦ"
+expected_transliteration = "hildiþryþ"
+separator = "space"
+note = "Words quoted from the reading in RuneS; word division follows the published translation."
+
+[[inscription.words]]
+runes = "ᚻᛁᛚᛞᛁᚦᚱᚣᚦ"
+transliteration = "hildiþryþ"
+write_input = "Hildiþryþ"
+expected_read = "Hildiþryþ"
+mode = "bidirectional"
+note = "Exact match."
+
+[[inscription]]
+id = "oe-i-66-rome"
+name = "Graffiti in Rome, catacomb Ad duas lauros"
+corpus_id = "OE-I-66"
+edition = "RuneS find data (Zenodo 17531311), OE-I-66"
+date = "650-825"
+sources = ["runes-find-data"]
+pairing = "ang.futhorc"
+script = "anglo-frisian-futhorc"
+runes = "ᚫᚦᛖᛚᚠᛖᚱᚦ ᛠᛞᛒᚪᛚᛞ"
+expected_transliteration = "æþelferþ êadbald"
+separator = "space"
+note = "Words quoted from the reading in RuneS; word division follows the published translation."
+
+[[inscription.words]]
+runes = "ᚫᚦᛖᛚᚠᛖᚱᚦ"
+transliteration = "æþelferþ"
+write_input = "Æþelferþ"
+expected_read = "Æþelferþ"
+mode = "bidirectional"
+note = "Exact match."
+
+[[inscription.words]]
+runes = "ᛠᛞᛒᚪᛚᛞ"
+transliteration = "êadbald"
+write_input = "Ēadbald"
+expected_read = "Ēadbald"
+mode = "bidirectional"
+note = "Exact match."

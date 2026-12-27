@@ -29,3 +29,7 @@ text = "Gothic was written in this alphabet, which bishop Wulfila made in the 4t
 [[basis]]
 id = "basis.got.elder-futhark"
 text = "This spelling is a convention of Wurda. Only three runic finds are widely accepted as Gothic or East Germanic: the ring from Pietroasele, the spearhead from Kovel and the spearhead from Dahmsdorf. The rendering carries the Gothic spelling over letter by letter into the Elder Futhark, writes q as ᚲᚹ and ƕ as ᚺᚹ, and leaves out vowel length."
+
+[[basis]]
+id = "basis.ang.futhorc"
+text = "This rendering writes normalised Old English in the Anglo-Saxon futhorc with the spelling habits of finds from the 7th to the 11th century (RuneS find data, OE numbers). Dictionary spelling is mostly West Saxon, while most finds are Northumbrian or Mercian and often older, so a word can look different on a real object: bēacn is becun on the Falstone stone and bekun on Thornhill 3."

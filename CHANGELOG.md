@@ -5,6 +5,16 @@ All notable changes to `wurda-alphabet` are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-12-27
+
+### Added
+
+- Anglo-Saxon futhorc (`anglo-frisian-futhorc`, 31 runes) and Old English spelling (`ang.futhorc`), checked against 20 finds.
+
+### Changed
+
+- Scripts and pairings keep the order of `data/pairings.toml` instead of being sorted by id. The order of the older entries stays the same, and Old English comes last, so default scripts and the reading of bare runes do not change for the other languages.
+
 ## [0.3.0] - 2026-12-26
 
 ### Added

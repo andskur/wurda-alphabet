@@ -21,8 +21,11 @@ const ALL_CANONICAL_LATIN: &[&str] = &[
 #[test]
 fn transliterate_and_strict_from_transliteration_cover_all_24_letters_and_separators() {
     let alpha = Alphabet::builtin();
-    let tr = &alpha.transliteration_profiles()[0];
-    assert_eq!(tr.id, "elder-futhark.standard");
+    let tr = alpha
+        .transliteration_profiles()
+        .iter()
+        .find(|t| t.id == "elder-futhark.standard")
+        .unwrap();
     assert_eq!(tr.mapping.len(), 24);
     assert_eq!(tr.separator.len(), 3);
 

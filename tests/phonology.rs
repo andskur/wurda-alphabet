@@ -204,12 +204,17 @@ fn rulepack_rejects_duplicate_segment_boundary_features_and_unsourced_proposed()
     );
 
     let mut unsourced_seg = base;
-    let proposed_idx = unsourced_seg.phonology[0]
+    let gem_pro = unsourced_seg
+        .phonology
+        .iter()
+        .position(|p| p.id == "gem-pro.wiktionary")
+        .unwrap();
+    let proposed_idx = unsourced_seg.phonology[gem_pro]
         .segment
         .iter()
         .position(|s| s.proposed)
         .unwrap();
-    unsourced_seg.phonology[0].segment[proposed_idx]
+    unsourced_seg.phonology[gem_pro].segment[proposed_idx]
         .sources
         .clear();
     let err = Alphabet::from_rule_pack(&pack_bytes(&unsourced_seg)).unwrap_err();

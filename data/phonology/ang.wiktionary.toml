@@ -1,0 +1,218 @@
+# Old English phonology profile in Wiktionary's normalised notation.
+# Long vowels carry a macron, and ċ and ġ mark the soft sounds. Plain c and g are read as hard sounds,
+# because most printed texts have no dots. Wynn (ƿ) is read as w.
+
+format_version = 1
+id = "ang.wiktionary"
+version = "1.0.0"
+language = "ang"
+notation = "wiktionary"
+sources = ["wiktionary-ang", "runes-find-data"]
+
+[normalise]
+unicode = "nfc"
+lowercase = true
+strip_leading_asterisk = true
+
+[[normalise.substitutions]]
+from = "ƿ"
+to = "w"
+sources = ["wiktionary-ang"]
+note = "The letter wynn is w"
+
+[[normalise.substitutions]]
+from = "ð"
+to = "þ"
+sources = ["wiktionary-ang"]
+note = "ð and þ are the same sound, and scribes use both"
+
+[[normalise.substitutions]]
+from = "v"
+to = "f"
+sources = ["wiktionary-ang"]
+note = "Voiced f; Old English has no letter v of its own"
+
+[[normalise.substitutions]]
+from = "k"
+to = "c"
+sources = ["wiktionary-ang"]
+note = "Manuscript and older editorial k is the same sound as c"
+
+[[normalise.substitutions]]
+from = "x"
+to = "hs"
+sources = ["runes-find-data"]
+note = "Old English x is written hs in the only native word with this sound in the finds: wohs for wōx (Brandon handle, OE-GB-9)"
+
+[[normalise.substitutions]]
+from = "-"
+to = "+"
+between_elements = true
+sources = ["wiktionary-ang"]
+note = "Element boundary hyphen in compounds"
+
+# Longest-match-first segmentation table (all notations in NFC).
+
+[[segment]]
+notation = "a"
+sound = "a"
+features = { length = "short", nasal = "no" }
+
+[[segment]]
+notation = "ā"
+sound = "a"
+features = { length = "long", nasal = "no" }
+
+[[segment]]
+notation = "æ"
+sound = "ɛ"
+features = { length = "short", nasal = "no" }
+
+[[segment]]
+notation = "ǣ"
+sound = "ɛ"
+features = { length = "long", nasal = "no" }
+
+[[segment]]
+notation = "e"
+sound = "e"
+features = { length = "short", nasal = "no" }
+
+[[segment]]
+notation = "ē"
+sound = "e"
+features = { length = "long", nasal = "no" }
+
+[[segment]]
+notation = "i"
+sound = "i"
+features = { length = "short", nasal = "no" }
+
+[[segment]]
+notation = "ī"
+sound = "i"
+features = { length = "long", nasal = "no" }
+
+[[segment]]
+notation = "o"
+sound = "o"
+features = { length = "short", nasal = "no" }
+
+[[segment]]
+notation = "ō"
+sound = "o"
+features = { length = "long", nasal = "no" }
+
+[[segment]]
+notation = "u"
+sound = "u"
+features = { length = "short", nasal = "no" }
+
+[[segment]]
+notation = "ū"
+sound = "u"
+features = { length = "long", nasal = "no" }
+
+[[segment]]
+notation = "y"
+sound = "y"
+features = { length = "short", nasal = "no" }
+
+[[segment]]
+notation = "ȳ"
+sound = "y"
+features = { length = "long", nasal = "no" }
+
+[[segment]]
+notation = "œ"
+sound = "ø"
+features = { length = "short", nasal = "no" }
+
+[[segment]]
+notation = "œ̄"
+sound = "ø"
+features = { length = "long", nasal = "no" }
+
+[[segment]]
+notation = "p"
+sound = "p"
+
+[[segment]]
+notation = "b"
+sound = "b"
+
+[[segment]]
+notation = "t"
+sound = "t"
+
+[[segment]]
+notation = "d"
+sound = "d"
+
+[[segment]]
+notation = "c"
+sound = "k"
+
+[[segment]]
+notation = "ċ"
+sound = "tʃ"
+
+[[segment]]
+notation = "g"
+sound = "g"
+
+[[segment]]
+notation = "ġ"
+sound = "j"
+
+[[segment]]
+notation = "j"
+sound = "j"
+
+[[segment]]
+notation = "f"
+sound = "f"
+
+[[segment]]
+notation = "w"
+sound = "w"
+
+[[segment]]
+notation = "þ"
+sound = "θ"
+
+[[segment]]
+notation = "h"
+sound = "x"
+
+[[segment]]
+notation = "s"
+sound = "s"
+
+[[segment]]
+notation = "z"
+sound = "z"
+
+[[segment]]
+notation = "m"
+sound = "m"
+
+[[segment]]
+notation = "n"
+sound = "n"
+
+[[segment]]
+notation = "l"
+sound = "l"
+
+[[segment]]
+notation = "r"
+sound = "r"
+
+[[segment]]
+notation = " "
+sound = "#"
+
+[[segment]]
+notation = "+"
+sound = "+"
