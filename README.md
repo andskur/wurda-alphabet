@@ -18,7 +18,7 @@ fn main() -> Result<(), AlphabetError> {
 
 ## Status and Licence
 
-Status: `0.4.0`, not released yet; the last published version is `0.3.0` (supports Elder Futhark, Younger Futhark in long-branch, short-twig, and staveless variants, medieval runes, the Gothic alphabet, and the Anglo-Saxon futhorc; rule pack version `2026.12.11`). Elder Futhark spelling rules remain marked `check = "pending"` ahead of expert runological review.
+Status: `0.4.0` published on crates.io and GitHub Releases (supports Elder Futhark, Younger Futhark in long-branch, short-twig, and staveless variants, medieval runes, the Gothic alphabet, and the Anglo-Saxon futhorc; rule pack version `2026.12.11`). Elder Futhark spelling rules remain marked `check = "pending"` ahead of expert runological review.
 
 Licensed under the Mozilla Public License, version 2.0 (see [LICENSE](LICENSE)).
 
