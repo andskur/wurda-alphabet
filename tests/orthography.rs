@@ -758,8 +758,16 @@ proptest! {
 
         prop_assert!(!r1.text.is_empty());
         // *ng is one rune. Only a g of its own after it, as in *ng + *gw, is written ᚷ.
-        let own_g_after_ng = text.contains("nggw");
-        prop_assert!(own_g_after_ng || !r1.text.contains("ᛜᚷ"));
+        let nggw_count = text.matches("nggw").count();
+        for pair in r1.glyphs.windows(2) {
+            if pair[0].char == Some('ᛜ') && pair[1].char == Some('ᚷ') {
+                prop_assert!(
+                    text[pair[0].input_span.start..].starts_with("nggw"),
+                    "unexpected ᛜᚷ outside nggw in {text:?}: {:?}",
+                    &text[pair[0].input_span.start..pair[1].input_span.end]
+                );
+            }
+        }
         prop_assert_eq!(alpha.transliterate("elder-futhark", &r1.text).unwrap(), r1.transliteration);
 
         let mut prev_start = 0usize;
@@ -775,7 +783,7 @@ proptest! {
         seen.insert(r1.text.as_str());
         for alt in &r1.alternatives {
             prop_assert!(seen.insert(alt.text.as_str()));
-            prop_assert!(own_g_after_ng || !alt.text.contains("ᛜᚷ"));
+            prop_assert!(alt.text.matches("ᛜᚷ").count() <= nggw_count);
             prop_assert_eq!(
                 &alpha.transliterate("elder-futhark", &alt.text).unwrap(),
                 &alt.transliteration
