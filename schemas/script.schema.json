@@ -133,6 +133,9 @@
                 },
                 "uncertain": {
                   "type": "boolean"
+                },
+                "description": {
+                  "type": "boolean"
                 }
               }
             }

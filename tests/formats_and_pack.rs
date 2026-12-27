@@ -51,8 +51,8 @@ fn builtin_pack_loads_under_5ms_and_exposes_starter_metadata() {
 
     let alpha = Alphabet::builtin();
     assert_eq!(&decoded, alpha);
-    assert_eq!(alpha.rule_pack_version(), "2026.12.11");
-    assert_eq!(alpha.format_version(), (RULE_PACK_FORMAT_MAJOR, 0));
+    assert_eq!(alpha.rule_pack_version(), "2026.12.12");
+    assert_eq!(alpha.format_version(), (RULE_PACK_FORMAT_MAJOR, 1));
 
     let scripts = alpha.scripts();
     assert_eq!(scripts.len(), 7);
@@ -431,7 +431,7 @@ fn deep_nesting_crafted_pack_fails_cleanly_without_stack_overflow() {
 
     // Also ensure trailing unconsumed bytes inside a postcard payload are rejected.
     let mut padded_payload = postcard::to_stdvec(Alphabet::builtin().payload()).unwrap();
-    padded_payload.resize(77 * 1024, 0x01);
+    padded_payload.extend_from_slice(&[0x01; 1024]);
     let padded_hash = Sha256::digest(&padded_payload);
     let mut padded_pack = Vec::new();
     padded_pack.extend_from_slice(RULE_PACK_MAGIC);
@@ -488,7 +488,7 @@ defaults = { separator = "none", direction = "ltr", max_alternatives = 4 }
     fn all_starter_data_files_validate_and_parse() {
         assert_eq!(
             parse_pack("pack.toml", VALID_PACK).unwrap().content_version,
-            "2026.12.11"
+            "2026.12.12"
         );
         assert_eq!(
             parse_sources("sources.toml", VALID_SOURCES)

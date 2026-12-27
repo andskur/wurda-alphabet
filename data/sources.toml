@@ -201,3 +201,38 @@ publisher = "Niedersächsische Akademie der Wissenschaften zu Göttingen, projec
 url = "https://zenodo.org/records/17531311"
 reference = "RunesDB.de find data, Göttingen Academy of Sciences, https://zenodo.org/records/17531311 (CC BY-SA 4.0); finds are cited by OE number"
 note = "Opened 2026-12-25; 93 finds with an OE number"
+
+[[source]]
+id = "wikipedia-medieval-runes"
+title = "Medieval runes"
+url = "https://en.wikipedia.org/wiki/Medieval_runes"
+reference = "Wikipedia, Medieval runes (evolution from Younger Futhark and stung/dotted runes; pending handbook check)"
+note = "Opened 2026-12-27"
+
+[[source]]
+id = "wikipedia-ansuz"
+title = "Ansuz (rune)"
+url = "https://en.wikipedia.org/wiki/Ansuz_(rune)"
+reference = "Wikipedia, Ansuz (rune) (split into ōs, āc, and æsc in Anglo-Saxon futhorc; pending handbook check)"
+note = "Opened 2026-12-27"
+
+[[source]]
+id = "wikipedia-algiz"
+title = "Algiz"
+url = "https://en.wikipedia.org/wiki/Algiz"
+reference = "Wikipedia, Algiz (Younger Futhark ýr keeps the inverted shape and -z/-ʀ value while adopting the name from eihwaz; pending handbook check)"
+note = "Opened 2026-12-27"
+
+[[source]]
+id = "wikipedia-ur"
+title = "Ur (rune)"
+url = "https://en.wikipedia.org/wiki/Ur_(rune)"
+reference = "Wikipedia, Ur (rune) (Anglo-Saxon ȳr as modified ūr, and medieval ø as reversed óss; pending handbook check)"
+note = "Opened 2026-12-27"
+
+[[source]]
+id = "wikipedia-gyfu"
+title = "Gyfu"
+url = "https://en.wikipedia.org/wiki/Gyfu"
+reference = "Wikipedia, Gyfu (Anglo-Saxon gār as a modification of gyfu; pending handbook check)"
+note = "Opened 2026-12-27"

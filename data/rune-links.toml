@@ -1,0 +1,770 @@
+# Sourced historical links between runes across scripts.
+# Links connect historical signs, names, and derivations only; they never equate meanings.
+# For kind = "derived", `from` is the derived rune and `to` is the base rune.
+# The three Younger Futhark rows (long-branch, short-twig, staveless) are linked to each other
+# and to the 16 base medieval runes; Elder Futhark links to Younger Futhark long-branch as the
+# canonical Younger hub so callers can traverse without redundant transitive edges.
+
+format_version = 1
+
+# --- Core 14 runes: Elder Futhark -> Younger Futhark (long-branch) ---
+
+[[link]]
+from = "elder.fehu"
+to = "yf-lb.fe"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "wikipedia-elder-futhark"]
+
+[[link]]
+from = "elder.uruz"
+to = "yf-lb.ur"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "wikipedia-elder-futhark"]
+
+[[link]]
+from = "elder.thurisaz"
+to = "yf-lb.thurs"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "wikipedia-elder-futhark"]
+
+[[link]]
+from = "elder.ansuz"
+to = "yf-lb.ass"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "wikipedia-ansuz"]
+note = "Younger áss (medieval óss) continues *ansuz in row position and name."
+
+[[link]]
+from = "elder.raido"
+to = "yf-lb.reid"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "wikipedia-elder-futhark"]
+
+[[link]]
+from = "elder.kaunan"
+to = "yf-lb.kaun"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "wikipedia-elder-futhark"]
+
+[[link]]
+from = "elder.hagalaz"
+to = "yf-lb.hagall"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "wikipedia-elder-futhark"]
+
+[[link]]
+from = "elder.naudiz"
+to = "yf-lb.naudr"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "wikipedia-elder-futhark"]
+
+[[link]]
+from = "elder.isaz"
+to = "yf-lb.iss"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "wikipedia-elder-futhark"]
+
+[[link]]
+from = "elder.jera"
+to = "yf-lb.ar"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "wikipedia-elder-futhark"]
+
+[[link]]
+from = "elder.sowilo"
+to = "yf-lb.sol"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "wikipedia-elder-futhark"]
+
+[[link]]
+from = "elder.tiwaz"
+to = "yf-lb.tyr"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "wikipedia-elder-futhark"]
+
+[[link]]
+from = "elder.berkanan"
+to = "yf-lb.bjork"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "wikipedia-elder-futhark"]
+
+[[link]]
+from = "elder.mannaz"
+to = "yf-lb.madr"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "wikipedia-elder-futhark"]
+
+[[link]]
+from = "elder.laguz"
+to = "yf-lb.logr"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "wikipedia-elder-futhark"]
+
+# --- Core 14 runes + 7 Elder-only-with-futhorc + eihwaz/algiz: Elder Futhark -> Anglo-Saxon futhorc ---
+
+[[link]]
+from = "elder.fehu"
+to = "fu.feoh"
+kind = "same"
+sources = ["wikipedia-anglo-saxon-runes", "wikipedia-elder-futhark"]
+
+[[link]]
+from = "elder.uruz"
+to = "fu.ur"
+kind = "same"
+sources = ["wikipedia-anglo-saxon-runes", "wikipedia-elder-futhark"]
+
+[[link]]
+from = "elder.thurisaz"
+to = "fu.thorn"
+kind = "same"
+sources = ["wikipedia-anglo-saxon-runes", "wikipedia-elder-futhark"]
+note = "Same rune position and sign; the names þurs and þorn have different meanings."
+
+[[link]]
+from = "elder.raido"
+to = "fu.rad"
+kind = "same"
+sources = ["wikipedia-anglo-saxon-runes", "wikipedia-elder-futhark"]
+
+[[link]]
+from = "elder.kaunan"
+to = "fu.cen"
+kind = "same"
+sources = ["wikipedia-anglo-saxon-runes", "wikipedia-elder-futhark"]
+note = "Same rune position and sign; the names kaun and cēn have different meanings."
+
+[[link]]
+from = "elder.gebo"
+to = "fu.gyfu"
+kind = "same"
+sources = ["wikipedia-anglo-saxon-runes", "wikipedia-gyfu"]
+
+[[link]]
+from = "elder.wunjo"
+to = "fu.wynn"
+kind = "same"
+sources = ["wikipedia-anglo-saxon-runes", "wikipedia-elder-futhark"]
+
+[[link]]
+from = "elder.hagalaz"
+to = "fu.haegl"
+kind = "same"
+sources = ["wikipedia-anglo-saxon-runes", "wikipedia-elder-futhark"]
+
+[[link]]
+from = "elder.naudiz"
+to = "fu.nyd"
+kind = "same"
+sources = ["wikipedia-anglo-saxon-runes", "wikipedia-elder-futhark"]
+
+[[link]]
+from = "elder.isaz"
+to = "fu.is"
+kind = "same"
+sources = ["wikipedia-anglo-saxon-runes", "wikipedia-elder-futhark"]
+
+[[link]]
+from = "elder.jera"
+to = "fu.ger"
+kind = "same"
+sources = ["wikipedia-anglo-saxon-runes", "wikipedia-elder-futhark"]
+
+[[link]]
+from = "elder.eihwaz"
+to = "fu.eoh"
+kind = "same"
+sources = ["wikipedia-anglo-saxon-runes", "wikipedia-eihwaz"]
+
+[[link]]
+from = "elder.pertho"
+to = "fu.peorth"
+kind = "same"
+sources = ["wikipedia-anglo-saxon-runes", "wikipedia-elder-futhark"]
+
+[[link]]
+from = "elder.algiz"
+to = "fu.eolhx"
+kind = "same"
+sources = ["wikipedia-anglo-saxon-runes", "wikipedia-algiz"]
+
+[[link]]
+from = "elder.sowilo"
+to = "fu.sigel"
+kind = "same"
+sources = ["wikipedia-anglo-saxon-runes", "wikipedia-elder-futhark"]
+
+[[link]]
+from = "elder.tiwaz"
+to = "fu.tir"
+kind = "same"
+sources = ["wikipedia-anglo-saxon-runes", "wikipedia-elder-futhark"]
+
+[[link]]
+from = "elder.berkanan"
+to = "fu.beorc"
+kind = "same"
+sources = ["wikipedia-anglo-saxon-runes", "wikipedia-elder-futhark"]
+
+[[link]]
+from = "elder.ehwaz"
+to = "fu.eh"
+kind = "same"
+sources = ["wikipedia-anglo-saxon-runes", "wikipedia-elder-futhark"]
+
+[[link]]
+from = "elder.mannaz"
+to = "fu.mann"
+kind = "same"
+sources = ["wikipedia-anglo-saxon-runes", "wikipedia-elder-futhark"]
+
+[[link]]
+from = "elder.laguz"
+to = "fu.lagu"
+kind = "same"
+sources = ["wikipedia-anglo-saxon-runes", "wikipedia-elder-futhark"]
+
+[[link]]
+from = "elder.ingwaz"
+to = "fu.ing"
+kind = "same"
+sources = ["wikipedia-anglo-saxon-runes", "wikipedia-elder-futhark"]
+
+[[link]]
+from = "elder.othala"
+to = "fu.ethel"
+kind = "same"
+sources = ["wikipedia-anglo-saxon-runes", "wikipedia-elder-futhark"]
+
+[[link]]
+from = "elder.dagaz"
+to = "fu.daeg"
+kind = "same"
+sources = ["wikipedia-anglo-saxon-runes", "wikipedia-elder-futhark"]
+
+# --- Split of Elder *ansuz (ᚨ) in the Anglo-Saxon futhorc ---
+
+[[link]]
+from = "elder.ansuz"
+to = "fu.os"
+kind = "name"
+sources = ["wikipedia-ansuz", "wikipedia-anglo-saxon-runes"]
+note = "Futhorc ōs continues the name *ansuz and position 4, while the sign split into ōs, āc, and æsċ."
+
+[[link]]
+from = "elder.ansuz"
+to = "fu.aesc"
+kind = "sign"
+sources = ["wikipedia-ansuz", "wikipedia-anglo-saxon-runes"]
+note = "Futhorc æsċ continues the basic sign ᚨ split from *ansuz with a new name."
+
+[[link]]
+from = "fu.ac"
+to = "elder.ansuz"
+kind = "derived"
+sources = ["wikipedia-ansuz", "wikipedia-anglo-saxon-runes"]
+note = "Futhorc āc was formed from the *ansuz sign during the Anglo-Frisian vowel split."
+
+# --- Crossing of ᛇ (*ī(h)waz), ᛉ (*algiz), and ᛦ (ýr) ---
+
+[[link]]
+from = "elder.eihwaz"
+to = "yf-lb.yr"
+kind = "name"
+sources = ["wikipedia-algiz", "wikipedia-eihwaz"]
+note = "Younger ýr ('yew') may continue the name associated with Elder *ī(h)waz, not its sign."
+
+[[link]]
+from = "elder.algiz"
+to = "yf-lb.yr"
+kind = "sign"
+sources = ["wikipedia-algiz"]
+note = "Younger ýr continues the inverted shape and final -z > -ʀ sound of *algiz, not its name."
+
+# --- Anglo-Saxon additions with opened derivation sources ---
+
+[[link]]
+from = "fu.yr"
+to = "fu.ur"
+kind = "derived"
+sources = ["wikipedia-ur"]
+note = "Anglo-Saxon ȳr is a modified ūr with a vertical stroke inside the arch."
+
+[[link]]
+from = "fu.gar"
+to = "fu.gyfu"
+kind = "derived"
+sources = ["wikipedia-gyfu"]
+note = "Anglo-Saxon gār is a modification of gyfu used specifically for /g/."
+
+# --- Younger Futhark rows (long-branch, short-twig, staveless) and 16 base medieval runes ---
+
+[[link]]
+from = "yf-lb.fe"
+to = "yf-st.fe"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "unicode-l2-24-129"]
+
+[[link]]
+from = "yf-lb.fe"
+to = "yf-sl.fe"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "unicode-l2-24-129"]
+
+[[link]]
+from = "yf-st.fe"
+to = "yf-sl.fe"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "unicode-l2-24-129"]
+
+[[link]]
+from = "yf-lb.fe"
+to = "med.fe"
+kind = "same"
+sources = ["wikipedia-medieval-runes", "menota-hb4-ch18"]
+
+[[link]]
+from = "yf-lb.ur"
+to = "yf-st.ur"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "unicode-l2-24-129"]
+
+[[link]]
+from = "yf-lb.ur"
+to = "yf-sl.ur"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "unicode-l2-24-129"]
+
+[[link]]
+from = "yf-st.ur"
+to = "yf-sl.ur"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "unicode-l2-24-129"]
+
+[[link]]
+from = "yf-lb.ur"
+to = "med.ur"
+kind = "same"
+sources = ["wikipedia-medieval-runes", "menota-hb4-ch18"]
+
+[[link]]
+from = "yf-lb.thurs"
+to = "yf-st.thurs"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "unicode-l2-24-129"]
+
+[[link]]
+from = "yf-lb.thurs"
+to = "yf-sl.thurs"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "unicode-l2-24-129"]
+
+[[link]]
+from = "yf-st.thurs"
+to = "yf-sl.thurs"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "unicode-l2-24-129"]
+
+[[link]]
+from = "yf-lb.thurs"
+to = "med.thurs"
+kind = "same"
+sources = ["wikipedia-medieval-runes", "menota-hb4-ch18"]
+
+[[link]]
+from = "yf-lb.ass"
+to = "yf-st.ass"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "unicode-l2-24-129"]
+
+[[link]]
+from = "yf-lb.ass"
+to = "yf-sl.ass"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "unicode-l2-24-129"]
+
+[[link]]
+from = "yf-st.ass"
+to = "yf-sl.ass"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "unicode-l2-24-129"]
+
+[[link]]
+from = "yf-lb.ass"
+to = "med.os"
+kind = "same"
+sources = ["wikipedia-medieval-runes", "menota-hb4-ch18"]
+
+[[link]]
+from = "yf-lb.reid"
+to = "yf-st.reid"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "unicode-l2-24-129"]
+
+[[link]]
+from = "yf-lb.reid"
+to = "yf-sl.reid"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "unicode-l2-24-129"]
+
+[[link]]
+from = "yf-st.reid"
+to = "yf-sl.reid"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "unicode-l2-24-129"]
+
+[[link]]
+from = "yf-lb.reid"
+to = "med.reid"
+kind = "same"
+sources = ["wikipedia-medieval-runes", "menota-hb4-ch18"]
+
+[[link]]
+from = "yf-lb.kaun"
+to = "yf-st.kaun"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "unicode-l2-24-129"]
+
+[[link]]
+from = "yf-lb.kaun"
+to = "yf-sl.kaun"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "unicode-l2-24-129"]
+
+[[link]]
+from = "yf-st.kaun"
+to = "yf-sl.kaun"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "unicode-l2-24-129"]
+
+[[link]]
+from = "yf-lb.kaun"
+to = "med.kaun"
+kind = "same"
+sources = ["wikipedia-medieval-runes", "menota-hb4-ch18"]
+
+[[link]]
+from = "yf-lb.hagall"
+to = "yf-st.hagall"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "unicode-l2-24-129"]
+
+[[link]]
+from = "yf-lb.hagall"
+to = "yf-sl.hagall"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "unicode-l2-24-129"]
+
+[[link]]
+from = "yf-st.hagall"
+to = "yf-sl.hagall"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "unicode-l2-24-129"]
+
+[[link]]
+from = "yf-lb.hagall"
+to = "med.hagall"
+kind = "same"
+sources = ["wikipedia-medieval-runes", "menota-hb4-ch18"]
+
+[[link]]
+from = "yf-lb.naudr"
+to = "yf-st.naudr"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "unicode-l2-24-129"]
+
+[[link]]
+from = "yf-lb.naudr"
+to = "yf-sl.naudr"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "unicode-l2-24-129"]
+
+[[link]]
+from = "yf-st.naudr"
+to = "yf-sl.naudr"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "unicode-l2-24-129"]
+
+[[link]]
+from = "yf-lb.naudr"
+to = "med.naudr"
+kind = "same"
+sources = ["wikipedia-medieval-runes", "menota-hb4-ch18"]
+
+[[link]]
+from = "yf-lb.iss"
+to = "yf-st.iss"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "unicode-l2-24-129"]
+
+[[link]]
+from = "yf-lb.iss"
+to = "yf-sl.iss"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "unicode-l2-24-129"]
+
+[[link]]
+from = "yf-st.iss"
+to = "yf-sl.iss"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "unicode-l2-24-129"]
+
+[[link]]
+from = "yf-lb.iss"
+to = "med.iss"
+kind = "same"
+sources = ["wikipedia-medieval-runes", "menota-hb4-ch18"]
+
+[[link]]
+from = "yf-lb.ar"
+to = "yf-st.ar"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "unicode-l2-24-129"]
+
+[[link]]
+from = "yf-lb.ar"
+to = "yf-sl.ar"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "unicode-l2-24-129"]
+
+[[link]]
+from = "yf-st.ar"
+to = "yf-sl.ar"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "unicode-l2-24-129"]
+
+[[link]]
+from = "yf-lb.ar"
+to = "med.ar"
+kind = "same"
+sources = ["wikipedia-medieval-runes", "menota-hb4-ch18"]
+
+[[link]]
+from = "yf-lb.sol"
+to = "yf-st.sol"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "unicode-l2-24-129"]
+
+[[link]]
+from = "yf-lb.sol"
+to = "yf-sl.sol"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "unicode-l2-24-129"]
+
+[[link]]
+from = "yf-st.sol"
+to = "yf-sl.sol"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "unicode-l2-24-129"]
+
+[[link]]
+from = "yf-lb.sol"
+to = "med.sol"
+kind = "same"
+sources = ["wikipedia-medieval-runes", "menota-hb4-ch18"]
+
+[[link]]
+from = "yf-lb.tyr"
+to = "yf-st.tyr"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "unicode-l2-24-129"]
+
+[[link]]
+from = "yf-lb.tyr"
+to = "yf-sl.tyr"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "unicode-l2-24-129"]
+
+[[link]]
+from = "yf-st.tyr"
+to = "yf-sl.tyr"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "unicode-l2-24-129"]
+
+[[link]]
+from = "yf-lb.tyr"
+to = "med.tyr"
+kind = "same"
+sources = ["wikipedia-medieval-runes", "menota-hb4-ch18"]
+
+[[link]]
+from = "yf-lb.bjork"
+to = "yf-st.bjork"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "unicode-l2-24-129"]
+
+[[link]]
+from = "yf-lb.bjork"
+to = "yf-sl.bjork"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "unicode-l2-24-129"]
+
+[[link]]
+from = "yf-st.bjork"
+to = "yf-sl.bjork"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "unicode-l2-24-129"]
+
+[[link]]
+from = "yf-lb.bjork"
+to = "med.bjork"
+kind = "same"
+sources = ["wikipedia-medieval-runes", "menota-hb4-ch18"]
+
+[[link]]
+from = "yf-lb.madr"
+to = "yf-st.madr"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "unicode-l2-24-129"]
+
+[[link]]
+from = "yf-lb.madr"
+to = "yf-sl.madr"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "unicode-l2-24-129"]
+
+[[link]]
+from = "yf-st.madr"
+to = "yf-sl.madr"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "unicode-l2-24-129"]
+
+[[link]]
+from = "yf-lb.madr"
+to = "med.madr"
+kind = "same"
+sources = ["wikipedia-medieval-runes", "menota-hb4-ch18"]
+
+[[link]]
+from = "yf-lb.logr"
+to = "yf-st.logr"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "unicode-l2-24-129"]
+
+[[link]]
+from = "yf-lb.logr"
+to = "yf-sl.logr"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "unicode-l2-24-129"]
+
+[[link]]
+from = "yf-st.logr"
+to = "yf-sl.logr"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "unicode-l2-24-129"]
+
+[[link]]
+from = "yf-lb.logr"
+to = "med.logr"
+kind = "same"
+sources = ["wikipedia-medieval-runes", "menota-hb4-ch18"]
+
+[[link]]
+from = "yf-lb.yr"
+to = "yf-st.yr"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "unicode-l2-24-129"]
+
+[[link]]
+from = "yf-lb.yr"
+to = "yf-sl.yr"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "unicode-l2-24-129"]
+
+[[link]]
+from = "yf-st.yr"
+to = "yf-sl.yr"
+kind = "same"
+sources = ["wikipedia-younger-futhark", "unicode-l2-24-129"]
+
+[[link]]
+from = "yf-lb.yr"
+to = "med.yr"
+kind = "same"
+sources = ["wikipedia-medieval-runes", "menota-hb4-ch18"]
+
+# --- Medieval dotted and variant runes ---
+
+[[link]]
+from = "med.e"
+to = "med.iss"
+kind = "derived"
+sources = ["wikipedia-medieval-runes", "rundata"]
+note = "Stunginn íss (dotted i-rune)."
+
+[[link]]
+from = "med.g"
+to = "med.kaun"
+kind = "derived"
+sources = ["wikipedia-medieval-runes", "rundata"]
+note = "Stunginn kaun (dotted k-rune)."
+
+[[link]]
+from = "med.d"
+to = "med.tyr"
+kind = "derived"
+sources = ["wikipedia-medieval-runes", "rundata"]
+note = "Stunginn týr (dotted t-rune)."
+
+[[link]]
+from = "med.p"
+to = "med.bjork"
+kind = "derived"
+sources = ["wikipedia-medieval-runes", "rundata"]
+note = "Stunginn bjarkan (dotted b-rune)."
+
+[[link]]
+from = "med.y"
+to = "med.ur"
+kind = "derived"
+sources = ["wikipedia-medieval-runes", "rundata"]
+note = "Stunginn úr (dotted u-rune)."
+
+[[link]]
+from = "med.v"
+to = "med.fe"
+kind = "derived"
+sources = ["wikipedia-medieval-runes", "rundata"]
+note = "Stunginn fé (dotted f-rune)."
+
+[[link]]
+from = "med.eth"
+to = "med.thurs"
+kind = "derived"
+sources = ["wikipedia-medieval-runes", "rundata"]
+note = "Stunginn þurs (dotted þ-rune)."
+
+[[link]]
+from = "med.l-dotted"
+to = "med.logr"
+kind = "derived"
+sources = ["wikipedia-medieval-runes", "rundata"]
+note = "Stunginn lǫgr (dotted l-rune)."
+
+[[link]]
+from = "med.ae"
+to = "yf-lb.ar"
+kind = "sign"
+sources = ["wikipedia-medieval-runes", "menota-hb4-ch18"]
+note = "Medieval æ (ᛅ) continues the long-branch ár sign separately from short-twig a (ᛆ)."
+
+[[link]]
+from = "med.oe"
+to = "med.os"
+kind = "derived"
+sources = ["wikipedia-ur", "wikipedia-medieval-runes"]
+note = "Medieval ø (ᚯ) developed as a reversed variant of óss (ᚮ)."
+
+[[link]]
+from = "med.s-long"
+to = "med.sol"
+kind = "same"
+sources = ["rundata", "menota-hb4-ch18"]
+note = "Long-branch variant of medieval sól (ᛌ)."
+
+[[link]]
+from = "med.n-long"
+to = "med.naudr"
+kind = "same"
+sources = ["rundata", "menota-hb4-ch18"]
+note = "Double-sided variant of medieval nauðr (ᚿ)."

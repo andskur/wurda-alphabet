@@ -22,8 +22,8 @@ use crate::error::AlphabetError;
 use crate::model::{
     BasisDef, Boundary, DATA_FORMAT_VERSION, FlatSegmentPattern, FlatSegmentPatternSpec,
     OrthographyProfile, PairingDef, PhonologyProfile, RuleAction, RuleCheck, RuleDef, RuleMode,
-    RulePackPayload, RuleStage, RuleStatus, ScriptFile, SegmentPattern, SegmentReplacement,
-    SoundDef, SourceDef, TranslitProfile,
+    RulePackPayload, RuleStage, RuleStatus, RuneLinkDef, ScriptFile, SegmentPattern,
+    SegmentReplacement, SoundDef, SourceDef, TranslitProfile,
 };
 
 /// Magic bytes identifying a Wurda Alphabet rule pack.
@@ -33,7 +33,7 @@ pub const RULE_PACK_MAGIC: &[u8; 8] = b"WURDARP\0";
 pub const RULE_PACK_FORMAT_MAJOR: u16 = 1;
 
 /// Current binary rule pack minor version.
-pub const RULE_PACK_FORMAT_MINOR: u16 = 0;
+pub const RULE_PACK_FORMAT_MINOR: u16 = 1;
 
 /// Maximum allowed byte length of `content_version`.
 pub const MAX_CONTENT_VERSION_LEN: usize = 64;
@@ -77,6 +77,7 @@ pub(crate) struct IndexedPayload<'a> {
     pub orthography: &'a [IndexedItem<'a, OrthographyProfile>],
     pub transliteration: &'a [IndexedItem<'a, TranslitProfile>],
     pub pairings: &'a [IndexedItem<'a, PairingDef>],
+    pub rune_links: &'a [IndexedItem<'a, RuneLinkDef>],
 }
 
 /// Encodes a validated payload into the `WURDARP\0` binary rule pack format.
@@ -345,6 +346,16 @@ pub(crate) fn validate_payload_integrity(
             item,
         })
         .collect();
+    let rune_links: Vec<IndexedItem<'_, RuneLinkDef>> = payload
+        .rune_links
+        .iter()
+        .enumerate()
+        .map(|(index, item)| IndexedItem {
+            file: "rule_pack",
+            index,
+            item,
+        })
+        .collect();
 
     validate_indexed_payload(&IndexedPayload {
         sources: &sources,
@@ -355,6 +366,7 @@ pub(crate) fn validate_payload_integrity(
         orthography: &orthography,
         transliteration: &transliteration,
         pairings: &pairings,
+        rune_links: &rune_links,
     })
 }
 
@@ -1151,6 +1163,72 @@ pub(crate) fn validate_indexed_payload(
                 format!(
                     "max_alternatives {} exceeds limit {MAX_ALTERNATIVES_LIMIT}",
                     pairing.defaults.max_alternatives
+                ),
+            ));
+        }
+    }
+
+    let mut all_letters: BTreeSet<&str> = BTreeSet::new();
+    for entry in indexed.scripts {
+        for letter in &entry.item.letter {
+            all_letters.insert(letter.id.as_str());
+        }
+    }
+    let mut seen_links = BTreeSet::new();
+    for entry in indexed.rune_links {
+        let link = entry.item;
+        let idx = entry.index;
+        let file = entry.file;
+        require_non_empty(&link.from, file, &format!("link[{idx}].from"))?;
+        require_non_empty(&link.to, file, &format!("link[{idx}].to"))?;
+        if !all_letters.contains(link.from.as_str()) {
+            return Err((
+                file.to_owned(),
+                format!("link[{idx}].from"),
+                format!("unknown letter id '{}'", link.from),
+            ));
+        }
+        if !all_letters.contains(link.to.as_str()) {
+            return Err((
+                file.to_owned(),
+                format!("link[{idx}].to"),
+                format!("unknown letter id '{}'", link.to),
+            ));
+        }
+        if link.from == link.to {
+            return Err((
+                file.to_owned(),
+                format!("link[{idx}].to"),
+                format!("self-link is not allowed for '{}'", link.from),
+            ));
+        }
+        if link.sources.is_empty() {
+            return Err((
+                file.to_owned(),
+                format!("link[{idx}].sources"),
+                "rune link must cite at least one source".to_owned(),
+            ));
+        }
+        for (s_idx, src) in link.sources.iter().enumerate() {
+            if !sources.contains(src.as_str()) {
+                return Err((
+                    file.to_owned(),
+                    format!("link[{idx}].sources[{s_idx}]"),
+                    format!("unknown source '{src}'"),
+                ));
+            }
+        }
+        if let Some(note) = &link.note {
+            require_non_empty(note, file, &format!("link[{idx}].note"))?;
+            require_nfc(note, file, &format!("link[{idx}].note"))?;
+        }
+        if !seen_links.insert((link.from.as_str(), link.to.as_str(), link.kind)) {
+            return Err((
+                file.to_owned(),
+                format!("link[{idx}]"),
+                format!(
+                    "duplicate rune link '{}' -> '{}' ({:?})",
+                    link.from, link.to, link.kind
                 ),
             ));
         }
