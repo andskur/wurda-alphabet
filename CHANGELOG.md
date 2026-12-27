@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Old Frisian spelling in the Anglo-Saxon futhorc (`ofs.anglo-frisian-futhorc`), marked as a convention.
 
-## [0.4.0] - Unreleased
+## [0.4.0] - 2026-12-27
 
 ### Added
 
