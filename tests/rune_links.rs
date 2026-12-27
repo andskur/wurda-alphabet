@@ -284,7 +284,7 @@ fn rune_links_validation_rejects_bad_links() {
 
     // Unknown letter id
     let err = compile_rule_pack_from_inputs_with_links(
-        "2026.12.12",
+        "2026.12.13",
         &inputs,
         Some(("rune-links.toml", "format_version = 1\n[[link]]\nfrom = \"elder.fehu\"\nto = \"elder.missing\"\nkind = \"same\"\nsources = [\"unicode-runic\"]\n")),
     )
@@ -293,7 +293,7 @@ fn rune_links_validation_rejects_bad_links() {
 
     // Self-link
     let err = compile_rule_pack_from_inputs_with_links(
-        "2026.12.12",
+        "2026.12.13",
         &inputs,
         Some(("rune-links.toml", "format_version = 1\n[[link]]\nfrom = \"elder.fehu\"\nto = \"elder.fehu\"\nkind = \"same\"\nsources = [\"unicode-runic\"]\n")),
     )
@@ -302,7 +302,7 @@ fn rune_links_validation_rejects_bad_links() {
 
     // Unknown source
     let err = compile_rule_pack_from_inputs_with_links(
-        "2026.12.12",
+        "2026.12.13",
         &inputs,
         Some(("rune-links.toml", "format_version = 1\n[[link]]\nfrom = \"elder.fehu\"\nto = \"yf-lb.fe\"\nkind = \"same\"\nsources = [\"no-such-source\"]\n")),
     )
@@ -312,7 +312,7 @@ fn rune_links_validation_rejects_bad_links() {
     // Duplicate link
     let dup = "format_version = 1\n[[link]]\nfrom = \"elder.fehu\"\nto = \"yf-lb.fe\"\nkind = \"same\"\nsources = [\"unicode-runic\"]\n[[link]]\nfrom = \"elder.fehu\"\nto = \"yf-lb.fe\"\nkind = \"same\"\nsources = [\"unicode-runic\"]\n";
     let err = compile_rule_pack_from_inputs_with_links(
-        "2026.12.12",
+        "2026.12.13",
         &inputs,
         Some(("rune-links.toml", dup)),
     )

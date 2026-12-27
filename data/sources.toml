@@ -236,3 +236,20 @@ title = "Gyfu"
 url = "https://en.wikipedia.org/wiki/Gyfu"
 reference = "Wikipedia, Gyfu (Anglo-Saxon gār as a modification of gyfu; pending handbook check)"
 note = "Opened 2026-12-27"
+
+[[source]]
+id = "wiktionary-ofs"
+title = "Old Frisian language (normalised orthography)"
+publisher = "Wiktionary"
+url = "https://en.wiktionary.org/wiki/Category:Old_Frisian_language"
+reference = "Wiktionary, Old Frisian normalised spelling, https://en.wiktionary.org/wiki/Category:Old_Frisian_language"
+note = "Macrons mark long vowels"
+
+[[source]]
+id = "richthofen-1840"
+title = "Altfriesisches Wörterbuch"
+authors = ["Karl von Richthofen"]
+year = 1840
+url = "https://archive.org/details/b22007787"
+reference = "Karl von Richthofen, Altfriesisches Wörterbuch, Göttingen 1840, https://archive.org/details/b22007787"
+note = "Page images opened 2026-12-25"

@@ -41,7 +41,7 @@ fn write(text: &str) -> (String, Vec<String>) {
 #[test]
 fn futhorc_is_listed_after_the_older_scripts_and_pairings() {
     let alpha = Alphabet::builtin();
-    // The order that 0.3.0 had, with Old English at the end: the first pairing of a language is
+    // The order that 0.3.0 had, with Old English and Old Frisian at the end: the first pairing of a language is
     // its default, and bare runes are read in the first script that has them all.
     let scripts: Vec<&str> = alpha.scripts().iter().map(|s| s.id.as_str()).collect();
     assert_eq!(
@@ -68,6 +68,7 @@ fn futhorc_is_listed_after_the_older_scripts_and_pairings() {
             "non.younger-futhark.short-twig",
             "non.younger-futhark.staveless",
             PAIRING,
+            "ofs.anglo-frisian-futhorc",
         ]
     );
 

@@ -5,7 +5,7 @@ All notable changes to `wurda-alphabet` are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.6.0] - 2026-12-27
 
 ### Added
 
@@ -17,7 +17,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Bumped binary rule pack format to `2.0` because `LetterNameDef.description` and `RulePackPayload.rune_links` change the `postcard` layout. Format `1.x` packs are rejected with an `unsupported version` error; rebuild custom packs from source.
 - Rejects `format_minor` values greater than `RULE_PACK_FORMAT_MINOR` with an `unsupported version` error.
-- Because `LetterNameDef` and `RulePackPayload` gained public fields, the next release is a minor version bump (`0.5.0`).
+- Bumped content rule pack version to `2026.12.13`.
+
+## [0.5.0] - 2026-12-27
+
+### Added
+
+- Old Frisian spelling in the Anglo-Saxon futhorc (`ofs.anglo-frisian-futhorc`), marked as a convention.
+
+### Fixed
+
+- Tightened the Proto-Germanic property test for `ᛜᚷ` to allow it only at `nggw` positions.
 
 ## [0.4.0] - 2026-12-27
 

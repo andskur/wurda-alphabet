@@ -51,7 +51,7 @@ fn builtin_pack_loads_under_5ms_and_exposes_starter_metadata() {
 
     let alpha = Alphabet::builtin();
     assert_eq!(&decoded, alpha);
-    assert_eq!(alpha.rule_pack_version(), "2026.12.12");
+    assert_eq!(alpha.rule_pack_version(), "2026.12.13");
     assert_eq!(alpha.format_version(), (RULE_PACK_FORMAT_MAJOR, 0));
 
     let scripts = alpha.scripts();
@@ -64,7 +64,7 @@ fn builtin_pack_loads_under_5ms_and_exposes_starter_metadata() {
     assert_eq!(scripts[0].letters[8].id, "elder.hagalaz");
 
     let pairings = alpha.pairings();
-    assert_eq!(pairings.len(), 8);
+    assert_eq!(pairings.len(), 9);
     assert_eq!(pairings[0].id, "gem-pro.elder-futhark");
     assert_eq!(pairings[0].phonology.id, "gem-pro.wiktionary");
     assert_eq!(pairings[0].orthography.id, "elder-futhark.early");
@@ -431,7 +431,7 @@ fn deep_nesting_crafted_pack_fails_cleanly_without_stack_overflow() {
 
     // Also ensure trailing unconsumed bytes inside a postcard payload are rejected.
     let mut padded_payload = postcard::to_stdvec(Alphabet::builtin().payload()).unwrap();
-    padded_payload.extend_from_slice(&[0x01; 1024]);
+    padded_payload.resize(padded_payload.len() + 1024, 0x01);
     let padded_hash = Sha256::digest(&padded_payload);
     let mut padded_pack = Vec::new();
     padded_pack.extend_from_slice(RULE_PACK_MAGIC);
@@ -488,7 +488,7 @@ defaults = { separator = "none", direction = "ltr", max_alternatives = 4 }
     fn all_starter_data_files_validate_and_parse() {
         assert_eq!(
             parse_pack("pack.toml", VALID_PACK).unwrap().content_version,
-            "2026.12.12"
+            "2026.12.13"
         );
         assert_eq!(
             parse_sources("sources.toml", VALID_SOURCES)

@@ -176,7 +176,7 @@ fn hildiz_returns_runes_glyphs_trace_basis_and_profile_versions() {
     assert!(res.warnings.is_empty());
 
     assert_eq!(res.rule_pack_version, alpha.rule_pack_version());
-    assert_eq!(res.rule_pack_version, "2026.12.12");
+    assert_eq!(res.rule_pack_version, "2026.12.13");
     assert_eq!(res.pairing.id, "gem-pro.elder-futhark");
     assert_eq!(
         res.pairing.phonology,
@@ -757,7 +757,17 @@ proptest! {
         prop_assert_eq!(&r1, &r2);
 
         prop_assert!(!r1.text.is_empty());
-        prop_assert!(!r1.text.contains("ᛜᚷ"));
+        // *ng is one rune. Only a g of its own after it, as in *ng + *gw, is written ᚷ.
+        let nggw_count = text.matches("nggw").count();
+        for pair in r1.glyphs.windows(2) {
+            if pair[0].char == Some('ᛜ') && pair[1].char == Some('ᚷ') {
+                prop_assert!(
+                    text[pair[0].input_span.start..].starts_with("nggw"),
+                    "unexpected ᛜᚷ outside nggw in {text:?}: {:?}",
+                    &text[pair[0].input_span.start..pair[1].input_span.end]
+                );
+            }
+        }
         prop_assert_eq!(alpha.transliterate("elder-futhark", &r1.text).unwrap(), r1.transliteration);
 
         let mut prev_start = 0usize;
@@ -773,7 +783,7 @@ proptest! {
         seen.insert(r1.text.as_str());
         for alt in &r1.alternatives {
             prop_assert!(seen.insert(alt.text.as_str()));
-            prop_assert!(!alt.text.contains("ᛜᚷ"));
+            prop_assert!(alt.text.matches("ᛜᚷ").count() <= nggw_count);
             prop_assert_eq!(
                 &alpha.transliterate("elder-futhark", &alt.text).unwrap(),
                 &alt.transliteration
