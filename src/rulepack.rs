@@ -5,7 +5,7 @@
 //! All multi-byte header integers use little-endian byte order:
 //!
 //! - `0..8`: magic bytes (`b"WURDARP\0"`)
-//! - `8..10`: `format_major` (`u16` LE, currently `1`)
+//! - `8..10`: `format_major` (`u16` LE, currently `2`)
 //! - `10..12`: `format_minor` (`u16` LE, currently `0`)
 //! - `12..14`: `content_version_len` (`u16` LE, `1..=64`)
 //! - `14..(14 + len)`: `content_version` (UTF-8 date-plus-counter, e.g. `2026.12.1`)
@@ -30,10 +30,10 @@ use crate::model::{
 pub const RULE_PACK_MAGIC: &[u8; 8] = b"WURDARP\0";
 
 /// Current supported binary rule pack major version.
-pub const RULE_PACK_FORMAT_MAJOR: u16 = 1;
+pub const RULE_PACK_FORMAT_MAJOR: u16 = 2;
 
 /// Current binary rule pack minor version.
-pub const RULE_PACK_FORMAT_MINOR: u16 = 1;
+pub const RULE_PACK_FORMAT_MINOR: u16 = 0;
 
 /// Maximum allowed byte length of `content_version`.
 pub const MAX_CONTENT_VERSION_LEN: usize = 64;
@@ -145,6 +145,13 @@ pub fn decode_rule_pack(bytes: &[u8]) -> Result<DecodedRulePack, AlphabetError> 
         return Err(AlphabetError::RulePack {
             detail: format!(
                 "format_major: unsupported version {format_major} (supported: {RULE_PACK_FORMAT_MAJOR})"
+            ),
+        });
+    }
+    if format_minor > RULE_PACK_FORMAT_MINOR {
+        return Err(AlphabetError::RulePack {
+            detail: format!(
+                "format_minor: unsupported version {format_minor} (supported: <= {RULE_PACK_FORMAT_MINOR})"
             ),
         });
     }

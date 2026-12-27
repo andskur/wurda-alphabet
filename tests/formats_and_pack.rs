@@ -52,7 +52,7 @@ fn builtin_pack_loads_under_5ms_and_exposes_starter_metadata() {
     let alpha = Alphabet::builtin();
     assert_eq!(&decoded, alpha);
     assert_eq!(alpha.rule_pack_version(), "2026.12.12");
-    assert_eq!(alpha.format_version(), (RULE_PACK_FORMAT_MAJOR, 1));
+    assert_eq!(alpha.format_version(), (RULE_PACK_FORMAT_MAJOR, 0));
 
     let scripts = alpha.scripts();
     assert_eq!(scripts.len(), 7);
@@ -152,7 +152,7 @@ fn invalid_rule_pack_headers_are_rejected_with_field_detail() {
 
     let mut unsupported_major = Vec::new();
     unsupported_major.extend_from_slice(RULE_PACK_MAGIC);
-    unsupported_major.extend_from_slice(&2u16.to_le_bytes());
+    unsupported_major.extend_from_slice(&(RULE_PACK_FORMAT_MAJOR + 1).to_le_bytes());
     unsupported_major.extend_from_slice(&0u16.to_le_bytes());
     let major_err = Alphabet::from_rule_pack(&unsupported_major).unwrap_err();
     assert_eq!(major_err.code(), "rule_pack");
@@ -1018,11 +1018,25 @@ sources = ["rundata"]
         ));
         assert!(matches!(rules[4].action, RuleAction::Delete));
 
-        // Verify compatible minor version loads cleanly.
+        // Verify unsupported newer minor version and legacy major version fail clearly.
         let mut newer_minor = pack_a.clone();
         newer_minor[10..12].copy_from_slice(&5u16.to_le_bytes());
-        let alpha_minor = Alphabet::from_rule_pack(&newer_minor).unwrap();
-        assert_eq!(alpha_minor.format_version(), (RULE_PACK_FORMAT_MAJOR, 5));
+        let minor_err = Alphabet::from_rule_pack(&newer_minor).unwrap_err();
+        assert_eq!(minor_err.code(), "rule_pack");
+        assert!(
+            minor_err.to_string().contains("format_minor"),
+            "{minor_err}"
+        );
+
+        let mut old_major = pack_a.clone();
+        old_major[8..10].copy_from_slice(&1u16.to_le_bytes());
+        old_major[10..12].copy_from_slice(&0u16.to_le_bytes());
+        let major_err = Alphabet::from_rule_pack(&old_major).unwrap_err();
+        assert_eq!(major_err.code(), "rule_pack");
+        assert!(
+            major_err.to_string().contains("format_major"),
+            "{major_err}"
+        );
 
         // Verify hash mismatch fails.
         let mut corrupted_hash = pack_a.clone();
