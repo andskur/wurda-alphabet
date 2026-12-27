@@ -5,6 +5,20 @@ All notable changes to `wurda-alphabet` are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `LetterNameDef.description` (`bool`, default `false`) to mark modern labels or descriptions separately from historical rune names. Marked on `med.ae`, `med.oe`, `med.s-long`, `med.n-long`, `med.eng`, and `fu.cealc`.
+- Cross-alphabet rune links in `data/rune-links.toml` validated against `schemas/rune-links.schema.json`, covering 121 sourced historical correspondences (`same`, `name`, `sign`, `derived`) across Elder Futhark, Younger Futhark (long-branch, short-twig, staveless), medieval runes, and Anglo-Saxon futhorc.
+- Public types and API: `RuneLinkKind`, `RuneLinkDirection`, `RuneLinkDef`, `RuneLinksFile`, `ResolvedRuneLink`, `Alphabet::all_rune_links`, `Alphabet::rune_links`, and `authoring::compile_rule_pack_from_inputs_with_links`.
+
+### Changed
+
+- Bumped binary rule pack format to `2.0` because `LetterNameDef.description` and `RulePackPayload.rune_links` change the `postcard` layout. Format `1.x` packs are rejected with an `unsupported version` error; rebuild custom packs from source.
+- Rejects `format_minor` values greater than `RULE_PACK_FORMAT_MINOR` with an `unsupported version` error.
+- Because `LetterNameDef` and `RulePackPayload` gained public fields, the next release is a minor version bump (`0.5.0`).
+
 ## [0.4.0] - 2026-12-27
 
 ### Added

@@ -368,7 +368,7 @@ id = "fu.cealc"
 char = "ᛤ"
 translit = "ᴋ"
 sounds = []
-names = [{ name = "cealc", language = "en", source = "unicode-runic", uncertain = true }]
+names = [{ name = "cealc", language = "en", source = "unicode-runic", uncertain = true, description = true }]
 sources = ["wikipedia-anglo-saxon-runes", "unicode-runic", "runes-find-data"]
 
 # Ruthwell (OE-GB-69) and Bewcastle (OE-GB-5), transliterated G in RuneS.

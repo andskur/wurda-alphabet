@@ -15,9 +15,9 @@ use crate::model::{
     BasisFile, Boundary, FlatSegmentPattern, FlatSegmentPatternSpec, Manner, NormaliseConfig,
     OrthographyDirection, OrthographyProfile, PackMetadataFile, PairingsFile, PeriodRange,
     PhonologyProfile, Place, ReadExpansion, RuleAction, RuleCheck, RuleDef, RuleMode,
-    RulePackPayload, RuleStage, RuleStatus, ScriptFile, SegmentLength, SegmentMapping,
-    SegmentPattern, SegmentPatternSpec, SoundClass, SoundsFile, SourcesFile, TranslitProfile,
-    VowelBackness, VowelHeight, YesNo,
+    RulePackPayload, RuleStage, RuleStatus, RuneLinkDef, RuneLinksFile, ScriptFile, SegmentLength,
+    SegmentMapping, SegmentPattern, SegmentPatternSpec, SoundClass, SoundsFile, SourcesFile,
+    TranslitProfile, VowelBackness, VowelHeight, YesNo,
 };
 use crate::rulepack::{IndexedItem, IndexedPayload, validate_indexed_payload};
 
@@ -30,6 +30,7 @@ const SCHEMA_PHONOLOGY: &str = include_str!("../../schemas/phonology.schema.json
 const SCHEMA_ORTHOGRAPHY: &str = include_str!("../../schemas/orthography.schema.json");
 const SCHEMA_TRANSLIT: &str = include_str!("../../schemas/translit.schema.json");
 const SCHEMA_PAIRINGS: &str = include_str!("../../schemas/pairings.schema.json");
+const SCHEMA_RUNE_LINKS: &str = include_str!("../../schemas/rune-links.schema.json");
 
 /// Kind of authoring data file.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -52,6 +53,8 @@ pub enum FileKind {
     Translit,
     /// Language-to-script pairings (`pairings.toml`).
     Pairings,
+    /// Cross-alphabet rune links (`rune-links.toml`).
+    RuneLinks,
 }
 
 impl FileKind {
@@ -66,6 +69,7 @@ impl FileKind {
             Self::Orthography => SCHEMA_ORTHOGRAPHY,
             Self::Translit => SCHEMA_TRANSLIT,
             Self::Pairings => SCHEMA_PAIRINGS,
+            Self::RuneLinks => SCHEMA_RUNE_LINKS,
         }
     }
 }
@@ -327,6 +331,12 @@ pub fn parse_pairings(file_name: &str, toml_src: &str) -> Result<PairingsFile, A
     parse_typed(file_name, toml_src)
 }
 
+/// Parses and validates `rune-links.toml`.
+pub fn parse_rune_links(file_name: &str, toml_src: &str) -> Result<RuneLinksFile, AuthoringError> {
+    validate_toml_against_schema(FileKind::RuneLinks, file_name, toml_src)?;
+    parse_typed(file_name, toml_src)
+}
+
 fn parse_typed<T: for<'de> Deserialize<'de>>(
     file_name: &str,
     toml_src: &str,
@@ -346,10 +356,23 @@ pub fn compile_rule_pack_from_inputs(
     content_version: &str,
     inputs: &AuthoringInputs<'_>,
 ) -> Result<Vec<u8>, AuthoringError> {
+    compile_rule_pack_from_inputs_with_links(content_version, inputs, None)
+}
+
+/// Validates and compiles in-memory TOML data files plus optional `rune-links.toml`.
+pub fn compile_rule_pack_from_inputs_with_links(
+    content_version: &str,
+    inputs: &AuthoringInputs<'_>,
+    rune_links_input: Option<(&str, &str)>,
+) -> Result<Vec<u8>, AuthoringError> {
     let sources_file = parse_sources(inputs.sources.0, inputs.sources.1)?;
     let basis_file = parse_basis(inputs.basis.0, inputs.basis.1)?;
     let sounds_file = parse_sounds(inputs.sounds.0, inputs.sounds.1)?;
     let pairings_file = parse_pairings(inputs.pairings.0, inputs.pairings.1)?;
+    let (rune_links_file_name, rune_links_list) = match rune_links_input {
+        Some((name, src)) => (name, parse_rune_links(name, src)?.link),
+        None => ("rune-links.toml", Vec::new()),
+    };
 
     let mut scripts_with_names = Vec::with_capacity(inputs.scripts.len());
     for (name, src) in inputs.scripts {
@@ -432,6 +455,15 @@ pub fn compile_rule_pack_from_inputs(
         .enumerate()
         .map(|(index, (file, item))| IndexedItem { file, index, item })
         .collect();
+    let idx_rune_links: Vec<IndexedItem<'_, RuneLinkDef>> = rune_links_list
+        .iter()
+        .enumerate()
+        .map(|(index, item)| IndexedItem {
+            file: rune_links_file_name,
+            index,
+            item,
+        })
+        .collect();
 
     if let Err((file, field, message)) = validate_indexed_payload(&IndexedPayload {
         sources: &idx_sources,
@@ -442,6 +474,7 @@ pub fn compile_rule_pack_from_inputs(
         orthography: &idx_orthography,
         transliteration: &idx_translit,
         pairings: &idx_pairings,
+        rune_links: &idx_rune_links,
     }) {
         return Err(AuthoringError::new(
             AuthoringErrorKind::Integrity,
@@ -500,6 +533,7 @@ pub fn compile_rule_pack_from_inputs(
         orthography,
         transliteration,
         pairings,
+        rune_links: rune_links_list,
     };
 
     encode_rule_pack(content_version, &payload).map_err(|err| {
@@ -555,7 +589,18 @@ pub fn compile_rule_pack_from_dir(
         transliteration: &translit_refs,
     };
 
-    compile_rule_pack_from_inputs(content_version, &inputs)
+    let rune_links_path = data_dir.join("rune-links.toml");
+    let rune_links_src = if rune_links_path.exists() {
+        Some(read_file_string(&rune_links_path)?)
+    } else {
+        None
+    };
+
+    compile_rule_pack_from_inputs_with_links(
+        content_version,
+        &inputs,
+        rune_links_src.as_deref().map(|s| ("rune-links.toml", s)),
+    )
 }
 
 fn read_file_string(path: &Path) -> Result<String, AuthoringError> {

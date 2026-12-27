@@ -271,6 +271,9 @@ pub struct LetterNameDef {
     /// Whether the reconstructed name is uncertain.
     #[serde(default)]
     pub uncertain: bool,
+    /// Whether this entry is a modern label or description rather than a historical rune name.
+    #[serde(default)]
+    pub description: bool,
 }
 
 /// Variant glyph shape of a script letter.
@@ -874,6 +877,75 @@ pub struct RulePackPayload {
     pub transliteration: Vec<TranslitProfile>,
     /// Language-to-script pairings.
     pub pairings: Vec<PairingDef>,
+    /// Sourced historical links between letters across scripts.
+    #[serde(default)]
+    pub rune_links: Vec<RuneLinkDef>,
+}
+
+/// Kind of historical link between two runes across scripts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RuneLinkKind {
+    /// Same rune with inherited name and place in the row.
+    Same,
+    /// Only the rune name continues.
+    Name,
+    /// Only the sign or its sound value continues.
+    Sign,
+    /// The `from` sign was formed from the `to` sign.
+    Derived,
+}
+
+/// Direction of a resolved rune link relative to the queried letter.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RuneLinkDirection {
+    /// Queried letter is the `from` endpoint (for `derived`, it was formed from `letter_id`).
+    Outgoing,
+    /// Queried letter is the `to` endpoint (for `derived`, `letter_id` was formed from it).
+    Incoming,
+}
+
+/// Cross-alphabet rune link entry inside `rune-links.toml`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RuneLinkDef {
+    /// Source letter identifier.
+    pub from: String,
+    /// Target letter identifier.
+    pub to: String,
+    /// Historical link classification.
+    pub kind: RuneLinkKind,
+    /// Cited source identifiers from `sources.toml`.
+    pub sources: Vec<String>,
+    /// Optional explanatory note (never equating meanings).
+    #[serde(default)]
+    pub note: Option<String>,
+}
+
+/// Wrapper struct matching `rune-links.toml`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RuneLinksFile {
+    /// Data schema format version (must be `1`).
+    pub format_version: u32,
+    /// Ordered list of cross-alphabet rune links.
+    pub link: Vec<RuneLinkDef>,
+}
+
+/// Bidirectional resolved link returned by [`crate::Alphabet::rune_links`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ResolvedRuneLink {
+    /// Linked letter identifier.
+    pub letter_id: String,
+    /// Script identifier owning `letter_id`.
+    pub script_id: String,
+    /// Historical link classification.
+    pub kind: RuneLinkKind,
+    /// Direction relative to the queried letter.
+    pub direction: RuneLinkDirection,
+    /// Cited source identifiers from `sources.toml`.
+    pub sources: Vec<String>,
+    /// Optional explanatory note (never equating meanings).
+    pub note: Option<String>,
 }
 
 /// Public script summary returned by `Alphabet::scripts`.
