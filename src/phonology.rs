@@ -6,8 +6,10 @@ use std::collections::BTreeMap;
 use unicode_normalization::{UnicodeNormalization, char::canonical_combining_class, is_nfc};
 
 use crate::error::{AlphabetError, Span};
-use crate::model::{Boundary, FeatureSet, PhonologyProfile, SoundDef, SubstitutionRule};
-use crate::rules::{Segment, SegmentKind, apply_feature_overrides};
+use crate::model::{
+    Boundary, FeatureSet, PhonologyProfile, SoundClass, SoundDef, SubstitutionRule,
+};
+use crate::rules::{Segment, SegmentKind, TraceStep, apply_feature_overrides};
 
 /// Maximum raw UTF-8 byte length accepted before NFC normalisation (DoS bound for 256 chars).
 pub(crate) const MAX_WRITE_RAW_BYTES: usize = 1024;
@@ -36,6 +38,44 @@ pub(crate) struct SegmentedInput {
     pub normalised_text: String,
     pub segments: Vec<Segment>,
     pub trace: Vec<NormaliseStep>,
+    pub had_substitution: bool,
+}
+
+/// Kind of unit returned when splitting spelling into phonological sounds.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PhonologyUnitKind {
+    /// Sound from the shared sound inventory with resolved articulatory features.
+    Sound {
+        /// Shared sound inventory identifier (for example `"g"`, `"f"`, `"a"`).
+        id: String,
+        /// Broad articulatory class (vowel or consonant).
+        class: SoundClass,
+        /// Resolved articulatory features after profile overrides and phonology rules.
+        features: FeatureSet,
+    },
+    /// Word (`#`) or compound element (`+`) boundary.
+    Boundary(Boundary),
+}
+
+/// Single sound or boundary unit paired with its byte span in the original input.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PhonologyUnit {
+    /// Sound or boundary value.
+    pub kind: PhonologyUnitKind,
+    /// Byte span in the caller's original input text.
+    pub span: Span,
+}
+
+/// Result of normalising, segmenting, and running phonology rules on input text.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SegmentedPhonology {
+    /// Normalised text produced before segmentation.
+    pub normalised_text: String,
+    /// Ordered sound and boundary units with byte spans in the original input.
+    pub units: Vec<PhonologyUnit>,
+    /// Trace of normalisation, segmentation, and phonology rules (empty when `trace` is `false`).
+    pub trace: Vec<TraceStep>,
+    /// Whether any input substitution rule fired during normalisation.
     pub had_substitution: bool,
 }
 

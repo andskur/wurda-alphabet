@@ -9,7 +9,9 @@ use crate::model::{
     ResolvedRuneLink, RulePackPayload, RuneLinkDef, RuneLinkDirection, ScriptFile, ScriptInfo,
     SoundDef, SourceDef, TranslitProfile,
 };
-use crate::phonology::{PhonologyNormaliser, SegmentedInput};
+use crate::phonology::{
+    PhonologyNormaliser, PhonologyUnit, PhonologyUnitKind, SegmentedInput, SegmentedPhonology,
+};
 use crate::reader::{Lexicon, ReadRequest, Reading, read as execute_read};
 use crate::rulepack::decode_rule_pack;
 use crate::rules::{
@@ -380,6 +382,59 @@ impl Alphabet {
                     id: script.to_owned(),
                 })?;
         transliterator.decode_latin_lenient(latin)
+    }
+
+    /// Splits `text` into phonological sounds and boundaries using `phonology_id`.
+    ///
+    /// Runs input normalisation, longest-match segmentation, and the profile's
+    /// phonology rules without executing any script orthography stage.
+    /// When `trace` is `true`, normalisation, segmentation, and phonology rule steps
+    /// are recorded in [`SegmentedPhonology::trace`].
+    pub fn segment(
+        &self,
+        phonology_id: &str,
+        text: &str,
+        trace: bool,
+    ) -> Result<SegmentedPhonology, AlphabetError> {
+        if !self.payload.phonology.iter().any(|p| p.id == phonology_id) {
+            return Err(AlphabetError::UnknownPhonology {
+                id: phonology_id.to_owned(),
+            });
+        }
+        let run = self.run_phonology(phonology_id, text, trace)?;
+        let mut units = Vec::with_capacity(run.segments.len());
+        for seg in run.segments {
+            let kind = match seg.kind {
+                crate::rules::SegmentKind::Sound {
+                    id,
+                    class,
+                    features,
+                } => PhonologyUnitKind::Sound {
+                    id,
+                    class,
+                    features,
+                },
+                crate::rules::SegmentKind::Boundary(b) => PhonologyUnitKind::Boundary(b),
+                crate::rules::SegmentKind::Letter { .. }
+                | crate::rules::SegmentKind::Separator(_) => {
+                    return Err(AlphabetError::RulePack {
+                        detail: format!(
+                            "phonology '{phonology_id}' emitted non-phonological segment"
+                        ),
+                    });
+                }
+            };
+            units.push(PhonologyUnit {
+                kind,
+                span: seg.span,
+            });
+        }
+        Ok(SegmentedPhonology {
+            normalised_text: run.normalised_text,
+            units,
+            trace: run.trace,
+            had_substitution: run.had_substitution,
+        })
     }
 
     /// Normalises caller text and segments it into sound/boundary units using `phonology_id`.

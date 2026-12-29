@@ -31,6 +31,7 @@ pub use model::{
     SubstitutionRule, TranslitMapping, TranslitProfile, TranslitSeparator, UnicodeNorm,
     VowelBackness, VowelHeight, YesNo,
 };
+pub use phonology::{PhonologyUnit, PhonologyUnitKind, SegmentedPhonology};
 pub use reader::{
     Candidate, CandidateSource, HitKind, Lexicon, LexiconHit, ReadRequest, Reading, WordReading,
 };

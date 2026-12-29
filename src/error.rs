@@ -34,6 +34,11 @@ pub enum AlphabetError {
         /// Unknown script identifier.
         id: String,
     },
+    /// Requested phonology profile ID does not exist in the loaded rule pack.
+    UnknownPhonology {
+        /// Unknown phonology profile identifier.
+        id: String,
+    },
     /// Nothing remains to write or read after normalisation.
     EmptyInput,
     /// Input exceeds a configured safety limit.
@@ -86,6 +91,7 @@ impl AlphabetError {
         match self {
             Self::UnknownPairing { .. } => "unknown_pairing",
             Self::UnknownScript { .. } => "unknown_script",
+            Self::UnknownPhonology { .. } => "unknown_phonology",
             Self::EmptyInput => "empty_input",
             Self::InputTooLong { .. } => "input_too_long",
             Self::UnmappedInput { .. } => "unmapped_input",
@@ -102,6 +108,9 @@ impl fmt::Display for AlphabetError {
         match self {
             Self::UnknownPairing { id } => write!(f, "unknown_pairing: pairing '{id}' not found"),
             Self::UnknownScript { id } => write!(f, "unknown_script: script '{id}' not found"),
+            Self::UnknownPhonology { id } => {
+                write!(f, "unknown_phonology: phonology profile '{id}' not found")
+            }
             Self::EmptyInput => write!(f, "empty_input: nothing to process after normalisation"),
             Self::InputTooLong { field, limit } => {
                 write!(f, "input_too_long: field '{field}' exceeds limit {limit}")
